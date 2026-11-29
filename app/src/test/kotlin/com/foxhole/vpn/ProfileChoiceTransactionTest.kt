@@ -5,8 +5,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
@@ -15,7 +15,13 @@ class ProfileChoiceTransactionTest {
     @Test fun staleAdmissionDoesNotBeginIoOrPublication() = runTest {
         var writes = 0
         var publications = 0
-        commitFencedProfileChoice(1, 2, { transform -> writes++; transform(1) }, { false }) { publications++; true }
+        commitFencedProfileChoice(1, 2, { transform ->
+            writes++
+            transform(1)
+        }, { false }) {
+            publications++
+            true
+        }
         assertEquals(0, writes)
         assertEquals(0, publications)
     }
@@ -27,11 +33,23 @@ class ProfileChoiceTransactionTest {
         var stored = 1
         val events = mutableListOf<String>()
         var ticket: Long? = null
-        commitFencedProfileChoice(1, 2, { transform -> events += "write"; transform(stored).also { stored = it } },
-            { commands.isCurrentWithoutPendingStart(owner) }) {
+        commitFencedProfileChoice(
+            1,
+            2,
+            { transform ->
+                events += "write"
+                transform(stored).also { stored = it }
+            },
+            { commands.isCurrentWithoutPendingStart(owner) }
+        ) {
             synchronized(commands) {
                 ticket = commands.reserveStartIfCurrent(owner)
-                if (ticket == null) false else { events += listOf("reserve", "hide-geo", "publish", "start"); true }
+                if (ticket == null) {
+                    false
+                } else {
+                    events += listOf("reserve", "hide-geo", "publish", "start")
+                    true
+                }
             }
         }
         assertEquals(2, stored)
@@ -53,10 +71,18 @@ class ProfileChoiceTransactionTest {
         val job = launch {
             commitFencedProfileChoice(1, 2, { transform ->
                 stored = transform(stored)
-                if (++writes == 1) { written.complete(Unit); release.await() }
+                if (++writes == 1) {
+                    written.complete(Unit)
+                    release.await()
+                }
                 stored
             }, { commands.isCurrentWithoutPendingStart(owner) }) {
-                if (!commands.isCurrentWithoutPendingStart(owner)) false else { starts++; true }
+                if (!commands.isCurrentWithoutPendingStart(owner)) {
+                    false
+                } else {
+                    starts++
+                    true
+                }
             }
         }
         runCurrent()
@@ -74,7 +100,13 @@ class ProfileChoiceTransactionTest {
     @Test fun anIdleChoiceCommitsAndPublishesTogether() = runTest {
         var stored = 1
         val published = mutableListOf<Int>()
-        commitFencedProfileChoice(1, 2, { transform -> transform(stored).also { stored = it } }, { true }, publishIfCurrent = published::add)
+        commitFencedProfileChoice(
+            1,
+            2,
+            { transform -> transform(stored).also { stored = it } },
+            { true },
+            publishIfCurrent = published::add
+        )
         assertEquals(2, stored)
         assertEquals(listOf(2), published)
     }
@@ -84,7 +116,10 @@ class ProfileChoiceTransactionTest {
         var current = true
         val published = mutableListOf<Int>()
         commitFencedProfileChoice(1, 2, { transform ->
-            transform(stored).also { stored = it; current = false }
+            transform(stored).also {
+                stored = it
+                current = false
+            }
         }, { current }, publishIfCurrent = { value -> if (current) published.add(value) else false })
         assertEquals(1, stored)
         assertTrue(published.isEmpty())
@@ -95,10 +130,20 @@ class ProfileChoiceTransactionTest {
         val commands = ConnectionCommandFence()
         val generation = commands.currentGeneration()
         val published = mutableListOf<Int>()
-        commitFencedProfileChoice(1, 2, { transform -> transform(stored).also { stored = it } }, { commands.isCurrent(generation) }) { value ->
+        commitFencedProfileChoice(
+            1,
+            2,
+            { transform -> transform(stored).also { stored = it } },
+            { commands.isCurrent(generation) }
+        ) { value ->
             commands.reserveStart()
             synchronized(commands) {
-                if (!commands.isCurrent(generation)) false else { published.add(value); true }
+                if (!commands.isCurrent(generation)) {
+                    false
+                } else {
+                    published.add(value)
+                    true
+                }
             }
         }
         assertEquals(1, stored)
@@ -138,7 +183,10 @@ class ProfileChoiceTransactionTest {
             commitFencedProfileChoice(1, 2, { transform ->
                 if (++writes == 2) throw IOException("Owned rollback failure")
                 transform(stored).also { stored = it }
-            }, { true }, rollbackFailed = { fault = true }, publishIfCurrent = { publicationAttempts++; false })
+            }, { true }, rollbackFailed = { fault = true }, publishIfCurrent = {
+                publicationAttempts++
+                false
+            })
         } catch (_: IOException) { failed = true }
         assertTrue(failed)
         assertTrue(fault)

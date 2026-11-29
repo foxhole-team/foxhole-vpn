@@ -44,7 +44,11 @@ class ActiveProfileImportTest {
     @Test
     fun aRealStableSubscriptionIdWithChangedActiveConfigIsRefusedBeforeWriting() = runTest {
         val active = importer.importSubscription(first, "https://example.com/subscription", false).profiles.single()
-        val replacement = importer.importSubscription(second, "https://example.com/subscription", false).profiles.single()
+        val replacement = importer.importSubscription(
+            second,
+            "https://example.com/subscription",
+            false
+        ).profiles.single()
         assertEquals(active.id, replacement.id)
         assertFalse(active.normalizedConfigJson == replacement.normalizedConfigJson)
         val before = ProfileStoreState(profiles = listOf(active), selectedProfileId = active.id)
@@ -73,7 +77,9 @@ class ActiveProfileImportTest {
         val other = importer.import(second).profiles.single()
         val before = ProfileStoreState(profiles = listOf(active, other), selectedProfileId = active.id)
         val selection = before.copy(selectedProfileId = other.id)
-        val config = before.copy(profiles = listOf(active.copy(normalizedConfigJson = other.normalizedConfigJson), other))
+        val config = before.copy(
+            profiles = listOf(active.copy(normalizedConfigJson = other.normalizedConfigJson), other)
+        )
         val owners = listOf(VpnPhase.CONNECTING, VpnPhase.VALIDATING, VpnPhase.CONNECTED, VpnPhase.STOPPING, VpnPhase.ERROR)
             .map { ProfileMutationOwner(17L, it, true, false) } + ProfileMutationOwner(17L, VpnPhase.IDLE, false, true)
         owners.forEach {
@@ -87,7 +93,9 @@ class ActiveProfileImportTest {
         val active = importer.import(first).profiles.single()
         val other = importer.import(second).profiles.single()
         val before = ProfileStoreState(profiles = listOf(active), selectedProfileId = active.id)
-        val candidate = before.copy(profiles = listOf(active.copy(name = "Updated title", subscriptionExpiresAt = 1_900_000_000L), other))
+        val candidate = before.copy(
+            profiles = listOf(active.copy(name = "Updated title", subscriptionExpiresAt = 1_900_000_000L), other)
+        )
         listOf(
             ProfileMutationOwner(17L, VpnPhase.CONNECTED, true, false),
             ProfileMutationOwner(18L, VpnPhase.CONNECTING, false, true),
@@ -100,7 +108,9 @@ class ActiveProfileImportTest {
     @Test
     fun disconnectedReplacementIsAllowedAndExplicitRefreshKeepsItsExistingReconnectPolicy() {
         val active = importer.import(first).profiles.single()
-        val replacement = active.copy(normalizedConfigJson = importer.import(second).profiles.single().normalizedConfigJson)
+        val replacement = active.copy(
+            normalizedConfigJson = importer.import(second).profiles.single().normalizedConfigJson
+        )
         val before = ProfileStoreState(profiles = listOf(active), selectedProfileId = active.id)
         val candidate = before.copy(profiles = listOf(replacement))
         listOf(VpnPhase.IDLE, VpnPhase.ERROR).forEach {

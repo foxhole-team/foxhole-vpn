@@ -54,8 +54,13 @@ class GlobeSurfaceMarkerTest {
     }
 
     @Test fun invalidMarkersCannotIntroducePaintTransforms() {
-        for (point in listOf(FloatArray(0), floatArrayOf(0f, 1f), floatArrayOf(Float.NaN, 0f, 1f),
-            floatArrayOf(0f, Float.POSITIVE_INFINITY, 1f), floatArrayOf(0f, 0f, Float.NaN))) {
+        for (point in listOf(
+            FloatArray(0),
+            floatArrayOf(0f, 1f),
+            floatArrayOf(Float.NaN, 0f, 1f),
+            floatArrayOf(0f, Float.POSITIVE_INFINITY, 1f),
+            floatArrayOf(0f, 0f, Float.NaN)
+        )) {
             assertNull(globeSurfaceMarker(point))
         }
     }

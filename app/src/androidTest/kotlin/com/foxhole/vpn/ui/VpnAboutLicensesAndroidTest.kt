@@ -29,26 +29,25 @@ class VpnAboutLicensesAndroidTest {
         var opened: VpnSettingsDetail? = null
         compose.setContent {
             VpnUiTheme(VpnTheme.DARK) {
-                VpnSettingsScreen(VpnSettings(), onSettingsDetail = { opened = it },
-                    onProfiles = {}, onSystemSettings = {})
+                VpnSettingsScreen(onSettingsDetail = { opened = it })
             }
         }
         compose.onNodeWithText(context.getString(R.string.vpn_about)).performScrollTo().performClick()
         compose.runOnIdle { assertEquals(VpnSettingsDetail.ABOUT, opened) }
     }
 
-    @Test fun aboutKeepsVersionAndSoftwareLicensesWithoutTheEarthFooterAtCompactWidth() {
+    @Test fun aboutShowsRepositoriesAndLicensesAtCompactWidth() {
         compose.setContent {
             VpnUiTheme(VpnTheme.DARK) {
                 Box(Modifier.width(260.dp)) {
-                    VpnSettingsDetailScreen(VpnSettingsDetail.ABOUT, VpnSettings(), onSettings = {}, onBack = {})
+                    VpnSettingsDetailScreen(VpnSettingsDetail.ABOUT, VpnSettings(), onSettings = {})
                 }
             }
         }
-        compose.onNodeWithText(context.getString(R.string.vpn_about_text, com.foxhole.vpn.BuildConfig.VERSION_NAME))
+        compose.onNodeWithText(context.getString(R.string.vpn_about_repositories))
             .assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.vpn_licenses_title)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("FoxHole Core").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("rustls").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("JSch").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("flag-icons").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Natural Earth").assertDoesNotExist()
@@ -62,7 +61,7 @@ class VpnAboutLicensesAndroidTest {
         compose.setContent {
             VpnUiTheme(settings.theme) {
                 VpnSettingsDetailScreen(VpnSettingsDetail.ABOUT, settings,
-                    onSettings = { changed++ }, onBack = { backed++ })
+                    onSettings = { changed++ })
             }
         }
         compose.onNodeWithText("flag-icons").performScrollTo().assertIsDisplayed()

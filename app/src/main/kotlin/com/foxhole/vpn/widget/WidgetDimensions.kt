@@ -6,4 +6,3 @@ internal fun widgetStatusActionInsets(widthDp: Int, density: Float): Pair<Int, I
     val inset = ((widthDp.coerceAtLeast(0) - 300).coerceAtLeast(0) * .5f * density).roundToInt()
     return inset to inset
 }
-

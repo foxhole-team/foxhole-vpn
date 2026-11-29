@@ -1,7 +1,9 @@
 package com.foxhole.vpn.ui
 
 import com.foxhole.vpn.R
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
@@ -18,9 +20,21 @@ class VpnHelpContentTest {
     }
 
     @Test fun `router transfer uses the actual translated action`() {
-        listOf("values", "values-ru", "values-de", "values-fr", "values-es", "values-ja", "values-zh-rCN", "values-ar").forEach { locale ->
+        listOf(
+            "values",
+            "values-ru",
+            "values-de",
+            "values-fr",
+            "values-es",
+            "values-ja",
+            "values-zh-rCN",
+            "values-ar"
+        ).forEach { locale ->
             val strings = localizedStrings(locale)
-            assertTrue("$locale actual action label missing", strings.getValue("help_router_transfer").contains(strings.getValue("vpn_profile_send_to_router")))
+            assertTrue(
+                "$locale actual action label missing",
+                strings.getValue("help_router_transfer").contains(strings.getValue("vpn_profile_send_to_router"))
+            )
         }
     }
 
@@ -28,7 +42,16 @@ class VpnHelpContentTest {
         val links = vpnHelpTopic("router").blocks.filterIsInstance<HelpBlock.Items>().first().links
         assertEquals(3, links.size)
         val names = R.string::class.java.fields.associate { it.getInt(null) to it.name }
-        listOf("values", "values-ru", "values-de", "values-fr", "values-es", "values-ja", "values-zh-rCN", "values-ar").forEach { locale ->
+        listOf(
+            "values",
+            "values-ru",
+            "values-de",
+            "values-fr",
+            "values-es",
+            "values-ja",
+            "values-zh-rCN",
+            "values-ar"
+        ).forEach { locale ->
             val strings = localizedStrings(locale)
             links.forEach { (id, link) ->
                 val full = strings.getValue(names.getValue(id))
@@ -42,7 +65,10 @@ class VpnHelpContentTest {
     }
 
     @Test fun `inspection and missing services never promise installation`() {
-        fun ids(install: Boolean, inspect: Boolean) = vpnHelpTopic("router", install, inspect).blocks.flatMap(::resourceIds)
+        fun ids(
+            install: Boolean,
+            inspect: Boolean
+        ) = vpnHelpTopic("router", install, inspect).blocks.flatMap(::resourceIds)
         assertTrue(ids(false, true).contains(R.string.help_router_install_unavailable))
         assertFalse(ids(false, true).contains(R.string.help_router_install_available))
         assertTrue(ids(false, false).contains(R.string.help_router_install_manual))
@@ -69,7 +95,16 @@ class VpnHelpContentTest {
         val required = (vpnHelpTopics().flatMap { it.blocks } + websiteHelpBlocks() + vpnRouterHelpBlocks(false, false))
             .flatMap(::resourceIds).toSet()
         val names = R.string::class.java.fields.associate { it.getInt(null) to it.name }
-        listOf("values", "values-ru", "values-de", "values-fr", "values-es", "values-ja", "values-zh-rCN", "values-ar").forEach { locale ->
+        listOf(
+            "values",
+            "values-ru",
+            "values-de",
+            "values-fr",
+            "values-es",
+            "values-ja",
+            "values-zh-rCN",
+            "values-ar"
+        ).forEach { locale ->
             val available = localizedStrings(locale)
             required.forEach { id ->
                 val name = requireNotNull(names[id])
@@ -88,13 +123,16 @@ class VpnHelpContentTest {
         }
         is HelpBlock.Chips -> emptyList()
         is HelpBlock.Details -> listOf(block.title) + block.blocks.flatMap(::resourceIds)
+        HelpBlock.RouterModels -> listOf(R.string.router_models_title)
         is HelpBlock.Link -> listOf(block.label)
     }
 
     private fun localizedStrings(locale: String): Map<String, String> {
         val root = File(requireNotNull(System.getProperty("user.dir")), "src/main/res/$locale")
         return root.listFiles().orEmpty().filter { it.extension == "xml" }.flatMap { file ->
-            val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string")
+            val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(
+                file
+            ).getElementsByTagName("string")
             (0 until nodes.length).map { index ->
                 val node = nodes.item(index)
                 node.attributes.getNamedItem("name").nodeValue to node.textContent

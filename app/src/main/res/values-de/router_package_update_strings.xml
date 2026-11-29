@@ -6,7 +6,7 @@
     <string name="router_updates_available_version">Verfügbare Version: %1$s</string>
     <string name="router_updates_auto">Automatische Updates</string>
     <string name="router_updates_auto_help">Wenn aktiviert, prüft und installiert der Router alle 24 Stunden verifizierte Updates der FoxHole-Pakete. Sie können dies bei der Installation oder später in den Routereinstellungen deaktivieren. Nach dem Aufheben der Kopplung bleibt die Richtlinie auf dem Router bestehen.</string>
-    <string name="router_updates_apply">Aktualisieren</string>
+    <string name="router_updates_apply">Herunterladen und anwenden</string>
     <string name="router_updates_check">Prüfen</string>
     <string name="router_updates_status">STATUS PRÜFEN</string>
     <string name="router_updates_waiting">Warten auf Routerstatus</string>
@@ -20,8 +20,9 @@
     <string name="router_updates_reconnect_note">VPN wird während des Updates neu verbunden.</string>
     <string name="router_updates_running">Wird ausgeführt</string>
     <string name="router_updates_unsupported">Paketupdates für diesen Router nicht verfügbar.</string>
-    <string name="router_updates_current">Aktuell</string>
-    <string name="router_updates_available">Update verfügbar</string>
+    <string name="router_updates_current">Die installierte Version ist aktuell</string>
+    <string name="router_package_update_required">Update erforderlich</string>
+    <string name="router_updates_available">Eine neuere Softwareversion ist verfügbar</string>
     <string name="router_updates_check_failed">Updates konnten nicht geprüft werden</string>
     <string name="router_updates_not_checked">Noch nicht geprüft</string>
     <string name="router_updates_step_release">Release wird geprüft</string>
@@ -45,4 +46,10 @@
     <string name="router_updates_disconnect_before_update">Router-VPN zuerst trennen</string>
     <string name="router_updates_checking">Updates werden gesucht</string>
     <string name="router_updates_core_current">Die FoxHole Core-Module sind aktuell</string>
+    <string name="router_package_update_screen">FoxHole OpenWRT aktualisieren</string>
+    <string name="router_package_installed_version">Aktuelle Version</string>
+    <string name="router_package_target_version">Version zum Herunterladen</string>
+    <string name="router_package_release_notes">Änderungen</string>
+    <string name="router_package_notes_loading">Änderungen werden geladen…</string>
+    <string name="router_package_notes_unavailable">Änderungen nicht verfügbar</string>
 </resources>

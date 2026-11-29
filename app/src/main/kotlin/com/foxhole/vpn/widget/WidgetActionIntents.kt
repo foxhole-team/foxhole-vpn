@@ -8,8 +8,6 @@ import android.net.Uri
 import com.foxhole.vpn.MainActivity
 import com.foxhole.vpn.VpnApplication
 
-internal data class WidgetCommand(val action: WidgetAction, val profileId: String?)
-
 internal fun widgetCommandIntent(
     context: Context,
     widgetId: Int,
@@ -47,12 +45,18 @@ internal fun widgetCommandPendingIntent(
     permissionRequired: Boolean = false,
 ): PendingIntent {
     if (action == WidgetAction.START &&
-        (context.applicationContext as VpnApplication).licenseConsent.state.value.accepted.not()) {
+        (context.applicationContext as VpnApplication).licenseConsent.state.value.accepted.not()
+    ) {
         return widgetOpenAppPendingIntent(context, widgetId)
     }
     val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     return if (action == WidgetAction.START && permissionRequired) {
-        PendingIntent.getActivity(context, widgetId, widgetPermissionIntent(context, widgetId, action, profileId), flags)
+        PendingIntent.getActivity(
+            context,
+            widgetId,
+            widgetPermissionIntent(context, widgetId, action, profileId),
+            flags
+        )
     } else {
         PendingIntent.getBroadcast(context, widgetId, widgetCommandIntent(context, widgetId, action, profileId), flags)
     }

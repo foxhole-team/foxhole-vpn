@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="vpn_import_qr">ОТСКАНИРОВАТЬ QR-КОД</string>
+    <string name="vpn_import_qr">Отсканировать QR-код</string>
     <string name="vpn_qr_title">Сканировать QR-код</string>
     <string name="vpn_qr_hint">Наведите камеру на QR-код профиля VPN.</string>
     <string name="vpn_qr_camera_permission_title">Доступ к камере</string>

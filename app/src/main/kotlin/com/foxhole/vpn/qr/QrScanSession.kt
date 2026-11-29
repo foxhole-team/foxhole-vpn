@@ -23,7 +23,10 @@ internal class QrScanSession(permissionRequested: Boolean = false) {
     val shouldRequestOnOpen: Boolean get() = resumed && !permissionGranted && !permissionRequested && !permissionPending && !delivered && !cancelled
 
     fun setResumed(value: Boolean) {
-        if (resumed != value) { resumed = value; generation++ }
+        if (resumed != value) {
+            resumed = value
+            generation++
+        }
     }
 
     fun setPermission(granted: Boolean) {
@@ -35,7 +38,8 @@ internal class QrScanSession(permissionRequested: Boolean = false) {
     }
 
     fun requestPermission(): Boolean {
-        if (!resumed || permissionGranted || permissionPending || delivered || cancelled) return false
+        if (!resumed || permissionGranted || permissionPending) return false
+        if (delivered || cancelled) return false
         permissionRequested = true
         permissionPending = true
         generation++
@@ -43,7 +47,10 @@ internal class QrScanSession(permissionRequested: Boolean = false) {
     }
 
     fun permissionResult(granted: Boolean) {
-        if (permissionPending) { permissionPending = false; generation++ }
+        if (permissionPending) {
+            permissionPending = false
+            generation++
+        }
         setPermission(granted)
     }
 
@@ -55,7 +62,10 @@ internal class QrScanSession(permissionRequested: Boolean = false) {
     }
 
     fun retryCamera() {
-        if (failed && !delivered && !cancelled) { failed = false; generation++ }
+        if (failed && !delivered && !cancelled) {
+            failed = false
+            generation++
+        }
     }
 
     fun isCurrent(token: Long): Boolean = canScan && token == generation
@@ -69,7 +79,10 @@ internal class QrScanSession(permissionRequested: Boolean = false) {
         return text
     }
 
-    fun cancel() { cancelled = true; generation++ }
+    fun cancel() {
+        cancelled = true
+        generation++
+    }
 
     fun snapshot(): QrScanState = QrScanState(permissionGranted, permissionPending, failed, token)
 

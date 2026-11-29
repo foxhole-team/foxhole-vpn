@@ -62,7 +62,10 @@ class OsApplicationRoutingTransactionTest {
             val fixture = Fixture().apply { releaseFailure = failure }
             val result = runCatching { fixture.transaction.apply(fixture::persist) }
             assertSame(failure, result.exceptionOrNull())
-            assertEquals(listOf("hold", "gate:1", "stop", "persist", "target", "release", "gate:2", "retire"), fixture.calls)
+            assertEquals(
+                listOf("hold", "gate:1", "stop", "persist", "target", "release", "gate:2", "retire"),
+                fixture.calls
+            )
             assertTrue(fixture.targetEverEstablished)
             assertTrue(fixture.barrierActive)
             assertFalse(fixture.targetActive)

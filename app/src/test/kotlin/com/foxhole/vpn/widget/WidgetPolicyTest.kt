@@ -12,6 +12,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WidgetPolicyTest {
+    @Test fun monochromeCanFollowNightOrBeForcedForOneWidget() {
+        for (theme in VpnTheme.entries) {
+            assertEquals(theme == VpnTheme.NIGHT, WidgetMonochrome.AUTO.enabled(theme))
+            assertTrue(WidgetMonochrome.ON.enabled(theme))
+            assertFalse(WidgetMonochrome.OFF.enabled(theme))
+        }
+    }
+
     private val profile = VpnProfileSummary("one", "Home", "VLESS")
     private val selected = VpnUiState(isReady = true, profiles = listOf(profile), selectedProfileId = profile.id)
 
@@ -33,7 +41,10 @@ class WidgetPolicyTest {
         listOf(null, "another-profile").forEach { bound ->
             assertEquals(WidgetDecision.NONE, widgetDecision(WidgetAction.START, bound, selected, true))
         }
-        assertEquals(WidgetDecision.NONE, widgetDecision(WidgetAction.START, profile.id, VpnUiState(isReady = true), true))
+        assertEquals(
+            WidgetDecision.NONE,
+            widgetDecision(WidgetAction.START, profile.id, VpnUiState(isReady = true), true)
+        )
     }
 
     @Test
@@ -49,7 +60,10 @@ class WidgetPolicyTest {
     @Test
     fun `a stale stop never starts a disconnected vpn`() {
         listOf(VpnPhase.IDLE, VpnPhase.ERROR, VpnPhase.STOPPING).forEach { phase ->
-            assertEquals(WidgetDecision.NONE, widgetDecision(WidgetAction.STOP, null, selected.copy(phase = phase), true))
+            assertEquals(
+                WidgetDecision.NONE,
+                widgetDecision(WidgetAction.STOP, null, selected.copy(phase = phase), true)
+            )
         }
         assertNull(widgetAction(selected.copy(phase = VpnPhase.STOPPING)))
     }
@@ -85,15 +99,15 @@ class WidgetPolicyTest {
     fun `loading never conceals a vault error or real tunnel cleanup`() {
         val loading = VpnUiState(isReady = false)
         assertFalse(widgetShowsRuntimeStatus(loading))
-        assertEquals(R.string.widget_loading, widgetStatusLabel(loading))
+        assertEquals(R.string.widget_detail_empty, widgetStatusLabel(loading))
         for (owned in listOf(false, true)) {
             val failure = loading.copy(phase = VpnPhase.ERROR, hasOwnedTunnel = owned)
             assertTrue(widgetShowsRuntimeStatus(failure))
-            assertEquals(R.string.widget_error, widgetStatusLabel(failure))
+            assertEquals(R.string.widget_disconnected, widgetStatusLabel(failure))
         }
         val stopping = loading.copy(phase = VpnPhase.STOPPING, hasOwnedTunnel = true)
         assertTrue(widgetShowsRuntimeStatus(stopping))
-        assertEquals(R.string.widget_stopping, widgetStatusLabel(stopping))
+        assertEquals(R.string.widget_connecting, widgetStatusLabel(stopping))
     }
 
     @Test

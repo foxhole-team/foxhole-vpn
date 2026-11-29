@@ -47,8 +47,10 @@ internal class FileFingerprintUpdateCache(private val file: File) : FingerprintU
         require(parent.isDirectory || parent.mkdirs()) { "fingerprint cache directory" }
         val temporary = File.createTempFile("fingerprints-", ".tmp", parent)
         try {
-            require(temporary.setReadable(false, false) && temporary.setWritable(false, false) &&
-                temporary.setReadable(true, true) && temporary.setWritable(true, true)) { "fingerprint cache permissions" }
+            require(
+                temporary.setReadable(false, false) && temporary.setWritable(false, false) &&
+                    temporary.setReadable(true, true) && temporary.setWritable(true, true)
+            ) { "fingerprint cache permissions" }
             FileOutputStream(temporary).use { stream ->
                 val output = DataOutputStream(stream)
                 output.writeInt(MAGIC)
@@ -59,7 +61,12 @@ internal class FileFingerprintUpdateCache(private val file: File) : FingerprintU
                 output.flush()
                 stream.fd.sync()
             }
-            Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            Files.move(
+                temporary.toPath(),
+                file.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING
+            )
         } finally { temporary.delete() }
     }
 

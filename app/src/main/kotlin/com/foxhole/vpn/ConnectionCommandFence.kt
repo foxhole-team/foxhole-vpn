@@ -27,7 +27,7 @@ internal class ConnectionCommandFence {
     fun dispatch(ticket: Long, action: () -> Unit): Boolean {
         if (ticket != generation || pending != ticket) return false
         action()
-        pending = null
+        if (pending == ticket) pending = null
         return true
     }
 
@@ -46,11 +46,13 @@ internal class ConnectionCommandFence {
     }
 
     @Synchronized
-    fun abandon(ticket: Long): Boolean {
-        if (ticket != generation) return false
-        generation++
+    fun abandon(ticket: Long): Boolean = abandonAndGetGeneration(ticket) != null
+
+    @Synchronized
+    fun abandonAndGetGeneration(ticket: Long): Long? {
+        if (ticket != generation) return null
         pending = null
-        return true
+        return ++generation
     }
 
     @Synchronized
@@ -62,5 +64,20 @@ internal class ConnectionCommandFence {
             pending = null
         }
         action()
+    }
+}
+
+internal class RouterOwnedStartTicket(val ticket: Long) {
+    var rejectedAt: Long? = null
+        private set
+
+    fun reject(fence: ConnectionCommandFence): Boolean = synchronized(fence) {
+        val next = fence.abandonAndGetGeneration(ticket) ?: return@synchronized false
+        rejectedAt = next
+        true
+    }
+
+    fun current(fence: ConnectionCommandFence): Long? = synchronized(fence) {
+        (rejectedAt ?: ticket).takeIf(fence::isCurrent)
     }
 }

@@ -1,5 +1,5 @@
 <resources>
-    <string name="router_about_title">Router state</string>
+    <string name="router_about_title">Software status</string>
     <string name="router_about_status">Status</string>
     <string name="router_about_package">FoxHole OpenWrt package version</string>
     <string name="router_about_firmware">OpenWRT version</string>
@@ -35,7 +35,7 @@
     <string name="router_setting_disabled">Disabled</string>
     <string name="router_saved_connections">Saved connections</string>
     <string name="router_choose_profile_title">Select a VPN profile</string>
-    <string name="router_switch_profile">Switch</string>
+    <string name="router_switch_profile">Connect</string>
     <string name="router_connect">Connect</string>
     <string name="router_disconnect">Disconnect</string>
     <string name="router_about_ip">IP address</string>

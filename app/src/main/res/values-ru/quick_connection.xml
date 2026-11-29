@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_quick_connection">Быстрое подключение (бета)</string>
+    <string name="widget_background_transparency">Прозрачность фона виджета</string>
+    <string name="widget_config_title">Настройки виджета</string>
+    <string name="widget_monochrome">Монохромный вид</string>
+    <string name="widget_mode_auto">Авто</string>
+    <string name="widget_mode_on">Вкл</string>
+    <string name="widget_mode_off">Выкл</string>
+</resources>

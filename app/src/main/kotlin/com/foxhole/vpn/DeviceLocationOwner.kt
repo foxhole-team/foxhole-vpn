@@ -42,12 +42,15 @@ internal class DeviceLocationOwner<N : Any>(
                 }
                 Event.Refresh -> if (request?.isActive != true) refresh()
                 is Event.Restore -> if (mutable.value.location == null && request?.isActive != true &&
-                    mutable.value.status == DeviceLocationStatus.UNKNOWN) {
+                    mutable.value.status == DeviceLocationStatus.UNKNOWN
+                ) {
                     mutable.value = VpnDeviceLocation(event.location, DeviceLocationStatus.CACHED)
                 }
-                is Event.WidgetConfirmed -> if (!foreground && !tunnelActive && request?.isActive != true &&
-                    mutable.value == event.expected && event.admitted()) {
-                    mutable.value = VpnDeviceLocation(event.location, DeviceLocationStatus.CURRENT, elapsedRealtime())
+                is Event.WidgetConfirmed -> {
+                    val widgetCanPublish = !foreground && !tunnelActive && request?.isActive != true
+                    if (widgetCanPublish && mutable.value == event.expected && event.admitted()) {
+                        mutable.value = VpnDeviceLocation(event.location, DeviceLocationStatus.CURRENT, elapsedRealtime())
+                    }
                 }
                 is Event.Completed -> if (event.generation == generation && foreground && !tunnelActive) {
                     val location = event.result.getOrNull()
@@ -76,9 +79,13 @@ internal class DeviceLocationOwner<N : Any>(
         request?.cancel()
         request = null
         if (!foreground || tunnelActive) {
-            mutable.value = mutable.value.copy(status = if (mutable.value.location == null) {
-                DeviceLocationStatus.UNKNOWN
-            } else DeviceLocationStatus.CACHED)
+            mutable.value = mutable.value.copy(
+                status = if (mutable.value.location == null) {
+                    DeviceLocationStatus.UNKNOWN
+                } else {
+                    DeviceLocationStatus.CACHED
+                }
+            )
             return
         }
         val current = network
@@ -88,8 +95,7 @@ internal class DeviceLocationOwner<N : Any>(
         }
         mutable.value = mutable.value.copy(status = DeviceLocationStatus.LOADING)
         request = scope.launch {
-            val result = try { Result.success(lookup(current)) }
-            catch (cancelled: CancellationException) {
+            val result = try { Result.success(lookup(current)) } catch (cancelled: CancellationException) {
                 currentCoroutineContext().ensureActive()
                 Result.failure(cancelled)
             } catch (failure: Exception) { Result.failure(failure) }

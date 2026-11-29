@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
@@ -59,7 +60,7 @@ class VpnDataUpdateCardAndroidTest {
     }
 
     @Test
-    fun homePlacesOvalProfileBelowGlobeAndDataUpdateBelowStart() {
+    fun homePlacesUpdateAboveEarthAndKeepsStatusProfileAndActionInOrder() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.setContent {
             VpnUiTheme(VpnTheme.DARK) {
@@ -71,15 +72,18 @@ class VpnDataUpdateCardAndroidTest {
                 )
             }
         }
-        val globe = compose.onNodeWithContentDescription(context.getString(R.string.vpn_globe)).fetchSemanticsNode().boundsInRoot
-        val status = compose.onNodeWithText(context.getString(R.string.vpn_status_idle)).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val globe = compose.onNodeWithTag("vpn-home-globe").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val status = compose.onNodeWithTag("vpn-home-status").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val profile = compose.onNodeWithText("Owned profile").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val start = compose.onNodeWithText(context.getString(R.string.vpn_start)).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val start = compose.onNodeWithContentDescription(context.getString(R.string.vpn_start)).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val update = compose.onNodeWithText(context.getString(R.string.vpn_data_update_available)).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertTrue(globe.bottom <= status.top)
+        val topRim = globe.top + globe.width * GlobeTopRimFraction
+        val bottomRim = globe.top + globe.width * (GlobeCenterYFraction + GLOBE_RADIUS_FRACTION)
+        assertTrue("update=$update, upper rim=$topRim", update.bottom <= topRim)
+        assertTrue("bottom rim=$bottomRim, status=$status", bottomRim <= status.top)
         assertTrue(status.bottom <= profile.top)
         assertTrue(profile.bottom <= start.top)
-        assertTrue(start.bottom <= update.top)
+        assertTrue(kotlin.math.abs(start.width - start.height) <= 1f)
     }
 
     @Test
@@ -97,7 +101,7 @@ class VpnDataUpdateCardAndroidTest {
             }
         }
         compose.onNodeWithText(context.getString(R.string.vpn_data_update_downloading)).assertIsNotEnabled()
-        compose.onNodeWithText(context.getString(R.string.vpn_stop)).assertIsEnabled().performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.vpn_stop)).assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(1, stops) }
     }
 

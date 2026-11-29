@@ -27,8 +27,11 @@ internal data class GlobeCalloutCue(
 
     fun phaseChanged(phase: VpnPhase, returnedHome: Boolean, hasDevice: Boolean): GlobeCalloutCue = when {
         phase == VpnPhase.IDLE && returnedHome -> copy(
-            introPending = !hasDevice, deviceExpanded = hasDevice, serverDismissed = false,
-            serverConnectionId = null, confirmationActive = false,
+            introPending = !hasDevice,
+            deviceExpanded = hasDevice,
+            serverDismissed = false,
+            serverConnectionId = null,
+            confirmationActive = false,
         )
         phase == VpnPhase.CONNECTING || phase == VpnPhase.VALIDATING || phase == VpnPhase.STOPPING -> dismissDevice()
         else -> this
@@ -43,14 +46,26 @@ internal data class GlobeCalloutCue(
         copy(introPending = false, deviceExpanded = true, serverDismissed = serverDismissed || confirmed)
 
     fun dismissServer(): GlobeCalloutCue = dismissDevice().copy(serverDismissed = true)
-    fun showServer(confirmed: Boolean): GlobeCalloutCue = if (confirmed) dismissDevice().copy(serverDismissed = false) else this
+    fun showServer(
+        confirmed: Boolean
+    ): GlobeCalloutCue = if (confirmed) dismissDevice().copy(serverDismissed = false) else this
     fun recenter(confirmed: Boolean): GlobeCalloutCue = if (confirmed) dismissServer() else dismissDevice()
 
     fun connectionChanged(confirmed: Boolean, connectionId: Long?): GlobeCalloutCue {
-        if (!confirmed) return copy(confirmationActive = false, deviceExpanded = if (confirmationActive) false else deviceExpanded)
+        if (!confirmed) {
+            return copy(
+                confirmationActive = false,
+                deviceExpanded = if (confirmationActive) false else deviceExpanded
+            )
+        }
         val newConnection = if (connectionId != null) serverConnectionId != connectionId else !confirmationActive || serverConnectionId != null
-        return copy(introPending = false, deviceExpanded = if (newConnection) false else deviceExpanded, serverDismissed = if (newConnection) false else serverDismissed,
-            serverConnectionId = connectionId, confirmationActive = true)
+        return copy(
+            introPending = false,
+            deviceExpanded = if (newConnection) false else deviceExpanded,
+            serverDismissed = if (newConnection) false else serverDismissed,
+            serverConnectionId = connectionId,
+            confirmationActive = true
+        )
     }
 
     fun save(processId: String): List<Any?> =
@@ -60,13 +75,14 @@ internal data class GlobeCalloutCue(
         fun restore(saved: Any?, processId: String): GlobeCalloutCue {
             val fields = saved as? List<*> ?: return GlobeCalloutCue()
             if (fields.size != 7 || fields[0] != processId || fields[1] != 1) return GlobeCalloutCue()
-            return GlobeCalloutCue(
-                introPending = fields[2] as? Boolean ?: return GlobeCalloutCue(),
-                deviceExpanded = fields[3] as? Boolean ?: return GlobeCalloutCue(),
-                serverDismissed = fields[4] as? Boolean ?: return GlobeCalloutCue(),
-                serverConnectionId = when (val ticket = fields[5]) { null -> null; is Long -> ticket; else -> return GlobeCalloutCue() },
-                confirmationActive = fields[6] as? Boolean ?: return GlobeCalloutCue(),
-            )
+            val intro = fields[2]
+            val expanded = fields[3]
+            val dismissed = fields[4]
+            val ticket = fields[5]
+            val confirmed = fields[6]
+            if (intro !is Boolean || expanded !is Boolean || dismissed !is Boolean) return GlobeCalloutCue()
+            if (confirmed !is Boolean || ticket != null && ticket !is Long) return GlobeCalloutCue()
+            return GlobeCalloutCue(intro, expanded, dismissed, ticket as? Long, confirmed)
         }
 
         fun restore(sameProcess: Boolean, introPending: Boolean, deviceExpanded: Boolean): GlobeCalloutCue =

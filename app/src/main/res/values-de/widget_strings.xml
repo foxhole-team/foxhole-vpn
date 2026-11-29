@@ -4,9 +4,9 @@
     <string name="widget_status_description">Kompakter VPN-Status und Verbindungssteuerung.</string>
     <string name="widget_fox_label">FoxHole VPN · Fuchs</string>
     <string name="widget_fox_description">VPN-Status. Zum Verbinden oder Trennen tippen.</string>
-    <string name="widget_connected">Mit dem VPN-Netzwerk verbunden</string>
+    <string name="widget_connected">Verbunden</string>
     <string name="widget_loading">Wird geladen</string>
-    <string name="widget_disconnected">Vom VPN-Netzwerk getrennt</string>
+    <string name="widget_disconnected">Getrennt</string>
     <string name="widget_connecting">Verbindung wird hergestellt</string>
     <string name="widget_validating">Verbindung wird geprüft</string>
     <string name="widget_stopping">Verbindung wird getrennt</string>

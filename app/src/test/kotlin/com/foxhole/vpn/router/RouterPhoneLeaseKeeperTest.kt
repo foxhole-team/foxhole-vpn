@@ -19,17 +19,43 @@ import java.net.InetAddress
 class RouterPhoneLeaseKeeperTest {
     private val owner = RouterPhoneSession("profile", 3, 19)
     private class Phone : RouterHomePhoneController {
-        override val changes = MutableStateFlow(VpnUiState(phase = VpnPhase.CONNECTED, selectedProfileId = "profile", profileRevision = 3, connectionId = 19, hasOwnedTunnel = true))
+        override val changes =
+            MutableStateFlow(
+                VpnUiState(
+                    phase = VpnPhase.CONNECTED,
+                    selectedProfileId = "profile",
+                    profileRevision = 3,
+                    connectionId = 19,
+                    hasOwnedTunnel = true
+                )
+            )
         override val manualGeneration = MutableStateFlow(0L)
         override fun snapshot(): RouterHomePhoneSnapshot {
             val state = changes.value
-            val session = state.connectionId?.let { RouterPhoneSession(requireNotNull(state.selectedProfileId), state.profileRevision, it) }
-            return RouterHomePhoneSnapshot(state.selectedProfileId, state.profileRevision, session.takeIf { state.isConnected },
-                state.phase == VpnPhase.IDLE, session.takeIf { state.phase in setOf(VpnPhase.CONNECTING, VpnPhase.VALIDATING) })
+            val session = state.connectionId?.let {
+                RouterPhoneSession(
+                    requireNotNull(state.selectedProfileId),
+                    state.profileRevision,
+                    it
+                )
+            }
+            return RouterHomePhoneSnapshot(
+                state.selectedProfileId,
+                state.profileRevision,
+                session.takeIf { state.isConnected },
+                state.phase == VpnPhase.IDLE,
+                session.takeIf { state.phase in setOf(VpnPhase.CONNECTING, VpnPhase.VALIDATING) }
+            )
         }
         override fun pause(owner: RouterAutomaticPause): RouterPausedPhone? = error("lease renewal cannot pause")
-        override fun resume(receipt: RouterPausedPhone, plan: RouterBoundDialPlan?): RouterPhoneSession? = error("lease renewal cannot start")
-        override suspend fun dialCandidate(owner: RouterPhoneSession, resolver: suspend (String) -> List<InetAddress>): RouterDialCandidate = error("renewal cannot resolve another plan")
+        override fun resume(
+            receipt: RouterPausedPhone,
+            plan: RouterBoundDialPlan?
+        ): RouterPhoneSession? = error("lease renewal cannot start")
+        override suspend fun dialCandidate(
+            owner: RouterPhoneSession,
+            resolver: suspend (String) -> List<InetAddress>
+        ): RouterDialCandidate = error("renewal cannot resolve another plan")
         override fun forget(receipt: RouterPausedPhone) = Unit
     }
     private class Link(owner: RouterPhoneSession, private val now: () -> Long) : RouterHomeLink {
@@ -46,7 +72,11 @@ class RouterPhoneLeaseKeeperTest {
         override suspend fun initialize() = Unit
         override suspend fun status(): RouterPhoneStatus = error("renewal does not claim router proof")
         override suspend fun validatePhoneResume(owner: RouterPhoneSession) = error("no new preparation")
-        override suspend fun routedAfterLeaseRelease(proof: RouterHomeProof, expectedOwner: RouterPhoneSession?, stillOwned: () -> Boolean): RouterHomeProof? = error("no router handoff")
+        override suspend fun routedAfterLeaseRelease(
+            proof: RouterHomeProof,
+            expectedOwner: RouterPhoneSession?,
+            stillOwned: () -> Boolean
+        ): RouterHomeProof? = error("no router handoff")
         override suspend fun leaseForPhone(owner: RouterPhoneSession): RouterBoundDialPlan = error("no new lease")
         override suspend fun phoneStarted(claimId: String, owner: RouterPhoneSession) = Unit
         override suspend fun renewPhoneLease(owner: RouterPhoneSession, stillOwned: () -> Boolean) {
@@ -64,7 +94,8 @@ class RouterPhoneLeaseKeeperTest {
         val keeper = RouterPhoneLeaseKeeper(this, phone, { 10000 + testScheduler.currentTime }, { true })
         assertTrue(keeper.retain(link, owner, 0))
         runCurrent()
-        advanceTimeBy(20000); runCurrent()
+        advanceTimeBy(20000)
+        runCurrent()
         assertTrue(link.renewals >= 2)
         assertEquals(owner, keeper.owner)
         phone.changes.value = phone.changes.value.copy(phase = VpnPhase.IDLE, hasOwnedTunnel = false, connectionId = null)
@@ -77,12 +108,14 @@ class RouterPhoneLeaseKeeperTest {
         val phone = Phone()
         val link = Link(owner) { 10000 + testScheduler.currentTime }
         val keeper = RouterPhoneLeaseKeeper(this, phone, { 10000 + testScheduler.currentTime }, { true })
-        keeper.retain(link, owner, 0); runCurrent()
+        keeper.retain(link, owner, 0)
+        runCurrent()
         val prior = link.renewals
         phone.manualGeneration.value = 1
         runCurrent()
         assertTrue(link.closed)
-        advanceTimeBy(60000); runCurrent()
+        advanceTimeBy(60000)
+        runCurrent()
         assertEquals(prior, link.renewals)
     }
 
@@ -101,10 +134,13 @@ class RouterPhoneLeaseKeeperTest {
         val phone = Phone().apply { changes.value = changes.value.copy(phase = VpnPhase.CONNECTING) }
         val link = Link(owner) { 10000 + testScheduler.currentTime }
         val keeper = RouterPhoneLeaseKeeper(this, phone, { 10000 + testScheduler.currentTime }, { true })
-        assertTrue(keeper.retain(link, owner, 0)); runCurrent()
-        advanceTimeBy(29999); runCurrent()
+        assertTrue(keeper.retain(link, owner, 0))
+        runCurrent()
+        advanceTimeBy(29999)
+        runCurrent()
         assertFalse(link.closed)
-        advanceTimeBy(1); runCurrent()
+        advanceTimeBy(1)
+        runCurrent()
         assertTrue(link.closed)
     }
 
@@ -112,9 +148,11 @@ class RouterPhoneLeaseKeeperTest {
         val phone = Phone()
         val link = Link(owner) { 10000 + testScheduler.currentTime }
         val keeper = RouterPhoneLeaseKeeper(this, phone, { 10000 + testScheduler.currentTime }, { true })
-        keeper.retain(link, owner, 0); runCurrent()
+        keeper.retain(link, owner, 0)
+        runCurrent()
         assertSame(link, keeper.borrow())
-        assertTrue(keeper.adopt(link)); runCurrent()
+        assertTrue(keeper.adopt(link))
+        runCurrent()
         assertFalse(link.closed)
         assertEquals(null, keeper.owner)
         assertFalse(keeper.owns(link))
@@ -126,15 +164,18 @@ class RouterPhoneLeaseKeeperTest {
         val link = Link(owner) { 10000 + testScheduler.currentTime }
         var permission = true
         val keeper = RouterPhoneLeaseKeeper(this, phone, { 10000 + testScheduler.currentTime }, { permission })
-        keeper.retain(link, owner, 0); runCurrent()
+        keeper.retain(link, owner, 0)
+        runCurrent()
         val prior = link.renewals
         permission = false
-        link.changes.tryEmit(Unit); runCurrent()
+        link.changes.tryEmit(Unit)
+        runCurrent()
         assertTrue(link.closed)
         assertEquals(prior, link.renewals)
         val offline = Link(owner) { 10000 + testScheduler.currentTime }.apply { wifi = false }
         val permitted = RouterPhoneLeaseKeeper(this, phone, { 10000 + testScheduler.currentTime }, { true })
-        permitted.retain(offline, owner, 0); runCurrent()
+        permitted.retain(offline, owner, 0)
+        runCurrent()
         assertEquals(0, offline.renewals)
         assertTrue(offline.closed)
     }
@@ -143,11 +184,14 @@ class RouterPhoneLeaseKeeperTest {
         val phone = Phone()
         val link = Link(owner) { 10000 + testScheduler.currentTime }.apply { failures = true }
         val keeper = RouterPhoneLeaseKeeper(this, phone, { 10000 + testScheduler.currentTime }, { true })
-        keeper.retain(link, owner, 0); runCurrent()
-        advanceTimeBy(5000); runCurrent()
+        keeper.retain(link, owner, 0)
+        runCurrent()
+        advanceTimeBy(5000)
+        runCurrent()
         assertFalse(link.closed)
         assertTrue(link.renewals >= 2)
-        advanceTimeBy(55000); runCurrent()
+        advanceTimeBy(55000)
+        runCurrent()
         assertTrue(link.closed)
         assertEquals(null, keeper.owner)
     }
@@ -156,7 +200,8 @@ class RouterPhoneLeaseKeeperTest {
         val phone = Phone()
         val link = Link(owner) { 10000 + testScheduler.currentTime }
         val keeper = RouterPhoneLeaseKeeper(this, phone, { 10000 + testScheduler.currentTime }, { true })
-        keeper.retain(link, owner, 0); runCurrent()
+        keeper.retain(link, owner, 0)
+        runCurrent()
         assertSame(link, keeper.borrow())
         phone.manualGeneration.value++
         assertFalse(keeper.adopt(link))
@@ -165,35 +210,43 @@ class RouterPhoneLeaseKeeperTest {
         assertTrue(link.closed)
     }
 
-
     @Test fun theInitialExactNativeValidationCanFinishWithoutRetiringItsLease() = runTest {
         val phone = Phone().apply { changes.value = changes.value.copy(phase = VpnPhase.CONNECTING) }
         val link = Link(owner) { 10000 + testScheduler.currentTime }
         val keeper = RouterPhoneLeaseKeeper(this, phone, { 10000 + testScheduler.currentTime }, { true })
-        keeper.retain(link, owner, 0); runCurrent()
+        keeper.retain(link, owner, 0)
+        runCurrent()
         advanceTimeBy(1000)
-        phone.changes.value = phone.changes.value.copy(phase = VpnPhase.VALIDATING); runCurrent()
+        phone.changes.value = phone.changes.value.copy(phase = VpnPhase.VALIDATING)
+        runCurrent()
         assertFalse(link.closed)
         assertEquals(owner, keeper.owner)
-        phone.changes.value = phone.changes.value.copy(phase = VpnPhase.CONNECTED); runCurrent()
-        advanceTimeBy(60000); runCurrent()
+        phone.changes.value = phone.changes.value.copy(phase = VpnPhase.CONNECTED)
+        runCurrent()
+        advanceTimeBy(60000)
+        runCurrent()
         assertFalse(link.closed)
         assertTrue(link.renewals > 2)
-        phone.manualGeneration.value++; runCurrent()
+        phone.manualGeneration.value++
+        runCurrent()
     }
 
     @Test fun anAlreadyConnectedNativeCanRevalidateOnlyForABoundedSameTicketWindow() = runTest {
         val phone = Phone()
         val link = Link(owner) { 10000 + testScheduler.currentTime }
         val keeper = RouterPhoneLeaseKeeper(this, phone, { 10000 + testScheduler.currentTime }, { true })
-        keeper.retain(link, owner, 0); runCurrent()
-        advanceTimeBy(20000); runCurrent()
-        phone.changes.value = phone.changes.value.copy(phase = VpnPhase.VALIDATING); runCurrent()
-        advanceTimeBy(29999); runCurrent()
+        keeper.retain(link, owner, 0)
+        runCurrent()
+        advanceTimeBy(20000)
+        runCurrent()
+        phone.changes.value = phone.changes.value.copy(phase = VpnPhase.VALIDATING)
+        runCurrent()
+        advanceTimeBy(29999)
+        runCurrent()
         assertFalse(link.closed)
-        advanceTimeBy(1); runCurrent()
+        advanceTimeBy(1)
+        runCurrent()
         assertTrue(link.closed)
         assertEquals(null, keeper.owner)
     }
-
 }

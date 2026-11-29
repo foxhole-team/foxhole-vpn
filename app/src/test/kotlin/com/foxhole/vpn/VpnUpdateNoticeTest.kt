@@ -1,6 +1,5 @@
 package com.foxhole.vpn
 
-import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -9,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 internal class VpnUpdateNoticeTest {
     private class Store(var revision: Int = 0) : VpnUpdateNoticeStore {
@@ -32,7 +32,8 @@ internal class VpnUpdateNoticeTest {
     }
 
     @Test fun freshAndOlderRecordsRequireAcknowledgement() = runBlocking {
-        for (revision in listOf(-1, 0, VPN_UPDATE_NOTICE_REVISION - 1)) {
+        assertEquals(5, VPN_UPDATE_NOTICE_REVISION)
+        for (revision in listOf(-1, 0, 4)) {
             val store = Store(revision)
             val notice = VpnUpdateNotice(store)
             assertFalse(notice.state.value.loaded)
@@ -70,7 +71,10 @@ internal class VpnUpdateNoticeTest {
         notice.load()
         val entered = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        store.beforeWrite = { entered.complete(Unit); release.await() }
+        store.beforeWrite = {
+            entered.complete(Unit)
+            release.await()
+        }
         val job = launch { notice.acknowledge() }
         entered.await()
         assertTrue(notice.state.value.saving)
@@ -123,7 +127,10 @@ internal class VpnUpdateNoticeTest {
         notice.load()
         val entered = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        store.beforeWrite = { entered.complete(Unit); release.await() }
+        store.beforeWrite = {
+            entered.complete(Unit)
+            release.await()
+        }
         val job = launch { notice.acknowledge() }
         entered.await()
         job.cancelAndJoin()
@@ -139,7 +146,10 @@ internal class VpnUpdateNoticeTest {
         notice.load()
         val entered = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        store.beforeWrite = { entered.complete(Unit); release.await() }
+        store.beforeWrite = {
+            entered.complete(Unit)
+            release.await()
+        }
         val first = launch { notice.acknowledge() }
         entered.await()
         val second = launch { notice.acknowledge() }

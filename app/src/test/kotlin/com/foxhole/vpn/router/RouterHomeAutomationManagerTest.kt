@@ -2,11 +2,11 @@ package com.foxhole.vpn.router
 
 import com.foxhole.vpn.VpnPhase
 import com.foxhole.vpn.VpnUiState
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -20,30 +20,63 @@ import java.net.InetAddress
 @OptIn(ExperimentalCoroutinesApi::class)
 class RouterHomeAutomationManagerTest {
     private class Phone : RouterHomePhoneController {
-        override val changes = MutableStateFlow(VpnUiState(isReady = true, selectedProfileId = "profile", profileRevision = 3,
-            phase = VpnPhase.CONNECTED, hasOwnedTunnel = true, connectionId = 17))
+        override val changes =
+            MutableStateFlow(
+                VpnUiState(
+                    isReady = true,
+                    selectedProfileId = "profile",
+                    profileRevision = 3,
+                    phase = VpnPhase.CONNECTED,
+                    hasOwnedTunnel = true,
+                    connectionId = 17
+                )
+            )
         override val manualGeneration = MutableStateFlow(0L)
         var paused: RouterPausedPhone? = null
         var pauses = 0
         var resumes = 0
-        override fun snapshot() = RouterHomePhoneSnapshot("profile", 3,
-            changes.value.connectionId?.let { RouterPhoneSession("profile", 3, it) }.takeIf { changes.value.isConnected }, changes.value.phase == VpnPhase.IDLE,
-            changes.value.connectionId?.let { RouterPhoneSession("profile", 3, it) }.takeIf { changes.value.phase in setOf(VpnPhase.CONNECTING, VpnPhase.VALIDATING) })
+        override fun snapshot() = RouterHomePhoneSnapshot(
+            "profile",
+            3,
+            changes.value.connectionId?.let {
+                RouterPhoneSession("profile", 3, it)
+            }.takeIf { changes.value.isConnected },
+            changes.value.phase == VpnPhase.IDLE,
+            changes.value.connectionId?.let {
+                RouterPhoneSession("profile", 3, it)
+            }.takeIf { changes.value.phase in setOf(VpnPhase.CONNECTING, VpnPhase.VALIDATING) }
+        )
         override fun pause(owner: RouterAutomaticPause): RouterPausedPhone {
             pauses++
             return RouterPausedPhone(owner, 18, manualGeneration.value).also {
-                paused = it; changes.value = changes.value.copy(phase = VpnPhase.IDLE, hasOwnedTunnel = false, connectionId = null)
+                paused = it
+                changes.value = changes.value.copy(phase = VpnPhase.IDLE, hasOwnedTunnel = false, connectionId = null)
             }
         }
         override fun resume(receipt: RouterPausedPhone, plan: RouterBoundDialPlan?): RouterPhoneSession? {
             if (paused != receipt || manualGeneration.value != receipt.manualGeneration) return null
-            resumes++; paused = null; changes.value = changes.value.copy(phase = VpnPhase.CONNECTING, connectionId = 19)
+            resumes++
+            paused = null
+            changes.value = changes.value.copy(phase = VpnPhase.CONNECTING, connectionId = 19)
             return RouterPhoneSession("profile", 3, 19)
         }
-        override suspend fun dialCandidate(owner: RouterPhoneSession, resolver: suspend (String) -> List<InetAddress>): RouterDialCandidate = error("not needed outside home")
+        override suspend fun dialCandidate(
+            owner: RouterPhoneSession,
+            resolver: suspend (String) -> List<InetAddress>
+        ): RouterDialCandidate = error(
+            "not needed outside home"
+        )
         override fun forget(receipt: RouterPausedPhone) { if (paused == receipt) paused = null }
-        fun manualStart() { manualGeneration.value++; paused = null; changes.value = changes.value.copy(phase = VpnPhase.CONNECTED, hasOwnedTunnel = true, connectionId = 20) }
-        fun manualStop() { manualGeneration.value++; paused = null; changes.value = changes.value.copy(phase = VpnPhase.IDLE, hasOwnedTunnel = false) }
+        fun manualStart() {
+            manualGeneration.value++
+            paused = null
+            changes.value = changes.value.copy(phase = VpnPhase.CONNECTED, hasOwnedTunnel = true, connectionId = 20)
+        }
+        fun manualStop() {
+            manualGeneration.value++
+            paused = null
+            changes.value = changes.value.copy(phase = VpnPhase.IDLE, hasOwnedTunnel = false)
+        }
     }
 
     private class Link(private val now: () -> Long) : RouterHomeLink {
@@ -67,21 +100,41 @@ class RouterHomeAutomationManagerTest {
         var proof = true
         var closed = false
         var blockLease: CompletableDeferred<Unit>? = null
-        override fun wifiIsPaired(): Boolean { wifiChecks++; return wifi }
+        override fun wifiIsPaired(): Boolean {
+            wifiChecks++
+            return wifi
+        }
         override suspend fun initialize() { blockInitialize?.await() }
         override suspend fun status(): RouterPhoneStatus {
             statusFailure?.let { throw it }
-            return RouterPhoneStatus(pairingId, "device", "192.168.1.50", fresh().takeIf { proof }, handoff = historicalHandoff, handoffKnown = true)
+            return RouterPhoneStatus(
+                pairingId,
+                "device",
+                "192.168.1.50",
+                fresh().takeIf {
+                    proof
+                },
+                handoff = historicalHandoff,
+                handoffKnown = true
+            )
         }
         fun fresh() = RouterHomeProof(pairingId, "server", "generation", now(), true, true)
         override suspend fun validatePhoneResume(owner: RouterPhoneSession) {
             validationFailure?.let { throw it }
             blockValidation?.await()
         }
-        override suspend fun routedAfterLeaseRelease(proof: RouterHomeProof, expectedOwner: RouterPhoneSession?, stillOwned: () -> Boolean): RouterHomeProof? {
+        override suspend fun routedAfterLeaseRelease(
+            proof: RouterHomeProof,
+            expectedOwner: RouterPhoneSession?,
+            stillOwned: () -> Boolean
+        ): RouterHomeProof? {
             if (!routerLeaseReleaseOwned(phoneLeaseOwner, expectedOwner, stillOwned()) ||
-                !routerHandoffCanRelease(status(), "a".repeat(32).takeIf { phoneLeaseOwner != null })) return null
-            releaseCount++; phoneLeaseOwner = null
+                !routerHandoffCanRelease(status(), "a".repeat(32).takeIf { phoneLeaseOwner != null })
+            ) {
+                return null
+            }
+            releaseCount++
+            phoneLeaseOwner = null
             releaseHook?.invoke()
             return proof
         }
@@ -91,13 +144,24 @@ class RouterHomeAutomationManagerTest {
             if (!leaseAvailable) error("lease unavailable")
             phoneLeaseOwner = owner
             leaseHook?.invoke()
-            val profile = com.foxhole.vpn.profile.VpnProfileImporter().import("vless://00000000-0000-0000-0000-000000000001@1.1.1.1:443?security=tls&sni=example.com#Fixture").profiles.single()
-            return RouterBoundDialPlan(owner, routerProfileDigest(profile), com.foxhole.core.runtime.VpnEngineConfig.prepare(profile),
-                listOf(RouterUpstreamTarget("1.1.1.1", 443, "tcp")), "a".repeat(32), now() + 60000)
+            val profile = com.foxhole.vpn.profile.VpnProfileImporter().import(
+                "vless://00000000-0000-0000-0000-000000000001@1.1.1.1:443?security=tls&sni=example.com#Fixture"
+            ).profiles.single()
+            return RouterBoundDialPlan(
+                owner,
+                routerProfileDigest(profile),
+                com.foxhole.core.runtime.VpnEngineConfig.prepare(profile),
+                listOf(RouterUpstreamTarget("1.1.1.1", 443, "tcp")),
+                "a".repeat(32),
+                now() + 60000
+            )
         }
         override suspend fun renewPhoneLease(owner: RouterPhoneSession, stillOwned: () -> Boolean) = Unit
         override suspend fun phoneStarted(claimId: String, owner: RouterPhoneSession) { phoneLeaseOwner = owner }
-        override fun close() { closed = true; phoneLeaseOwner = null }
+        override fun close() {
+            closed = true
+            phoneLeaseOwner = null
+        }
     }
 
     private class Fixture(val scope: TestScope, accepted: Boolean = true, retainLease: Boolean = false) {
@@ -110,13 +174,33 @@ class RouterHomeAutomationManagerTest {
         var persistedOn = false
         var failPersistOn = false
         val retained = RouterPhoneLeaseKeeper(scope, phone, { 10000 + scope.testScheduler.currentTime }, { grants })
-        val manager = RouterHomeAutomationManager(accepted, scope, phone, { link },
-            { 10000 + scope.testScheduler.currentTime }, { true }, { grants }, { grants }, { epoch = it }, {},
-            { persistedOff++; persistedOn = false }, { preparationInstalled = it != null }, persistOn = {
+        val manager = RouterHomeAutomationManager(
+            accepted,
+            scope,
+            phone,
+            { link },
+            { 10000 + scope.testScheduler.currentTime },
+            { true },
+            { grants },
+            { grants },
+            { epoch = it },
+            {},
+            {
+                persistedOff++
+                persistedOn = false
+            },
+            { preparationInstalled = it != null },
+            persistOn = {
                 if (failPersistOn) throw java.io.IOException("fixture")
                 persistedOn = true
-            }, retainedLeases = retained.takeIf { retainLease })
-        suspend fun start() { manager.setEnabled(true); assertTrue(manager.foregroundAttached(epoch)); scope.runCurrent() }
+            },
+            retainedLeases = retained.takeIf { retainLease }
+        )
+        suspend fun start() {
+            manager.setEnabled(true)
+            assertTrue(manager.foregroundAttached(epoch))
+            scope.runCurrent()
+        }
     }
 
     @Test fun scopedBootstrapPreparationKeepsThePhoneConnectedAndReportsItsUnsupportedProfile() = runTest {
@@ -130,10 +214,12 @@ class RouterHomeAutomationManagerTest {
         assertEquals(before, fixture.phone.changes.value)
         assertEquals(RouterHomeMonitorState.PROFILE_UNSUPPORTED, fixture.manager.status.value)
         assertTrue(fixture.manager.isEnabled)
-        advanceTimeBy(5000); runCurrent()
+        advanceTimeBy(5000)
+        runCurrent()
         assertEquals(RouterHomeMonitorState.PROFILE_UNSUPPORTED, fixture.manager.status.value)
         fixture.link.validationFailure = null
-        fixture.link.changes.tryEmit(Unit); runCurrent()
+        fixture.link.changes.tryEmit(Unit)
+        runCurrent()
         assertEquals(1, fixture.phone.pauses)
         assertEquals(RouterHomeMonitorState.MONITORING, fixture.manager.status.value)
         fixture.manager.setEnabled(false)
@@ -176,7 +262,8 @@ class RouterHomeAutomationManagerTest {
         assertEquals(0, fixture.phone.pauses)
         assertEquals(0, fixture.phone.resumes)
         assertEquals(RouterHomeMonitorState.PROFILE_UNSUPPORTED, fixture.manager.status.value)
-        fixture.phone.manualStart(); runCurrent()
+        fixture.phone.manualStart()
+        runCurrent()
         assertEquals(RouterHomeMonitorState.PROFILE_UNSUPPORTED, fixture.manager.status.value)
         fixture.manager.setEnabled(false)
     }
@@ -184,7 +271,10 @@ class RouterHomeAutomationManagerTest {
     @Test fun disabledOrUnacceptedFeatureCannotStartMonitoringFromBootPreferences() = runTest {
         val fixture = Fixture(this, accepted = false)
         assertFalse(fixture.manager.canForegroundAttach(0))
-        try { fixture.manager.setEnabled(true); error("unaccepted feature started") } catch (_: RouterSetupFailure) { }
+        try {
+            fixture.manager.setEnabled(true)
+            error("unaccepted feature started")
+        } catch (_: RouterSetupFailure) { }
         assertEquals(0L, fixture.epoch)
         assertEquals(0, fixture.phone.pauses)
     }
@@ -217,7 +307,8 @@ class RouterHomeAutomationManagerTest {
         fixture.start()
         fixture.phone.manualStop()
         runCurrent()
-        fixture.link.wifi = false; fixture.link.changes.tryEmit(Unit)
+        fixture.link.wifi = false
+        fixture.link.changes.tryEmit(Unit)
         runCurrent()
         assertEquals(0, fixture.phone.resumes)
         fixture.manager.setEnabled(false)
@@ -227,12 +318,15 @@ class RouterHomeAutomationManagerTest {
         val fixture = Fixture(this)
         fixture.start()
         fixture.link.proof = false
-        advanceTimeBy(5000); runCurrent()
+        advanceTimeBy(5000)
+        runCurrent()
         assertEquals(0, fixture.phone.resumes)
-        advanceTimeBy(30000); runCurrent()
+        advanceTimeBy(30000)
+        runCurrent()
         assertEquals(0, fixture.phone.resumes)
         assertTrue(fixture.phone.paused != null)
-        fixture.link.wifi = false; fixture.link.changes.tryEmit(Unit)
+        fixture.link.wifi = false
+        fixture.link.changes.tryEmit(Unit)
         runCurrent()
         assertEquals(1, fixture.phone.resumes)
         fixture.manager.setEnabled(false)
@@ -242,7 +336,8 @@ class RouterHomeAutomationManagerTest {
         val fixture = Fixture(this)
         fixture.start()
         fixture.grants = false
-        advanceTimeBy(5000); runCurrent()
+        advanceTimeBy(5000)
+        runCurrent()
         assertEquals(RouterHomeMonitorState.OFF, fixture.manager.status.value)
         assertTrue(fixture.link.closed)
         assertFalse(fixture.manager.isEnabled)
@@ -264,7 +359,8 @@ class RouterHomeAutomationManagerTest {
         runCurrent()
         release.complete(Unit)
         runCurrent()
-        assertTrue(off.isCompleted); assertTrue(newer.isCompleted)
+        assertTrue(off.isCompleted)
+        assertTrue(newer.isCompleted)
         assertTrue(fixture.epoch > oldEpoch)
         assertTrue(fixture.manager.isEnabled)
         assertEquals(RouterHomeMonitorState.MONITORING, fixture.manager.status.value)
@@ -304,7 +400,8 @@ class RouterHomeAutomationManagerTest {
         fixture.link.proof = false
         fixture.link.leaseAvailable = true
         fixture.link.leaseHook = { fixture.manager.foregroundStopped(fixture.epoch) }
-        advanceTimeBy(35000); runCurrent()
+        advanceTimeBy(35000)
+        runCurrent()
         assertEquals(0, fixture.phone.resumes)
         assertEquals(RouterHomeMonitorState.OFF, fixture.manager.status.value)
     }
@@ -314,7 +411,8 @@ class RouterHomeAutomationManagerTest {
         fixture.start()
         fixture.link.proof = false
         fixture.link.leaseAvailable = true
-        advanceTimeBy(35000); runCurrent()
+        advanceTimeBy(35000)
+        runCurrent()
         val resumed = RouterPhoneSession("profile", 3, 19)
         assertEquals(1, fixture.phone.resumes)
         assertEquals(resumed, fixture.link.phoneLeaseOwner)
@@ -357,13 +455,15 @@ class RouterHomeAutomationManagerTest {
         assertTrue(fixture.manager.isEnabled)
         fixture.manager.setEnabled(false)
         val failed = Fixture(this).apply { failPersistOn = true }
-        try { failed.manager.setEnabled(true); error("persistence failure was accepted") } catch (_: java.io.IOException) { }
+        try {
+            failed.manager.setEnabled(true)
+            error("persistence failure was accepted")
+        } catch (_: java.io.IOException) { }
         assertFalse(failed.manager.isEnabled)
         assertFalse(failed.persistedOn)
         assertEquals(RouterHomeMonitorState.OFF, failed.manager.status.value)
         assertTrue(failed.link.closed)
     }
-
 
     @Test fun explicitAutoOffTransfersTheResumedNativeLeaseWithoutKeepingHomeMonitoringOn() = runTest {
         val fixture = Fixture(this, retainLease = true)
@@ -378,7 +478,8 @@ class RouterHomeAutomationManagerTest {
         assertEquals(1, fixture.phone.resumes)
         fixture.phone.changes.value = fixture.phone.changes.value.copy(phase = VpnPhase.CONNECTED, hasOwnedTunnel = true)
         runCurrent()
-        fixture.phone.manualStop(); runCurrent()
+        fixture.phone.manualStop()
+        runCurrent()
         assertTrue(fixture.link.closed)
         assertEquals(null, fixture.retained.owner)
     }
@@ -391,15 +492,18 @@ class RouterHomeAutomationManagerTest {
         fixture.phone.changes.value = fixture.phone.changes.value.copy(phase = VpnPhase.CONNECTED, hasOwnedTunnel = true)
         runCurrent()
         fixture.failPersistOn = true
-        try { fixture.manager.setEnabled(true); error("failed admission accepted") } catch (_: java.io.IOException) { }
+        try {
+            fixture.manager.setEnabled(true)
+            error("failed admission accepted")
+        } catch (_: java.io.IOException) { }
         runCurrent()
         assertFalse(fixture.manager.isEnabled)
         assertFalse(fixture.link.closed)
         assertEquals(RouterPhoneSession("profile", 3, 19), fixture.retained.owner)
-        fixture.phone.manualStop(); runCurrent()
+        fixture.phone.manualStop()
+        runCurrent()
         assertTrue(fixture.link.closed)
     }
-
 
     @Test fun losingTheBorrowedNativeLeaseDuringHomeAdmissionCannotStartAClosedMonitor() = runTest {
         val fixture = Fixture(this, retainLease = true)
@@ -415,16 +519,17 @@ class RouterHomeAutomationManagerTest {
             try { fixture.manager.setEnabled(true) } catch (failure: RouterSetupFailure) { error = failure.kind }
         }
         runCurrent()
-        fixture.phone.manualStop(); runCurrent()
+        fixture.phone.manualStop()
+        runCurrent()
         assertTrue(fixture.link.closed)
-        release.complete(Unit); runCurrent()
+        release.complete(Unit)
+        runCurrent()
         assertTrue(admitted.isCompleted)
         assertEquals(RouterWizardError.UNAVAILABLE, error)
         assertFalse(fixture.manager.isEnabled)
         assertEquals(RouterHomeMonitorState.OFF, fixture.manager.status.value)
         assertFalse(fixture.persistedOn)
     }
-
 
     @Test fun aHistoricalUnknownRouterLeaseCannotBeReleasedOrMistakenForACompletedPause() = runTest {
         val fixture = Fixture(this)
@@ -433,47 +538,56 @@ class RouterHomeAutomationManagerTest {
         assertEquals(0, fixture.phone.pauses)
         assertEquals(0, fixture.link.releaseCount)
         fixture.link.historicalHandoff = null
-        fixture.link.changes.tryEmit(Unit); runCurrent()
+        fixture.link.changes.tryEmit(Unit)
+        runCurrent()
         assertEquals(1, fixture.phone.pauses)
         assertEquals(1, fixture.link.releaseCount)
         fixture.link.wifi = false
         fixture.manager.setEnabled(false)
     }
 
-
     @Test fun explicitAutoOffWhileTheOwnedNativeValidatesPreservesItsExactLease() = runTest {
         val fixture = Fixture(this, retainLease = true)
         fixture.start()
-        fixture.link.proof = false; fixture.link.leaseAvailable = true
-        advanceTimeBy(35000); runCurrent()
+        fixture.link.proof = false
+        fixture.link.leaseAvailable = true
+        advanceTimeBy(35000)
+        runCurrent()
         assertEquals(1, fixture.phone.resumes)
         fixture.phone.changes.value = fixture.phone.changes.value.copy(phase = VpnPhase.VALIDATING, hasOwnedTunnel = true)
         runCurrent()
-        fixture.manager.setEnabled(false); runCurrent()
+        fixture.manager.setEnabled(false)
+        runCurrent()
         assertFalse(fixture.manager.isEnabled)
         assertFalse(fixture.link.closed)
         assertEquals(RouterPhoneSession("profile", 3, 19), fixture.retained.owner)
-        fixture.phone.changes.value = fixture.phone.changes.value.copy(phase = VpnPhase.CONNECTED); runCurrent()
-        advanceTimeBy(60000); runCurrent()
+        fixture.phone.changes.value = fixture.phone.changes.value.copy(phase = VpnPhase.CONNECTED)
+        runCurrent()
+        advanceTimeBy(60000)
+        runCurrent()
         assertFalse(fixture.link.closed)
-        fixture.phone.manualStop(); runCurrent()
+        fixture.phone.manualStop()
+        runCurrent()
         assertTrue(fixture.link.closed)
     }
-
 
     @Test fun awayFromHomeUsesABoundedSlowWaitAndNetworkEventsStillWakeImmediately() = runTest {
         val fixture = Fixture(this)
         fixture.start()
-        fixture.link.wifi = false; fixture.link.changes.tryEmit(Unit); runCurrent()
+        fixture.link.wifi = false
+        fixture.link.changes.tryEmit(Unit)
+        runCurrent()
         val checks = fixture.link.wifiChecks
-        advanceTimeBy(29999); runCurrent()
+        advanceTimeBy(29999)
+        runCurrent()
         assertEquals(checks, fixture.link.wifiChecks)
-        advanceTimeBy(1); runCurrent()
+        advanceTimeBy(1)
+        runCurrent()
         assertTrue(fixture.link.wifiChecks > checks)
         val beforeEvent = fixture.link.wifiChecks
-        fixture.link.changes.tryEmit(Unit); runCurrent()
+        fixture.link.changes.tryEmit(Unit)
+        runCurrent()
         assertTrue(fixture.link.wifiChecks > beforeEvent)
         fixture.manager.setEnabled(false)
     }
-
 }

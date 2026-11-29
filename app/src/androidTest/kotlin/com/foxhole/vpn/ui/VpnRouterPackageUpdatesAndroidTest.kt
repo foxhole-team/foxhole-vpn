@@ -22,6 +22,28 @@ class VpnRouterPackageUpdatesAndroidTest {
     @get:Rule val compose = createComposeRule()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
+    @Test fun availableUpdateShowsVersionsReleaseNotesAndOneApplyAction() {
+        val id = "a".repeat(64)
+        val status = RouterUpdateStatus(true, id, 4, "1.0.9-r2", "1.0.10-r2", RouterUpdateAvailability.AVAILABLE,
+            null, null, false, RouterUpdateAuto(true, 86400, null, null, null), emptyList(), null, null, null)
+        val plan = RouterUpdatePlan(id, 4, "update-plan-" + "a".repeat(32), "b".repeat(64), "1.0.9-r2", "1.0.10-r2",
+            emptySet(), emptyList(), RouterEngineImpact.RECONNECT_REQUIRED, 9000, "boot", RouterEngineBudget(4,4,4,8,4,8,1))
+        val state = RouterUpdateControlState(true, status, plan)
+        var applied = 0
+        compose.setContent { VpnUiTheme(VpnTheme.DARK) { Column {
+            VpnRouterPackageUpdates(state, true, {}, loadNotes = { version ->
+                assertEquals("1.0.10-r2", version)
+                "Change from the selected release"
+            })
+            VpnRouterPackageUpdateFooter(state, true, { error("unexpected check") }, { applied++ }, {})
+        } } }
+        compose.onNodeWithText("1.0.9-r2", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("1.0.10-r2", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Change from the selected release").assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.router_updates_apply), ignoreCase = true).performClick()
+        compose.runOnIdle { assertEquals(1, applied) }
+    }
+
     @Test fun unsupportedNeverSaysUpToDateOrOffersAnUpdate() {
         compose.setContent { VpnUiTheme(VpnTheme.DARK) { Column {
             VpnRouterPackageUpdates(RouterUpdateControlState(supported = false), true, {})
@@ -30,7 +52,7 @@ class VpnRouterPackageUpdatesAndroidTest {
         compose.onNodeWithText(context.getString(R.string.router_updates_unsupported)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.router_updates_current)).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.router_updates_apply)).assertDoesNotExist()
-        compose.onNodeWithText(context.getString(R.string.router_updates_check)).assertIsNotEnabled()
+        compose.onNodeWithText(context.getString(R.string.router_updates_check_entry)).assertIsNotEnabled()
     }
 
     @Test fun uncertainOutcomeOffersOnlyStatusAndNeverApplyOrAnotherCheck() {
@@ -43,7 +65,7 @@ class VpnRouterPackageUpdatesAndroidTest {
         } } }
         compose.onNodeWithText(context.getString(R.string.router_updates_uncertain)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.router_updates_apply)).assertDoesNotExist()
-        compose.onNodeWithText(context.getString(R.string.router_updates_check)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.router_updates_check_entry)).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.router_updates_status)).performClick()
         compose.runOnIdle { assertEquals(1, refresh) }
     }
@@ -63,7 +85,7 @@ class VpnRouterPackageUpdatesAndroidTest {
             null, null, false, RouterUpdateAuto(false, 86400, null, null, RouterUpdateFailureReason.LEGACY_CONNECTION_ACTIVE),
             emptyList(), null, null, null)
         compose.setContent { VpnUiTheme(VpnTheme.DARK) { Column {
-            VpnRouterPackageUpdates(RouterUpdateControlState(true, status), true, {})
+            VpnRouterPackageUpdates(RouterUpdateControlState(true, status), true, {}, loadNotes = { null })
         } } }
         compose.onNodeWithText(context.getString(R.string.router_updates_disconnect_before_update)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.router_updates_unsupported)).assertDoesNotExist()

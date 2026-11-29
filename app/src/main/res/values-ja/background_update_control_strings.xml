@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vpn_background_updates">バックグラウンド更新</string>
-    <string name="vpn_auto_refresh_subscriptions">サブスクリプションを自動更新</string>
-    <string name="vpn_auto_refresh_subscriptions_help">オンの場合、保存したプロバイダーのサブスクリプションを %1$d 時間ごとに更新します。Android が確認を延期する場合があります。オフにしても保存済みのプロファイルは残ります。</string>
-    <string name="vpn_auto_check_connection_data">接続データの更新を確認</string>
-    <string name="vpn_auto_check_connection_data_help">オンの場合、FoxHole DB の署名付き接続データを %1$d 時間ごとに確認します。更新のインストールには、引き続きユーザーの操作が必要です。</string>
+    <string name="vpn_auto_refresh_subscriptions">v2raytunの更新</string>
+    <string name="vpn_auto_refresh_subscriptions_help">%1$d 時間ごとに、保存した VPN サブスクリプションのリンクからプロファイルをダウンロードします。</string>
+    <string name="vpn_auto_check_connection_data">ネットワークコンポーネントの更新</string>
+    <string name="vpn_auto_check_connection_data_help">%1$d 時間ごとに FoxHole DB の署名済み TLS フィンガープリント表を確認します。更新を適用するタイミングは自分で選べます。</string>
 </resources>

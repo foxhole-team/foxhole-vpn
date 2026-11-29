@@ -9,9 +9,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
-import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -37,6 +37,7 @@ class RouterHomeAutomationService : Service() {
     private var attachedEpoch: Long? = null
     private var foreground = false
     private var observing = false
+
     // Epochs may repeat in a later process; notification authority cannot.
     private val notificationLifetime = UUID.randomUUID().toString()
 
@@ -46,7 +47,12 @@ class RouterHomeAutomationService : Service() {
         val epoch = intent?.getLongExtra(EXTRA_REQUEST_EPOCH, Long.MIN_VALUE) ?: Long.MIN_VALUE
         val data = intent?.data
         val ownedIdentity = intent?.action != ACTION_STOP || data == null || data == stopIdentity(epoch)
-        val command = routerHomeServiceCommand(intent?.action, ownedIdentity && home.isCurrentRequest(epoch), home.canForegroundAttach(epoch))
+        val command =
+            routerHomeServiceCommand(
+                intent?.action,
+                ownedIdentity && home.isCurrentRequest(epoch),
+                home.canForegroundAttach(epoch)
+            )
         when (command) {
             RouterHomeServiceCommand.START -> startOwned(epoch, startId)
             RouterHomeServiceCommand.STOP -> {
@@ -80,14 +86,24 @@ class RouterHomeAutomationService : Service() {
             combine(home.status, controller.settings.map { it.language }.distinctUntilChanged()) { status, _ -> status }
                 .collect { status ->
                     val epoch = attachedEpoch ?: return@collect
-                    if (!home.isCurrentRequest(epoch)) { finishOwned(); return@collect }
-                    when (routerHomeStatusAction(home.isCurrentRequest(epoch), status == home.status.value,
-                        home.isStopping(epoch), status)) {
+                    if (!home.isCurrentRequest(epoch)) {
+                        finishOwned()
+                        return@collect
+                    }
+                    when (
+                        routerHomeStatusAction(
+                            home.isCurrentRequest(epoch),
+                            status == home.status.value,
+                            home.isStopping(epoch),
+                            status
+                        )
+                    ) {
                         RouterHomeStatusAction.IGNORE -> return@collect
                         RouterHomeStatusAction.FINISH -> finishOwned()
                         RouterHomeStatusAction.UPDATE -> {
                             if (!notificationAvailable() || !routerLocalNetworkAccessGranted(this@RouterHomeAutomationService) ||
-                                !showNotification(epoch, status)) {
+                                !showNotification(epoch, status)
+                            ) {
                                 home.disableFromService(epoch)
                                 finishOwned()
                             }
@@ -101,14 +117,23 @@ class RouterHomeAutomationService : Service() {
         return try {
             val manager = getSystemService(NotificationManager::class.java) ?: return false
             val localized = withVpnLocale(controller.settings.value.language)
-            if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(ROUTER_HOME_NOTIFICATION_CHANNEL,
-                localized.getString(R.string.vpn_router_home_notification_channel), NotificationManager.IMPORTANCE_LOW))
+            if (Build.VERSION.SDK_INT >= 26) {
+                manager.createNotificationChannel(
+                    NotificationChannel(
+                        ROUTER_HOME_NOTIFICATION_CHANNEL,
+                        localized.getString(R.string.vpn_router_home_notification_channel),
+                        NotificationManager.IMPORTANCE_LOW
+                    )
+                )
+            }
             routerHomeNotificationsAvailable(this)
         } catch (_: RuntimeException) { false }
     }
 
     private fun showNotification(epoch: Long, status: RouterHomeMonitorState): Boolean = try {
-        if (!home.canForegroundAttach(epoch) || status == RouterHomeMonitorState.OFF) false else {
+        if (!home.canForegroundAttach(epoch) || status == RouterHomeMonitorState.OFF) {
+            false
+        } else {
             val localized = withVpnLocale(controller.settings.value.language)
             val immutable = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             val open = Intent(this, binding.activity)
@@ -119,24 +144,37 @@ class RouterHomeAutomationService : Service() {
             val notification = NotificationCompat.Builder(this, ROUTER_HOME_NOTIFICATION_CHANNEL)
                 .setSmallIcon(R.drawable.lin_router)
                 .setContentTitle(localized.getString(R.string.vpn_router_home_notification_title))
-                .setContentText(localized.getString(when (status) {
-                    RouterHomeMonitorState.ROUTER_UNAVAILABLE -> R.string.vpn_router_home_notification_unavailable
-                    RouterHomeMonitorState.PROFILE_UNSUPPORTED -> R.string.vpn_router_home_notification_profile_unsupported
-                    else -> R.string.vpn_router_home_notification_monitoring
-                }))
+                .setContentText(
+                    localized.getString(
+                        when (status) {
+                            RouterHomeMonitorState.ROUTER_UNAVAILABLE -> R.string.vpn_router_home_notification_unavailable
+                            RouterHomeMonitorState.PROFILE_UNSUPPORTED -> R.string.vpn_router_home_notification_profile_unsupported
+                            else -> R.string.vpn_router_home_notification_monitoring
+                        }
+                    )
+                )
                 .setContentIntent(PendingIntent.getActivity(this, 40, open, immutable))
-                .addAction(R.drawable.lin_power, localized.getString(R.string.vpn_router_home_notification_stop),
-                    PendingIntent.getService(this, 41, stop, immutable))
+                .addAction(
+                    R.drawable.lin_power,
+                    localized.getString(R.string.vpn_router_home_notification_stop),
+                    PendingIntent.getService(this, 41, stop, immutable)
+                )
                 .setOngoing(true).setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_SERVICE)
                 .setPriority(NotificationCompat.PRIORITY_LOW).build()
-            ServiceCompat.startForeground(this, NOTIFICATION, notification,
-                if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION,
+                notification,
+                if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+            )
             foreground = true
             true
         }
     } catch (_: RuntimeException) { false }
 
-    private fun stopIdentity(epoch: Long): Uri = Uri.parse("foxhole-router-home://request/$notificationLifetime/$epoch/stop")
+    private fun stopIdentity(epoch: Long): Uri = Uri.parse(
+        "foxhole-router-home://request/$notificationLifetime/$epoch/stop"
+    )
 
     private fun finishOwned(startId: Int? = null) {
         if (startId != null && !stopSelfResult(startId)) return
@@ -196,9 +234,17 @@ internal fun routerHomeNotificationAllowed(sdk: Int, permissionGranted: Boolean,
 internal fun routerHomeNotificationsAvailable(context: Context): Boolean {
     return try {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return false
-        routerHomeNotificationAllowed(Build.VERSION.SDK_INT,
+        routerHomeNotificationAllowed(
+            Build.VERSION.SDK_INT,
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
             NotificationManagerCompat.from(context).areNotificationsEnabled(),
-            if (Build.VERSION.SDK_INT >= 26) manager.getNotificationChannel(ROUTER_HOME_NOTIFICATION_CHANNEL)?.importance else null)
+            if (Build.VERSION.SDK_INT >= 26) {
+                manager.getNotificationChannel(
+                    ROUTER_HOME_NOTIFICATION_CHANNEL
+                )?.importance
+            } else {
+                null
+            }
+        )
     } catch (_: RuntimeException) { false }
 }

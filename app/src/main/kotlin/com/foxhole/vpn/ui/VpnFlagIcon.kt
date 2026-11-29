@@ -56,13 +56,21 @@ internal fun VpnFlagIcon(
     val bitmap = remember(code, context) { countryFlagBitmap(context, code)?.asImageBitmap() }
     if (bitmap != null) {
         Canvas(modifier.size(slot).semantics { contentDescription = description.orEmpty() }) {
-            drawImage(bitmap, dstOffset = IntOffset.Zero,
-                dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.High)
+            drawImage(
+                bitmap,
+                dstOffset = IntOffset.Zero,
+                dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+                filterQuality = FilterQuality.High
+            )
         }
     } else if (showUnknown) {
         Box(modifier.size(slot), contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.router_country_unknown), null, Modifier.size(slot.height),
-                tint = LocalVpnColors.current.muted)
+            Icon(
+                painterResource(R.drawable.router_country_unknown),
+                null,
+                Modifier.size(slot.height),
+                tint = LocalVpnColors.current.muted
+            )
         }
     }
 }

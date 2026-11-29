@@ -56,56 +56,8 @@ internal class CanonicalProfileInterop(private val json: Json) {
             json.decodeToSequence(stream, JsonObject.serializer()).take(MAX_PORTABLE_CONFIGS + 1).toList()
         }
         require(documents.isNotEmpty() && documents.size <= MAX_PORTABLE_CONFIGS) { "too many profile configurations" }
-        val single = documents.singleOrNull()
-        if (single?.containsKey("proxies") == true) {
-            requireClashOnlyDocument(single)
-            return null
-        }
-        if (allowUnrelatedFormats && documents.none { it.containsKey("bootstrap_dns") || it["outbounds"] is JsonArray }) return null
-        if (single?.get("servers") is JsonArray || single?.keys?.containsAll(setOf("server", "server_port", "method", "password")) == true || isXrayDocument(documents)) {
-            require(documents.none { it.containsKey("bootstrap_dns") }) { "bootstrap DNS requires canonical profile JSON" }
-            return null
-        }
-        val configs = documents.map { document ->
-            // Alias conversion belongs to Xray; canonical documents use emitted TLS field names.
-            requireCanonicalTlsNames(document)
-            require(document.keys.all { it in ROOT_FIELDS }) { "unsupported configuration field" }
-            require(document["outbounds"] is JsonArray) { "configuration outbounds are missing" }
-            val definitions = definitions(document)
-            require(
-                definitions.isNotEmpty() && definitions.all {
-                    it.string("type") in PROTOCOLS.keys + INFRASTRUCTURE_TYPES
-                }
-            ) { "unsupported outbound type" }
-            val grpcDocument =
-                JsonObject(
-                    document.mapValues { (key, value) ->
-                        if (key in setOf("outbounds", "endpoints") && value is JsonArray) {
-                            JsonArray(
-                                value.map { element ->
-                                    val node = element.jsonObject
-                                    val transport = node["transport"] as? JsonObject
-                                    if (transport?.string("type") in setOf("grpc", "gun")) {
-                                        JsonObject(
-                                            node + (
-                                                "transport" to ProfileImportGrpcSupport.canonical(
-                                                    transport!!,
-                                                    singBoxPath = true
-                                                )
-                                                )
-                                        )
-                                    } else {
-                                        node
-                                    }
-                                }
-                            )
-                        } else {
-                            value
-                        }
-                    }
-                )
-            json.parseToJsonElement(sanitize(grpcDocument.toString())).jsonObject
-        }
+        if (!acceptsCanonicalDocuments(documents, allowUnrelatedFormats)) return null
+        val configs = documents.map { document -> sanitizeCanonicalDocument(document, sanitize) }
         requireMaterializationBudget(configs)
         val choices = configs.flatMap(::choices)
         require(
@@ -122,6 +74,71 @@ internal class CanonicalProfileInterop(private val json: Json) {
             selectedProtocolOptionId = options.first().id.takeIf { options.size > 1 },
         )
     }
+
+    private fun acceptsCanonicalDocuments(documents: List<JsonObject>, allowUnrelatedFormats: Boolean): Boolean {
+        val single = documents.singleOrNull()
+        if (single?.containsKey("proxies") == true) {
+            requireClashOnlyDocument(single)
+            return false
+        }
+        if (allowUnrelatedFormats && documents.none {
+                it.containsKey("bootstrap_dns") || it["outbounds"] is JsonArray
+            }
+        ) {
+            return false
+        }
+        if (single?.get("servers") is JsonArray || single?.keys?.containsAll(setOf("server", "server_port", "method", "password")) == true || isXrayDocument(documents)) {
+            require(
+                documents.none { it.containsKey("bootstrap_dns") }
+            ) { "bootstrap DNS requires canonical profile JSON" }
+            return false
+        }
+        return true
+    }
+
+    private fun sanitizeCanonicalDocument(document: JsonObject, sanitize: (String) -> String): JsonObject {
+        // Alias conversion belongs to Xray; canonical documents use emitted TLS field names.
+        requireCanonicalTlsNames(document)
+        require(document.keys.all { it in ROOT_FIELDS }) { "unsupported configuration field" }
+        require(document["outbounds"] is JsonArray) { "configuration outbounds are missing" }
+        val definitions = definitions(document)
+        require(
+            definitions.isNotEmpty() && definitions.all {
+                it.string("type") in PROTOCOLS.keys + INFRASTRUCTURE_TYPES
+            }
+        ) { "unsupported outbound type" }
+        val grpcDocument =
+            canonicalGrpcDocument(document)
+        return json.parseToJsonElement(sanitize(grpcDocument.toString())).jsonObject
+    }
+
+    private fun canonicalGrpcDocument(document: JsonObject): JsonObject =
+        JsonObject(
+            document.mapValues { (key, value) ->
+                if (key in setOf("outbounds", "endpoints") && value is JsonArray) {
+                    JsonArray(
+                        value.map { element ->
+                            val node = element.jsonObject
+                            val transport = node["transport"] as? JsonObject
+                            if (transport?.string("type") in setOf("grpc", "gun")) {
+                                JsonObject(
+                                    node + (
+                                        "transport" to ProfileImportGrpcSupport.canonical(
+                                            transport!!,
+                                            singBoxPath = true
+                                        )
+                                        )
+                                )
+                            } else {
+                                node
+                            }
+                        }
+                    )
+                } else {
+                    value
+                }
+            }
+        )
 
     fun enrich(parsed: ParsedImport): ParsedImport {
         val normalized = parsed.normalizedConfigJson
@@ -207,15 +224,21 @@ internal class CanonicalProfileInterop(private val json: Json) {
     }
 
     private companion object {
-        val ROOT_FIELDS = setOf("log", "dns", "inbounds", "outbounds", "endpoints", "route", "experimental", "bootstrap_dns")
+        val ROOT_FIELDS =
+            setOf("log", "dns", "inbounds", "outbounds", "endpoints", "route", "experimental", "bootstrap_dns")
         val INFRASTRUCTURE_TYPES = setOf("selector", "direct", "block")
     }
 }
 
 internal val PROTOCOLS = mapOf(
-    "vless" to ProtocolHint.VLESS, "vmess" to ProtocolHint.VMESS, "trojan" to ProtocolHint.TROJAN,
-    "shadowsocks" to ProtocolHint.SHADOWSOCKS, "hysteria2" to ProtocolHint.HYSTERIA2,
-    "tuic" to ProtocolHint.TUIC, "anytls" to ProtocolHint.ANYTLS, "naive" to ProtocolHint.NAIVE,
+    "vless" to ProtocolHint.VLESS,
+    "vmess" to ProtocolHint.VMESS,
+    "trojan" to ProtocolHint.TROJAN,
+    "shadowsocks" to ProtocolHint.SHADOWSOCKS,
+    "hysteria2" to ProtocolHint.HYSTERIA2,
+    "tuic" to ProtocolHint.TUIC,
+    "anytls" to ProtocolHint.ANYTLS,
+    "naive" to ProtocolHint.NAIVE,
     "wireguard" to ProtocolHint.WIREGUARD,
 )
 internal fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull

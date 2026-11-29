@@ -71,14 +71,17 @@ FoxHole VPN是适用于Android 7及更高版本的简洁VPN客户端。导入VPN
 
 <a id="whats-new"></a>
 
-> **🆕 更新内容 - 1.0.6 Stable**
+> **🆕 更新内容 - 1.0.7 Stable**
 >
-> - 修复了通过应用首次安装和设置路由器的问题
-> - 更新了帮助章节
-> - 更新了路由器管理界面
-> - 界面整体改进
-> - 在 Android 快捷设置中添加快捷方式
-> - 在路由器管理中添加导入已保存 VPN 配置的功能
+> - 性能改进
+> - 更新了应用主屏幕
+> - 在夜间主题下，小组件使用深色配色
+> - 可以在“帮助”中隐藏提示
+> - 更新了路由器管理功能
+> - 回到家庭网络时，家庭 VPN 可以暂停连接，离开后可自动重新连接
+> - 更新并改进了应用界面
+> - 更新了主屏幕小组件的外观
+> - 新增紧凑型按钮小组件
 
 [应用更新连续性与限制](app-update-continuation.md).
 
@@ -95,9 +98,10 @@ FoxHole VPN是适用于Android 7及更高版本的简洁VPN客户端。导入VPN
 Obtainium · ARM64。其他架构请在[GitHub Releases](https://github.com/foxhole-team/foxhole-vpn/releases)选择APK。
 
 <p align="center">
-  <img src="../fastlane/metadata/android/zh-CN/images/phoneScreenshots/00_main.png" width="24%" alt="English main screen">
-  <img src="../fastlane/metadata/android/zh-CN/images/phoneScreenshots/01_openwrt.png" width="24%" alt="English router management">
-  <img src="../fastlane/metadata/android/zh-CN/images/phoneScreenshots/02_settings.png" width="24%" alt="English settings">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="主页">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="路由场景">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_openwrt.png" width="24%" alt="OpenWrt">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="设置">
 </p>
 
 ## 🤖 支持的平台

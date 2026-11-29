@@ -14,9 +14,9 @@
     <string name="help_router_wifi">连接到 OpenWrt 路由器的 Wi-Fi 网络。首次配对时，请关闭手机上正在运行的 VPN。如果 Android 请求访问本地网络，请授予权限。</string>
     <string name="help_router_install_unavailable">请按照官方说明安装兼容的 FoxHole OpenWrt Client。</string>
     <string name="help_router_install_available">请按照官方说明安装兼容的 FoxHole OpenWrt Client，或使用应用内安装向导（测试版）在受支持的路由器上安装软件包。</string>
-    <string name="help_router_pin">手动安装软件包后，打开 LuCI → Services → FoxHole；如果尚未设置，请设置所有者 PIN。没有预设 PIN。</string>
+    <string name="help_router_pin">手动安装软件包后，打开 LuCI → Services → FoxHole OpenWRT Client；如果尚未设置，请设置所有者 PIN。没有预设 PIN。</string>
     <string name="help_router_pair">在应用中打开“路由器”。查找路由器或输入其私有本地地址，点按“连接”并输入 PIN。</string>
-    <string name="help_router_footer">FoxHole 不会安装或更新 OpenWrt 固件。你需要自己的 VPN 配置或服务商订阅。可通过 Web 面板或 FoxHole 应用管理路由器 VPN。使用路由器地址打开 FoxHole OpenWRT，并通过 Web 面板按钮在 FoxHole 和 LuCI 之间切换。</string>
+    <string name="help_router_footer">FoxHole OpenWRT Client 不会安装或更新 OpenWrt 固件。你需要自己的 VPN 配置或服务商订阅。可通过 Web 面板或 FoxHole OpenWRT Client 应用管理路由器 VPN。使用路由器地址打开 FoxHole OpenWRT，并通过 Web 面板按钮在 FoxHole OpenWRT Client 和 LuCI 之间切换。</string>
     <string name="help_profile_secret">配置、导出的设置及订阅 URL 可能包含访问凭据。仅向可信的人和路由器共享。传输并非持续的双向同步。</string>
     <string name="help_router_reverse">在路由器设置中启用“家庭 VPN 服务器”并确认操作。 路由器 → 手机：打开“VPN 客户端”，创建客户端配置并点击“导入到手机”。此入站 VPN 配置将手机连接到家庭路由器，并应用路由器当前的路由规则。需要配置好的入站 Hysteria2 服务器、可访问的公网 IPv4 地址和 UDP 端口。例如，可以使用互联网提供商的静态 IP 服务。</string>
     <string name="help_router_public_ip">通过 VPN 连接路由器需要与当前配置兼容的可访问公网 IPv4 地址和已开放的 UDP 端口。本地与境外流量的路由在设置中指定。</string>

@@ -20,9 +20,11 @@ internal class DevicePlaceCacheWriter(
             for (place in places) {
                 if (place == attempted) continue
                 attempted = place
-                try { save(place) }
-                catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { }
+                try {
+                    save(
+                        place
+                    )
+                } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
             }
         }
     }

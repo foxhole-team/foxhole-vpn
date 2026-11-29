@@ -15,7 +15,9 @@ class VpnApplicationPolicyRuntimeTest {
     @Test fun idlePolicyRequestCannotStartAVpnOrWriteSettings() = runTest {
         val runtime = VpnRuntimeOwner(backgroundScope, {}, { error("unexpected poison") })
         var saved = false
-        val apply = backgroundScope.launch { runCatching { runtime.applyApplicationPolicy(11, target, { true }) { saved = true } } }
+        val apply = backgroundScope.launch {
+            runCatching { runtime.applyApplicationPolicy(11, target, { true }) { saved = true } }
+        }
         runCurrent()
         apply.join()
         assertFalse(saved)
@@ -45,7 +47,10 @@ class VpnApplicationPolicyRuntimeTest {
     }
 
     @Test fun policyFailureRetainsOwnedErrorUntilExplicitStop() = runTest {
-        val session = Session().apply { failure = true; release.complete(Unit) }
+        val session = Session().apply {
+            failure = true
+            release.complete(Unit)
+        }
         val driver = Driver(session)
         var retired = 0
         val runtime = VpnRuntimeOwner(backgroundScope, { retired++ }, { error("unexpected poison") })
@@ -76,9 +81,11 @@ class VpnApplicationPolicyRuntimeTest {
         runCurrent()
         var current = true
         var success = false
-        val apply = backgroundScope.launch { success = runCatching {
-            runtime.applyApplicationPolicy(11, target, { current }) {}
-        }.isSuccess }
+        val apply = backgroundScope.launch {
+            success = runCatching {
+                runtime.applyApplicationPolicy(11, target, { current }) {}
+            }.isSuccess
+        }
         runCurrent()
         current = false
         runtime.stop()
@@ -94,7 +101,10 @@ class VpnApplicationPolicyRuntimeTest {
 
     private class Driver(private val session: Session) : EngineDriver {
         var starts = 0
-        override suspend fun open(profile: VpnProfile): EngineSession { starts++; return session }
+        override suspend fun open(profile: VpnProfile): EngineSession {
+            starts++
+            return session
+        }
         override fun abortPendingTun() = Unit
     }
 
@@ -106,9 +116,15 @@ class VpnApplicationPolicyRuntimeTest {
         override suspend fun refreshLocation() = EngineLocation("US", "Fixture", "United States", "192.0.2.1")
         override suspend fun networkChanged() = Unit
         override suspend fun checkHealth() = false
-        override suspend fun stop(): EngineStopResult { stops++; return EngineStopResult(true) }
-        override suspend fun applyApplicationPolicy(scope: VpnApplicationScope, isCurrent: () -> Boolean,
-            persist: suspend () -> Unit): EngineLocation? {
+        override suspend fun stop(): EngineStopResult {
+            stops++
+            return EngineStopResult(true)
+        }
+        override suspend fun applyApplicationPolicy(
+            scope: VpnApplicationScope,
+            isCurrent: () -> Boolean,
+            persist: suspend () -> Unit
+        ): EngineLocation? {
             persist()
             release.await()
             check(isCurrent())

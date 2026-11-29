@@ -68,7 +68,9 @@ internal class FingerprintHttpSource(callFactory: Call.Factory? = null) : Finger
                             }
                         }
                         if (!continuation.isActive) return
-                        require(expected == null || output.size().toLong() == expected) { "fingerprint response truncated" }
+                        require(
+                            expected == null || output.size().toLong() == expected
+                        ) { "fingerprint response truncated" }
                         continuation.resume(output.toByteArray())
                     }
                 } catch (error: Exception) {

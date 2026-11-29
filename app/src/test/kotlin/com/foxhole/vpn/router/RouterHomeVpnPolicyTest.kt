@@ -1,13 +1,13 @@
 package com.foxhole.vpn.router
 
-import java.io.IOException
-import java.net.Socket
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import java.io.IOException
+import java.net.Socket
 
 class RouterHomeVpnPolicyTest {
     @Test fun everySavedPairingAndOptInConditionIsRequired() {
@@ -37,10 +37,17 @@ class RouterHomeVpnPolicyTest {
     @Test fun socketUsesOnlyTheVpnBinderAndRechecksItsNetwork() {
         val events = mutableListOf<String>()
         val socket = TrackingSocket()
-        val returned = createRouterHomeVpnSocket({ events += "check" }, { bound ->
-            assertSame(socket, bound)
-            events += "bind-vpn"
-        }, { events += "create"; socket })
+        val returned = createRouterHomeVpnSocket(
+            { events += "check" },
+            { bound ->
+                assertSame(socket, bound)
+                events += "bind-vpn"
+            },
+            {
+                events += "create"
+                socket
+            }
+        )
         assertSame(socket, returned)
         assertEquals(listOf("check", "create", "bind-vpn", "check"), events)
         assertFalse(socket.wasClosed)
@@ -49,8 +56,14 @@ class RouterHomeVpnPolicyTest {
     @Test fun unavailableVpnFailsBeforeCreatingASocket() {
         var created = false
         expectIoFailure {
-            createRouterHomeVpnSocket({ throw IOException("synthetic missing VPN") }, { fail("must not bind") },
-                { created = true; TrackingSocket() })
+            createRouterHomeVpnSocket(
+                { throw IOException("synthetic missing VPN") },
+                { fail("must not bind") },
+                {
+                    created = true
+                    TrackingSocket()
+                }
+            )
         }
         assertFalse(created)
     }
@@ -59,7 +72,14 @@ class RouterHomeVpnPolicyTest {
         val socket = TrackingSocket()
         var binds = 0
         expectIoFailure {
-            createRouterHomeVpnSocket({}, { binds++; throw IOException("synthetic bind failure") }, { socket })
+            createRouterHomeVpnSocket(
+                {},
+                {
+                    binds++
+                    throw IOException("synthetic bind failure")
+                },
+                { socket }
+            )
         }
         assertEquals(1, binds)
         assertTrue(socket.wasClosed)
@@ -76,7 +96,10 @@ class RouterHomeVpnPolicyTest {
     }
 
     private fun expectIoFailure(action: () -> Unit) {
-        try { action(); fail("expected an IOException") } catch (_: IOException) {}
+        try {
+            action()
+            fail("expected an IOException")
+        } catch (_: IOException) {}
     }
 
     private class TrackingSocket : Socket() {

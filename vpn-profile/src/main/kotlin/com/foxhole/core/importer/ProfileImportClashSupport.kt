@@ -34,7 +34,11 @@ internal fun ProfileImportNodeSupport.parseClashNodeLines(
     return try {
         val root = parseBoundedProfileYaml(raw) as? JsonObject
         if (!yamlCandidate && root?.containsKey("proxies") != true) return null
-        parseClashDocument(requireNotNull(root) { "invalid Clash document" }, allowPrivateOutboundHosts, allowInsecureTls)
+        parseClashDocument(
+            requireNotNull(root) { "invalid Clash document" },
+            allowPrivateOutboundHosts,
+            allowInsecureTls
+        )
     } catch (error: CancellationException) {
         throw error
     } catch (error: RuntimeException) {

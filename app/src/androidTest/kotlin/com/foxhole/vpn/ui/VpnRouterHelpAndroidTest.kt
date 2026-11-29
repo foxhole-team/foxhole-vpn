@@ -31,7 +31,7 @@ class VpnRouterHelpAndroidTest {
         val label = context.getString(R.string.router_help_open, context.getString(R.string.vpn_router))
         compose.onNodeWithContentDescription(label).performClick()
         compose.onNodeWithText(context.getString(R.string.router_help_setup_pair)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.vpn_close)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.vpn_close)).assertDoesNotExist()
         Espresso.pressBack()
         compose.onNodeWithText(context.getString(R.string.router_help_setup_pair)).assertDoesNotExist()
         compose.onNodeWithText("Router parent").assertIsDisplayed()

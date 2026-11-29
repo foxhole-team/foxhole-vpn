@@ -71,14 +71,17 @@ VLESS、VMess、Trojan、Shadowsocks/Outline、WireGuard、AmneziaWG（試験的
 
 <a id="whats-new"></a>
 
-> **🆕 新機能と変更点 - 1.0.6 Stable**
+> **🆕 新機能と変更点 - 1.0.7 Stable**
 >
-> - アプリからのルーターの初回インストールと設定を修正しました
-> - ヘルプの各セクションを更新しました
-> - ルーター管理インターフェースを更新
-> - インターフェース全体を改善
-> - Android のクイック設定にショートカットを追加
-> - ルーター管理で保存済み VPN プロファイルをインポートできるようにしました
+> - パフォーマンスの向上
+> - アプリのホーム画面を更新しました
+> - ナイトテーマではウィジェットの配色が暗くなります
+> - 「ヘルプ」でヒントを非表示にできます
+> - ルーターの管理機能を更新しました
+> - 自宅のネットワークに戻るとホーム VPN を一時停止し、離れると再接続できるようになりました
+> - アプリのインターフェースを更新し、使いやすさを改善しました
+> - ホーム画面のウィジェットのデザインを更新しました
+> - コンパクトなボタン型ウィジェットを追加しました
 
 [アプリ更新時の継続と制限](app-update-continuation.md).
 
@@ -95,9 +98,10 @@ Android 7（API 24）以降が必要です。利用可能なAPKアーキテク�
 Obtainium · ARM64。他のアーキテクチャは[GitHub Releases](https://github.com/foxhole-team/foxhole-vpn/releases)でAPKを選んでください。
 
 <p align="center">
-  <img src="../fastlane/metadata/android/ja-JP/images/phoneScreenshots/00_main.png" width="24%" alt="English main screen">
-  <img src="../fastlane/metadata/android/ja-JP/images/phoneScreenshots/01_openwrt.png" width="24%" alt="English router management">
-  <img src="../fastlane/metadata/android/ja-JP/images/phoneScreenshots/02_settings.png" width="24%" alt="English settings">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="ホーム">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="ルーティングシナリオ">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_openwrt.png" width="24%" alt="OpenWrt">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="設定">
 </p>
 
 ## 🤖 対応プラットフォーム

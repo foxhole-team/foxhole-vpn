@@ -43,8 +43,14 @@ class VpnPresentationTest {
 
     @Test fun explicitStopOffersAQueuedStartAndItsCancellationWithoutHidingCleanupErrors() {
         val profile = VpnProfileSummary("owned", "Owned profile", "VLESS")
-        val stopping = VpnUiState(isReady = true, profiles = listOf(profile), selectedProfileId = profile.id,
-            phase = VpnPhase.STOPPING, hasOwnedTunnel = true, canRestartDuringStop = true)
+        val stopping = VpnUiState(
+            isReady = true,
+            profiles = listOf(profile),
+            selectedProfileId = profile.id,
+            phase = VpnPhase.STOPPING,
+            hasOwnedTunnel = true,
+            canRestartDuringStop = true
+        )
         assertEquals(VpnPrimaryAction.CONNECT, primaryAction(stopping))
         assertTrue(primaryActionEnabled(stopping))
         assertEquals(VpnPrimaryAction.DISCONNECT, primaryAction(stopping.copy(hasPendingStart = true)))

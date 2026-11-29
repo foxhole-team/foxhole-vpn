@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_quick_connection">Schnellverbindung (Beta)</string>
+    <string name="widget_background_transparency">Transparenz des Widget-Hintergrunds</string>
+    <string name="widget_config_title">Widget-Einstellungen</string>
+    <string name="widget_monochrome">Monochrome Ansicht</string>
+    <string name="widget_mode_auto">Auto</string>
+    <string name="widget_mode_on">Ein</string>
+    <string name="widget_mode_off">Aus</string>
+</resources>

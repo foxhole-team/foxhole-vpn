@@ -6,8 +6,7 @@ internal fun globeDragOrientation(
     deltaY: Float,
     widthPixels: Int,
 ): GlobeOrientation {
-    if (widthPixels <= 0 || !orientation.yaw.isFinite() || !orientation.pitch.isFinite() ||
-        !deltaX.isFinite() || !deltaY.isFinite()
-    ) return orientation
+    if (widthPixels <= 0 || !orientation.isFinite) return orientation
+    if (!deltaX.isFinite() || !deltaY.isFinite()) return orientation
     return orientation.turn(globeAngularVelocity(deltaX, widthPixels), globeAngularVelocity(deltaY, widthPixels))
 }

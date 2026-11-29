@@ -87,4 +87,5 @@
     <string name="router_review_not_found">Router not found.</string>
     <string name="router_review_wifi_connected">Wi-Fi connected</string>
     <string name="router_review_wifi_status_label">Wi-Fi status</string>
+    <string name="router_openwrt_management_action">Manage FoxHole OpenWrt</string>
 </resources>

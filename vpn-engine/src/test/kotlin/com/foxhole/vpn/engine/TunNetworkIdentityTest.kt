@@ -1,11 +1,11 @@
 package com.foxhole.vpn.engine
 
-import java.net.InetAddress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.InetAddress
 
 class TunNetworkIdentityTest {
     private val targetDns = InetAddress.getByAddress(byteArrayOf(10, 1, 2, 3))

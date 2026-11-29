@@ -5,6 +5,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 internal data class GlobeOrientation(val yaw: Float = 18f, val pitch: Float = 15f) {
+    val isFinite: Boolean get() = yaw.isFinite() && pitch.isFinite()
+
     fun toward(target: GlobeOrientation, fraction: Float): GlobeOrientation {
         val shortestYaw = ((target.yaw - yaw) % 360f + 540f) % 360f - 180f
         return turn(shortestYaw * fraction.coerceIn(0f, 1f), (target.pitch - pitch) * fraction.coerceIn(0f, 1f))
@@ -87,7 +89,9 @@ internal class GlobeProjection(orientation: GlobeOrientation) {
             var count = 0
             var previous = c * 3
             for (corner in 0..2) {
-                val index = when (corner) { 0 -> a; 1 -> b; else -> c }
+                val index = when (corner) { 0 -> a
+                    1 -> b
+                    else -> c }
                 val current = index * 3
                 val previousVisible = vertices[previous + 2] >= 0f
                 val currentVisible = vertices[current + 2] >= 0f

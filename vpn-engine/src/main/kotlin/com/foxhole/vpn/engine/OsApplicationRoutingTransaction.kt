@@ -30,10 +30,12 @@ internal class OsApplicationRoutingTransaction(
             owned()
             return location
         } catch (failure: Throwable) {
-            if (isCurrent()) withContext(NonCancellable) {
-                // A target establish deactivates the previous barrier. Only a fresh acknowledged barrier permits target close.
-                establishBarrier()
-                retireTarget()
+            if (isCurrent()) {
+                withContext(NonCancellable) {
+                    // A target establish deactivates the previous barrier. Only a fresh acknowledged barrier permits target close.
+                    establishBarrier()
+                    retireTarget()
+                }
             }
             throw failure
         }

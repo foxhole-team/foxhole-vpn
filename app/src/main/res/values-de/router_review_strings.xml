@@ -81,4 +81,5 @@
     <string name="router_review_collapse_profiles">VPN-Profile ausblenden</string>
     <string name="router_review_settings_help">Routerverwaltung und Routingregeln für dieses Gerät.\n\nKopplung: bis zu 10 Mobilgeräte mit einem Router und bis zu 10 Router in einer App.</string>
     <string name="router_review_disconnect">TRENNEN</string>
+    <string name="router_openwrt_management_action">FoxHole OpenWrt verwalten</string>
 </resources>

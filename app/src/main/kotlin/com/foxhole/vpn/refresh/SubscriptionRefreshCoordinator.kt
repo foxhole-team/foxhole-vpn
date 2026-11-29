@@ -2,7 +2,6 @@ package com.foxhole.vpn.refresh
 
 import com.foxhole.vpn.VpnSettings
 import com.foxhole.vpn.profile.ImportedVpnProfiles
-import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -14,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 
 internal class SubscriptionRefreshCoordinator(
     private val scope: CoroutineScope,
@@ -49,45 +49,55 @@ internal class SubscriptionRefreshCoordinator(
                 .filter { refreshIsDue(attempts()[it.key], now, interval) }
                 .sortedBy { attempts()[it.key]?.lastAttemptAtMillis ?: 0 }
             val generation = currentGeneration()
-            var report = SubscriptionRefreshRun()
+            val batch = RefreshBatch(generation)
             try {
                 val completed = withTimeoutOrNull(8 * 60 * 1000L) {
                     for (target in dueTargets) {
                         currentCoroutineContext().ensureActive()
                         if (!settings().autoRefreshSubscriptions || currentGeneration() != generation) {
-                            report = report.copy(stale = report.stale + dueTargets.size - report.checked)
+                            batch.report = batch.report.copy(stale = batch.report.stale + dueTargets.size - batch.report.checked)
                             break
                         }
-                        if (profilesProtected()) {
-                            recordAttempt(target, generation, RefreshOutcome.DEFERRED)
-                            report = report.copy(checked = report.checked + 1, deferred = report.deferred + 1)
-                            continue
-                        }
-                        if (!recordAttempt(target, generation, RefreshOutcome.CHECKING)) continue
-                        val outcome = try {
-                            commit(target, load(target), generation)
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (failure: Exception) {
-                            report = report.copy(retry = report.retry || failure is IOException)
-                            RefreshOutcome.FAILED
-                        }
-                        if (outcome in setOf(RefreshOutcome.DEFERRED, RefreshOutcome.STALE, RefreshOutcome.FAILED)) {
-                            recordAttempt(target, generation, outcome)
-                        }
-                        report = report.copy(
-                            checked = report.checked + 1,
-                            updated = report.updated + if (outcome == RefreshOutcome.UPDATED) 1 else 0,
-                            failed = report.failed + if (outcome == RefreshOutcome.FAILED) 1 else 0,
-                            deferred = report.deferred + if (outcome == RefreshOutcome.DEFERRED) 1 else 0,
-                            stale = report.stale + if (outcome == RefreshOutcome.STALE) 1 else 0,
-                        )
+                        batch.refresh(target)
                     }
                     true
                 }
-                if (completed == null) report = report.copy(retry = true)
-                report
-            } finally { mutable.value = report }
+                if (completed == null) batch.report = batch.report.copy(retry = true)
+                batch.report
+            } finally { mutable.value = batch.report }
+        }
+    }
+
+    private inner class RefreshBatch(private val generation: Long) {
+        var report = SubscriptionRefreshRun()
+
+        suspend fun refresh(target: SubscriptionRefreshTarget) {
+            if (profilesProtected()) {
+                recordAttempt(target, generation, RefreshOutcome.DEFERRED)
+                report = report.copy(checked = report.checked + 1, deferred = report.deferred + 1)
+                return
+            }
+            if (!recordAttempt(target, generation, RefreshOutcome.CHECKING)) return
+            val outcome = try {
+                commit(target, load(target), generation)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: IOException) {
+                report = report.copy(retry = true)
+                RefreshOutcome.FAILED
+            } catch (_: Exception) {
+                RefreshOutcome.FAILED
+            }
+            if (outcome in setOf(RefreshOutcome.DEFERRED, RefreshOutcome.STALE, RefreshOutcome.FAILED)) {
+                recordAttempt(target, generation, outcome)
+            }
+            report = report.copy(
+                checked = report.checked + 1,
+                updated = report.updated + if (outcome == RefreshOutcome.UPDATED) 1 else 0,
+                failed = report.failed + if (outcome == RefreshOutcome.FAILED) 1 else 0,
+                deferred = report.deferred + if (outcome == RefreshOutcome.DEFERRED) 1 else 0,
+                stale = report.stale + if (outcome == RefreshOutcome.STALE) 1 else 0,
+            )
         }
     }
 

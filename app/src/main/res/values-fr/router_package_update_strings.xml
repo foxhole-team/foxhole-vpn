@@ -6,7 +6,7 @@
     <string name="router_updates_available_version">Version disponible : %1$s</string>
     <string name="router_updates_auto">Mise à jour automatique</string>
     <string name="router_updates_auto_help">Si activé, le routeur vérifie et installe toutes les 24 heures les mises à jour vérifiées des paquets FoxHole. Vous pouvez désactiver cette option à l’installation ou plus tard dans les paramètres du routeur. La politique reste sur le routeur après la dissociation.</string>
-    <string name="router_updates_apply">Mettre à jour</string>
+    <string name="router_updates_apply">Télécharger et appliquer</string>
     <string name="router_updates_check">Vérifier</string>
     <string name="router_updates_status">VÉRIFIER L’ÉTAT</string>
     <string name="router_updates_waiting">En attente de l’état du routeur</string>
@@ -20,8 +20,9 @@
     <string name="router_updates_reconnect_note">Le VPN se reconnectera pendant la mise à jour.</string>
     <string name="router_updates_running">En cours</string>
     <string name="router_updates_unsupported">Mises à jour de paquets indisponibles pour ce routeur.</string>
-    <string name="router_updates_current">À jour</string>
-    <string name="router_updates_available">Mise à jour disponible</string>
+    <string name="router_updates_current">La version installée est à jour</string>
+    <string name="router_package_update_required">Mise à jour requise</string>
+    <string name="router_updates_available">Une version plus récente du logiciel est disponible</string>
     <string name="router_updates_check_failed">Impossible de rechercher des mises à jour</string>
     <string name="router_updates_not_checked">Pas encore vérifié</string>
     <string name="router_updates_step_release">Vérification de la version publiée</string>
@@ -45,4 +46,10 @@
     <string name="router_updates_disconnect_before_update">Déconnectez d’abord le VPN du routeur</string>
     <string name="router_updates_checking">Recherche de mises à jour</string>
     <string name="router_updates_core_current">Les modules FoxHole Core sont à jour</string>
+    <string name="router_package_update_screen">Mise à jour de FoxHole OpenWRT</string>
+    <string name="router_package_installed_version">Version actuelle</string>
+    <string name="router_package_target_version">Version à télécharger</string>
+    <string name="router_package_release_notes">Nouveautés</string>
+    <string name="router_package_notes_loading">Chargement des nouveautés…</string>
+    <string name="router_package_notes_unavailable">Nouveautés indisponibles</string>
 </resources>

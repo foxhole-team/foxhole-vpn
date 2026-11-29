@@ -307,7 +307,7 @@ internal class RouterReviewBackend(
     suspend fun simulateHome(active: Boolean) {
         currentCoroutineContext().ensureActive()
         homeActive = active
-        controlInstances.forEach { it.homeMonitoringChanged(active) }
+        controlInstances.forEach { it.home.homeMonitoringChanged(active) }
     }
 
     private fun resourceFacts(): RouterResourceFacts = RouterResourceFacts(

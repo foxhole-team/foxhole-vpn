@@ -1,7 +1,7 @@
 package com.foxhole.vpn.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,18 +42,26 @@ internal fun VpnProfileActionsSheet(
         Text(profile.name, style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.size(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(colors = vpnNeutralOutlinedButtonColors(), onClick = onShare, enabled = shareEnabled,
+            OutlinedButton(
+                colors = vpnNeutralOutlinedButtonColors(),
+                onClick = onShare,
+                enabled = shareEnabled,
                 modifier = Modifier.weight(1f).heightIn(min = 64.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp)) {
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp)
+            ) {
                 Icon(painterResource(R.drawable.lin_file), null, Modifier.size(24.dp))
                 Spacer(Modifier.size(8.dp))
                 Text(stringResource(R.string.vpn_profile_share), Modifier.weight(1f), textAlign = TextAlign.Center)
             }
             val unavailable = stringResource(R.string.vpn_profile_refresh_unavailable)
-            OutlinedButton(colors = vpnNeutralOutlinedButtonColors(), onClick = onRefresh, enabled = editable && profile.refreshable,
+            OutlinedButton(
+                colors = vpnNeutralOutlinedButtonColors(),
+                onClick = onRefresh,
+                enabled = editable && profile.refreshable,
                 modifier = Modifier.weight(1f).heightIn(min = 64.dp)
                     .semantics { if (!profile.refreshable) stateDescription = unavailable },
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp)) {
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp)
+            ) {
                 Icon(painterResource(R.drawable.lin_refresh), null, Modifier.size(24.dp))
                 Spacer(Modifier.size(8.dp))
                 Text(stringResource(R.string.vpn_refresh), Modifier.weight(1f), textAlign = TextAlign.Center)
@@ -61,7 +69,8 @@ internal fun VpnProfileActionsSheet(
         }
         if (routerPaired) {
             Spacer(Modifier.size(8.dp))
-            OutlinedButton(colors = vpnNeutralOutlinedButtonColors(),
+            OutlinedButton(
+                colors = vpnNeutralOutlinedButtonColors(),
                 onClick = onSendToRouter,
                 enabled = shareEnabled,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
@@ -74,13 +83,24 @@ internal fun VpnProfileActionsSheet(
         }
         Spacer(Modifier.size(8.dp))
         val removeDescription = stringResource(R.string.vpn_remove_named, profile.name)
-        OutlinedButton(onClick = onRemove, enabled = editable,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp).semantics { contentDescription = removeDescription },
+        OutlinedButton(
+            onClick = onRemove,
+            enabled = editable,
+            modifier = Modifier.fillMaxWidth().heightIn(
+                min = 60.dp
+            ).semantics { contentDescription = removeDescription },
             border = BorderStroke(1.dp, deleteColor.copy(alpha = if (editable) 1f else .38f)),
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = deleteColor.copy(alpha = .08f),
-                contentColor = deleteColor)) {
-            Icon(painterResource(R.drawable.lin_trash), null, Modifier.size(24.dp),
-                tint = deleteColor.copy(alpha = if (editable) 1f else .38f))
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = deleteColor.copy(alpha = .08f),
+                contentColor = deleteColor
+            )
+        ) {
+            Icon(
+                painterResource(R.drawable.lin_trash),
+                null,
+                Modifier.size(24.dp),
+                tint = deleteColor.copy(alpha = if (editable) 1f else .38f)
+            )
             Spacer(Modifier.size(8.dp))
             Text(stringResource(R.string.vpn_remove))
         }

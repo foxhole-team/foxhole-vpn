@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_quick_connection">クイック接続（ベータ）</string>
+    <string name="widget_background_transparency">ウィジェット背景の透明度</string>
+    <string name="widget_config_title">ウィジェット設定</string>
+    <string name="widget_monochrome">モノクロ表示</string>
+    <string name="widget_mode_auto">自動</string>
+    <string name="widget_mode_on">オン</string>
+    <string name="widget_mode_off">オフ</string>
+</resources>

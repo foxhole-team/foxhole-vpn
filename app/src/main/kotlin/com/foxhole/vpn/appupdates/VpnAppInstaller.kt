@@ -23,7 +23,9 @@ internal class VpnAppInstaller(context: Context, private val verify: (File, VpnA
     fun prepare(apk: File, manifest: VpnAppUpdateManifest): VpnAppInstallAction {
         verify(apk, manifest)
         if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
-            return VpnAppInstallAction.PermissionRequired(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
+            return VpnAppInstallAction.PermissionRequired(
+                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+            )
         }
         // FileProvider exposes backup-excluded staging, never private cache.
         val directory = File(context.filesDir, "app-updates/install").apply { makePrivateDirectory() }
@@ -38,11 +40,14 @@ internal class VpnAppInstaller(context: Context, private val verify: (File, VpnA
             verify(temporary, manifest)
             atomicMove(temporary, staged)
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.app-update-files", staged)
-            return VpnAppInstallAction.Install(Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                clipData = ClipData.newRawUri("FoxHole VPN update", uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }, manifest.versionCode)
+            return VpnAppInstallAction.Install(
+                Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/vnd.android.package-archive")
+                    clipData = ClipData.newRawUri("FoxHole VPN update", uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                },
+                manifest.versionCode
+            )
         } finally {
             temporary.delete()
         }

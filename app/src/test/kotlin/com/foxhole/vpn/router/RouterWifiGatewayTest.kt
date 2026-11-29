@@ -1,16 +1,20 @@
 package com.foxhole.vpn.router
 
-import java.net.InetAddress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.net.InetAddress
 
 internal class RouterWifiGatewayTest {
     private fun v4(a: Int, b: Int, c: Int, d: Int): InetAddress =
         InetAddress.getByAddress(byteArrayOf(a.toByte(), b.toByte(), c.toByte(), d.toByte()))
-    private fun v6(): InetAddress = InetAddress.getByAddress(ByteArray(16).apply {
-        this[0] = 0xfe.toByte(); this[1] = 0x80.toByte(); this[15] = 1
-    })
+    private fun v6(): InetAddress = InetAddress.getByAddress(
+        ByteArray(16).apply {
+            this[0] = 0xfe.toByte()
+            this[1] = 0x80.toByte()
+            this[15] = 1
+        }
+    )
 
     @Test fun anIpv6DefaultRouteCannotHideThePrivateIpv4Router() {
         assertEquals("10.55.0.1", routerWifiGateway(listOf(v6(), v4(10, 55, 0, 1))))

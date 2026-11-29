@@ -56,19 +56,19 @@ class SubscriptionFetcher internal constructor(
 }
 
 private fun subscriptionHttpClient(): OkHttpClient = OkHttpClient.Builder()
-        .followRedirects(false)
-        .followSslRedirects(false)
-        .callTimeout(25, TimeUnit.SECONDS)
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .dns(
-            Dns { host ->
-                InetAddress.getAllByName(host).toList().also { addresses ->
-                    if (addresses.isEmpty() || addresses.any { it.isPrivateOrLocalAddress() }) {
-                        throw UnknownHostException(
-                            "subscription host is not public"
-                        )
-                    }
+    .followRedirects(false)
+    .followSslRedirects(false)
+    .callTimeout(25, TimeUnit.SECONDS)
+    .connectTimeout(10, TimeUnit.SECONDS)
+    .dns(
+        Dns { host ->
+            InetAddress.getAllByName(host).toList().also { addresses ->
+                if (addresses.isEmpty() || addresses.any { it.isPrivateOrLocalAddress() }) {
+                    throw UnknownHostException(
+                        "subscription host is not public"
+                    )
                 }
             }
-        )
-        .build()
+        }
+    )
+    .build()

@@ -40,11 +40,17 @@ internal fun storedDevicePlace(location: VpnLocation): StoredDevicePlace? {
     val code = location.countryCode.trim().uppercase(Locale.ROOT)
     val city = location.city.trim()
     val country = location.country.trim()
-    if (code.length != 2 || code.any { it !in 'A'..'Z' } || city.length > 256 || country.length > 256 ||
-        (city.isBlank() && country.isBlank())) return null
+    if (code.length != 2 || code.any { it !in 'A'..'Z' }) return null
+    if (city.length > 256 || country.length > 256) return null
+    if (city.isBlank() && country.isBlank()) return null
     val positioned = validDeviceCoordinates(location.latitude, location.longitude)
-    return StoredDevicePlace(code, city, country,
-        location.latitude.takeIf { positioned }, location.longitude.takeIf { positioned })
+    return StoredDevicePlace(
+        code,
+        city,
+        country,
+        location.latitude.takeIf { positioned },
+        location.longitude.takeIf { positioned }
+    )
 }
 
 private fun validDeviceCoordinates(latitude: Double?, longitude: Double?): Boolean =
@@ -62,15 +68,17 @@ internal object StoredDevicePlaceSerializer : KSerializer<StoredDevicePlace> {
 
     override fun serialize(encoder: Encoder, value: StoredDevicePlace) {
         val json = encoder as? JsonEncoder ?: throw SerializationException("device_place_format")
-        json.encodeJsonElement(buildJsonObject {
-            put("countryCode", value.countryCode)
-            put("city", value.city)
-            put("country", value.country)
-            if (validDeviceCoordinates(value.latitude, value.longitude)) {
-                put("latitude", value.latitude)
-                put("longitude", value.longitude)
+        json.encodeJsonElement(
+            buildJsonObject {
+                put("countryCode", value.countryCode)
+                put("city", value.city)
+                put("country", value.country)
+                if (validDeviceCoordinates(value.latitude, value.longitude)) {
+                    put("latitude", value.latitude)
+                    put("longitude", value.longitude)
+                }
             }
-        })
+        )
     }
 
     override fun deserialize(decoder: Decoder): StoredDevicePlace {
@@ -79,7 +87,11 @@ internal object StoredDevicePlaceSerializer : KSerializer<StoredDevicePlace> {
         fun text(name: String) = (fields[name] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
         fun coordinate(name: String) = (fields[name] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
         // Invalid display cache must not discard authenticated profiles.
-        return storedDevicePlace(VpnLocation(text("countryCode"), text("city"), text("country"), "",
-            coordinate("latitude"), coordinate("longitude"))) ?: StoredDevicePlace()
+        return storedDevicePlace(
+            VpnLocation(
+                text("countryCode"), text("city"), text("country"), "",
+                coordinate("latitude"), coordinate("longitude")
+            )
+        ) ?: StoredDevicePlace()
     }
 }

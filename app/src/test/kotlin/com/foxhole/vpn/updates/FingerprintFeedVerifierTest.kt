@@ -11,8 +11,12 @@ class FingerprintFeedVerifierTest {
 
     @Test fun productionKeyAuthenticatesThePublishedOwnerManifest() {
         val loader = requireNotNull(javaClass.classLoader)
-        val raw = requireNotNull(loader.getResourceAsStream("fingerprints/manifest-20261007.json")).use { it.readBytes() }
-        val signature = requireNotNull(loader.getResourceAsStream("fingerprints/manifest-20261007.json.sig")).use { it.readBytes() }
+        val raw = requireNotNull(
+            loader.getResourceAsStream("fingerprints/manifest-20261007.json")
+        ).use { it.readBytes() }
+        val signature = requireNotNull(
+            loader.getResourceAsStream("fingerprints/manifest-20261007.json.sig")
+        ).use { it.readBytes() }
         val manifest = FingerprintFeedVerifier("0.1.1").manifest(raw, signature, Instant.parse("2026-10-08T00:00:00Z"))
         assertEquals(9, manifest.profileCount)
         assertEquals(99345L, manifest.size)
@@ -34,9 +38,13 @@ class FingerprintFeedVerifierTest {
 
     @Test fun staleFutureAndIncompatibleFreshCandidatesAreRefused() {
         for (date in listOf(fixture.now.minus(46, ChronoUnit.DAYS), fixture.now.plus(2, ChronoUnit.DAYS))) {
-            assertThrows(IllegalArgumentException::class.java) { fixture.verifier.verify(fixture.bundle(date), fixture.now) }
+            assertThrows(
+                IllegalArgumentException::class.java
+            ) { fixture.verifier.verify(fixture.bundle(date), fixture.now) }
         }
-        assertThrows(IllegalArgumentException::class.java) { fixture.verifier.verify(fixture.bundle(minimumVersion = "0.2.0"), fixture.now) }
+        assertThrows(
+            IllegalArgumentException::class.java
+        ) { fixture.verifier.verify(fixture.bundle(minimumVersion = "0.2.0"), fixture.now) }
     }
 
     @Test fun previouslyAcceptedCacheDoesNotExpireOffline() {
@@ -50,13 +58,18 @@ class FingerprintFeedVerifierTest {
             fixture.verifier.verify(bundle.copy(document = bundle.document + 32), fixture.now)
         }
         val changed = fixture.document().toString(Charsets.UTF_8).replace("4865", "4867").toByteArray()
-        assertThrows(IllegalArgumentException::class.java) { fixture.verifier.verify(fixture.bundle(document = changed), fixture.now) }
+        assertThrows(
+            IllegalArgumentException::class.java
+        ) { fixture.verifier.verify(fixture.bundle(document = changed), fixture.now) }
     }
 
     @Test fun unknownDuplicateAndDifferentTimestampProfilesAreRefused() {
         val raw = fixture.document().toString(Charsets.UTF_8)
-        for (changed in listOf(raw.replace("chrome_151", "unknown_151"), raw.replace("chrome_133", "chrome_151"),
-            raw.replace(fixture.now.toString(), fixture.now.minusSeconds(1).toString()))) {
+        for (changed in listOf(
+            raw.replace("chrome_151", "unknown_151"),
+            raw.replace("chrome_133", "chrome_151"),
+            raw.replace(fixture.now.toString(), fixture.now.minusSeconds(1).toString())
+        )) {
             assertThrows(IllegalArgumentException::class.java) {
                 fixture.verifier.verify(fixture.bundle(document = changed.toByteArray()), fixture.now)
             }
@@ -67,6 +80,8 @@ class FingerprintFeedVerifierTest {
         val installed = fixture.verifier.verify(fixture.bundle(), fixture.now).manifest
         val older = fixture.verifier.verify(fixture.bundle(fixture.now.minusSeconds(1)), fixture.now).manifest
         assertThrows(IllegalArgumentException::class.java) { older.requireNotOlderThan(installed) }
-        assertThrows(IllegalArgumentException::class.java) { installed.copy(sha256 = "0".repeat(64)).requireNotOlderThan(installed) }
+        assertThrows(
+            IllegalArgumentException::class.java
+        ) { installed.copy(sha256 = "0".repeat(64)).requireNotOlderThan(installed) }
     }
 }

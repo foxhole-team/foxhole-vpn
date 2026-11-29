@@ -4,7 +4,12 @@
     <string name="vpn_app_update_check">更新を確認</string>
     <string name="vpn_app_update_checking">アプリのバージョンを確認中…</string>
     <string name="vpn_app_update_no_release">リリースはまだ公開されていません。</string>
-    <string name="vpn_app_update_current">最新バージョンがインストールされています。</string>
+    <string name="vpn_app_update_current">アプリの最新バージョンがインストールされています</string>
+    <string name="vpn_app_update_required">更新が必要です</string>
+    <string name="vpn_app_update_download_github">GitHub からダウンロード</string>
+    <string name="vpn_app_update_install_action">インストール</string>
+    <string name="vpn_app_update_retry_download">ダウンロードを再試行</string>
+    <string name="vpn_app_update_release_version">バージョン %1$s</string>
     <string name="vpn_app_update_available">バージョン%1$sがあります。タップしてダウンロード。</string>
     <string name="vpn_app_update_downloading">更新をダウンロード中…</string>
     <string name="vpn_app_update_percent">アプリをダウンロード中… %1$d%%</string>
@@ -18,4 +23,5 @@
     <string name="vpn_app_update_error_storage">更新を保存できませんでした。</string>
     <string name="vpn_app_update_error_install">Androidのインストーラーを開けませんでした。</string>
     <string name="vpn_app_update_install_permission">Androidの設定でFoxHole VPNからのインストールを許可し、再試行してください。</string>
+    <string name="vpn_about_repositories">リポジトリとフィードバック</string>
 </resources>

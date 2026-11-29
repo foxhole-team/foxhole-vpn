@@ -14,6 +14,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -27,12 +29,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.foxhole.vpn.R
 import com.foxhole.vpn.VpnLicenseState
 import com.foxhole.vpn.VpnTheme
-import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
 class VpnLicenseAgreementAndroidTest {
@@ -48,7 +50,7 @@ class VpnLicenseAgreementAndroidTest {
                 VpnLicenseGate(state.value, onAccept = { confirmations++ }, onClose = {}) { Text(APP_CONTENT) }
             }
         }
-        compose.onNodeWithText(text(R.string.vpn_license_loading)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.vpn_license_loading).uppercase(context.resources.configuration.locales[0])).assertIsDisplayed()
         compose.onNodeWithText(APP_CONTENT).assertDoesNotExist()
         compose.runOnIdle { state.value = VpnLicenseState(loaded = true) }
         compose.onNodeWithText(text(R.string.vpn_continue)).assertIsNotEnabled()
@@ -95,7 +97,7 @@ class VpnLicenseAgreementAndroidTest {
             }
         }
         compose.onNodeWithText(text(R.string.vpn_license_open_licenses)).performScrollTo().performClick()
-        compose.onNodeWithText("FoxHole Core").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("FoxHole Core") and hasClickAction()).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("flag-icons").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(APP_CONTENT).assertDoesNotExist()
         Espresso.pressBack()
@@ -119,7 +121,7 @@ class VpnLicenseAgreementAndroidTest {
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithText(text(R.string.vpn_license_accept)).performScrollTo().assertIsOn()
         compose.onNodeWithText(APP_CONTENT).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.vpn_close)).performClick()
+        Espresso.pressBack()
         compose.runOnIdle {
             assertEquals(0, confirmations)
             assertEquals(1, closed)
@@ -141,7 +143,7 @@ class VpnLicenseAgreementAndroidTest {
         compose.onNodeWithText(text(R.string.vpn_continue)).performScrollTo().assertIsDisplayed().assertIsEnabled()
         compose.onNodeWithText(text(R.string.vpn_license_open_licenses)).performScrollTo().performClick()
         compose.onNodeWithText("flag-icons").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.vpn_close)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.vpn_close)).assertDoesNotExist()
     }
 
     @Test fun englishAndRussianReuseGuardsFiveTermsWithTheVpnName() {

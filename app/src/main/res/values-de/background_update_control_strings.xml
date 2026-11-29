@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vpn_background_updates">Hintergrundupdates</string>
-    <string name="vpn_auto_refresh_subscriptions">Abonnements automatisch aktualisieren</string>
-    <string name="vpn_auto_refresh_subscriptions_help">Wenn aktiviert, werden gespeicherte Anbieter-Abonnements alle %1$d Stunden aktualisiert. Android kann die Prüfung verschieben. Beim Deaktivieren bleiben gespeicherte Profile erhalten.</string>
-    <string name="vpn_auto_check_connection_data">Verbindungsdaten-Updates prüfen</string>
-    <string name="vpn_auto_check_connection_data_help">Wenn aktiviert, werden signierte FoxHole DB-Verbindungsdaten alle %1$d Stunden geprüft. Die Installation eines Updates erfordert weiterhin Ihre Aktion.</string>
+    <string name="vpn_auto_refresh_subscriptions">v2raytun-Updates</string>
+    <string name="vpn_auto_refresh_subscriptions_help">Alle %1$d Stunden lädt die App Profile von deinen gespeicherten VPN-Abonnementlinks.</string>
+    <string name="vpn_auto_check_connection_data">Updates für Netzwerkkomponenten</string>
+    <string name="vpn_auto_check_connection_data_help">Alle %1$d Stunden prüft die App signierte TLS-Fingerprint-Tabellen aus FoxHole DB. Du entscheidest, wann ein Update angewendet wird.</string>
 </resources>

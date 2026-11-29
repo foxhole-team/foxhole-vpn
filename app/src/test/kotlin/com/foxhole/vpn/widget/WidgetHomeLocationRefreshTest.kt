@@ -21,10 +21,15 @@ class WidgetHomeLocationRefreshTest {
         var requests = 0
         val saved = mutableListOf<VpnLocation>()
         repeat(2) {
-            assertTrue(refreshWidgetHomeLocation({ true }, { "direct-network" }, {
-                requests++
-                home.copy(city = "City $requests")
-            }, { _, place -> saved += place; true }))
+            assertTrue(
+                refreshWidgetHomeLocation({ true }, { "direct-network" }, {
+                    requests++
+                    home.copy(city = "City $requests")
+                }, { _, place ->
+                    saved += place
+                    true
+                })
+            )
         }
         assertEquals(2, requests)
         assertEquals(listOf("City 1", "City 2"), saved.map { it.city })
@@ -45,20 +50,27 @@ class WidgetHomeLocationRefreshTest {
             Triple(idle.copy(phase = VpnPhase.ERROR, hasOwnedTunnel = true), true, false),
         )
         cases.forEach { (state, widgets, pending) ->
-            assertFalse(refreshWidgetHomeLocation({ widgetHomeRefreshAllowed(state, widgets, pending) }, { "direct-network" }, {
-                requests++; home
-            }, { _, _ -> error("Unexpected commit") }))
+            assertFalse(
+                refreshWidgetHomeLocation({ widgetHomeRefreshAllowed(state, widgets, pending) }, { "direct-network" }, {
+                    requests++
+                    home
+                }, { _, _ -> error("Unexpected commit") })
+            )
         }
         assertEquals(0, requests)
         assertTrue(widgetHomeRefreshAllowed(idle, hasWidgets = true, hasPendingStart = false))
-        assertTrue(widgetHomeRefreshAllowed(idle.copy(phase = VpnPhase.ERROR), hasWidgets = true, hasPendingStart = false))
+        assertTrue(
+            widgetHomeRefreshAllowed(idle.copy(phase = VpnPhase.ERROR), hasWidgets = true, hasPendingStart = false)
+        )
     }
 
     @Test
     fun unavailableOrVpnDefaultNetworkNeverPerformsLookup() = runTest {
-        assertFalse(refreshWidgetHomeLocation<String>({ true }, { null }, {
-            error("Unexpected lookup")
-        }, { _, _ -> error("Unexpected commit") }))
+        assertFalse(
+            refreshWidgetHomeLocation<String>({ true }, { null }, {
+                error("Unexpected lookup")
+            }, { _, _ -> error("Unexpected commit") })
+        )
     }
 
     @Test
@@ -67,7 +79,10 @@ class WidgetHomeLocationRefreshTest {
         val deferred = CompletableDeferred<VpnLocation>()
         var commits = 0
         val request = async {
-            refreshWidgetHomeLocation({ admitted }, { "direct-network" }, { deferred.await() }, { _, _ -> commits++; true })
+            refreshWidgetHomeLocation({ admitted }, { "direct-network" }, { deferred.await() }, { _, _ ->
+                commits++
+                true
+            })
         }
         runCurrent()
         admitted = false
@@ -82,7 +97,10 @@ class WidgetHomeLocationRefreshTest {
         val deferred = CompletableDeferred<VpnLocation>()
         var commits = 0
         val request = async {
-            refreshWidgetHomeLocation({ true }, { network }, { deferred.await() }, { _, _ -> commits++; true })
+            refreshWidgetHomeLocation({ true }, { network }, { deferred.await() }, { _, _ ->
+                commits++
+                true
+            })
         }
         runCurrent()
         network = "network-b"
@@ -97,7 +115,10 @@ class WidgetHomeLocationRefreshTest {
         val request = async {
             refreshWidgetHomeLocation({ true }, { "direct-network" }, {
                 throw CancellationException("Widget cancellation fixture")
-            }, { _, _ -> commits++; true })
+            }, { _, _ ->
+                commits++
+                true
+            })
         }
         runCurrent()
         assertTrue(request.isCancelled)

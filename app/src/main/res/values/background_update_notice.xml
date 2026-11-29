@@ -1,0 +1,3 @@
+<resources>
+    <string name="vpn_background_update_failure">Background update error\nCheck your network connection.</string>
+</resources>

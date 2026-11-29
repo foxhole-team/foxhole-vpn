@@ -6,8 +6,21 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.json.*
-import org.junit.Assert.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
 import java.security.MessageDigest
@@ -79,12 +92,12 @@ class RouterBuiltinBaseUpdateLabTest {
                 control.preparePairedOpen()
                 control.open()
                 assertEquals(RouterControlStage.CONNECTED, control.state.value.stage)
-                control.refreshUpdates()
+                control.packageUpdates.refresh()
                 if (control.state.value.updates.plan == null && control.state.value.updates.canCheck)
-                    control.checkUpdates()
+                    control.packageUpdates.check()
                 withTimeout(180_000) {
                     while (control.state.value.updates.plan == null) {
-                        control.refreshUpdates()
+                        control.packageUpdates.refresh()
                         val current = control.state.value.updates
                         require(current.job?.progress?.state !in setOf(RouterEngineJobState.FAILED, RouterEngineJobState.RECOVERY_REQUIRED)) {
                             "Actual updater CHECK failed"
@@ -103,11 +116,11 @@ class RouterBuiltinBaseUpdateLabTest {
                     "DIRECT" -> assertFalse("Direct-only fixture unexpectedly used relay", relayObserved)
                     else -> error("Unsupported fixture delivery mode")
                 }
-                control.applyUpdate(prepared.planId, prepared.planSha256)
+                control.packageUpdates.applyPlan(prepared.planId, prepared.planSha256)
                 withTimeout(180_000) {
                     while (!applySucceeded || control.state.value.updates.status?.currentVersion != TARGET) {
                         // Recovery only reads/reopens; APPLY is deliberately never replayed.
-                        control.refreshUpdates(statusOnly = true)
+                        control.packageUpdates.refresh(statusOnly = true)
                         val observed = control.state.value.updates.job
                         if (observed?.progress?.operation == RouterUpdateOperation.APPLY &&
                             observed.progress.state == RouterEngineJobState.SUCCEEDED) applySucceeded = true

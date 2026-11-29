@@ -22,7 +22,7 @@
     <string name="router_control_client_name">Nombre del cliente</string>
     <string name="router_control_client_details">Gestionar perfil</string>
     <string name="router_control_import_phone">IMPORTAR AL TELÉFONO</string>
-    <string name="router_control_imported">Perfil importado</string>
+    <string name="router_control_imported">Perfil VPN importado correctamente</string>
     <string name="router_control_show_qr">Mostrar QR</string>
     <string name="router_control_qr_description">Código QR del perfil VPN %1$s</string>
     <string name="router_control_qr_unavailable">QR no disponible para este perfil</string>
@@ -31,7 +31,7 @@
     <string name="router_control_create_help">Cliente Hysteria2. Requiere una dirección pública del router y una VPN entrante configurada.</string>
     <string name="router_control_enable_help">Activar o desactivar la administración del router.</string>
     <string name="router_control_country_help">El país se determina a partir de la conexión a Internet del router. Toca la bandera para cambiarlo.</string>
-    <string name="router_control_home_help">Smart desconecta solo el perfil VPN doméstico activo importado de este router vinculado al verificar su red Wi-Fi doméstica autenticada y el enrutamiento VPN. Al pasar a la red móvil vuelve a conectar el mismo perfil sin cambios. El servidor VPN doméstico y la administración móvil deben estar activados. No sustituye otros perfiles, otras redes Wi-Fi ni acciones manuales. Smart está desactivado por defecto y necesita la notificación de supervisión. La reconexión se intenta durante 90 segundos tras perder la red Wi-Fi doméstica, no tras pausar la VPN. El control manual o un perfil modificado cancela la transición.</string>
+    <string name="router_control_home_help">Smart pausa solo el perfil VPN activo de este router vinculado tras verificar la red Wi-Fi doméstica y la VPN del router. Con datos móviles u otra red Wi-Fi, vuelve a conectar el mismo perfil en 90 segundos u ofrece conectarlo desde la notificación. Detener la conexión manualmente o cambiar de perfil cancela la transición. Activa el servidor VPN doméstico, la administración móvil y la notificación de supervisión.</string>
     <string name="router_control_vpn_help">Iniciar o detener el perfil seleccionado del router. Toca un perfil para seleccionarlo y mantenlo pulsado para ver las acciones.</string>
     <string name="router_control_lan_help">Elige VPN o Sin VPN para cada dispositivo. VPN es la opción predeterminada. El inicio del perfil VPN se controla por separado.</string>
     <string name="router_control_clients_help">Abre un perfil VPN para ver su código QR, importarlo, compartirlo o eliminarlo.</string>

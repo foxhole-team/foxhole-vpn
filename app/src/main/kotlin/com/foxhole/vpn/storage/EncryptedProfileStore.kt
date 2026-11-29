@@ -35,16 +35,38 @@ internal data class ProfileStoreState(
 internal class EncryptedProfileStore(context: Context) {
     private val lock = Mutex()
     private val file = AtomicFile(File(context.noBackupFilesDir, "vpn-profiles.v1"))
+    private val layoutHint = SelectedExpiryHint(context.noBackupFilesDir)
+
+    suspend fun startupExpiryOwnerKey(): String? = withContext(Dispatchers.IO) {
+        lock.withLock {
+            try {
+                file.openRead().use { raw ->
+                    val input = java.io.DataInputStream(raw)
+                    if (input.readInt() != MAGIC || input.readUnsignedByte() != 12) {
+                        null
+                    } else {
+                        layoutHint.read(ByteArray(12).also(input::readFully))
+                    }
+                }
+            } catch (_: java.io.IOException) { null } catch (_: SecurityException) { null }
+        }
+    }
+
     private val alias = "${context.packageName}.profiles.v1"
     private val aad = "$alias:1".toByteArray(Charsets.UTF_8)
-    private val json = Json { ignoreUnknownKeys = false; encodeDefaults = true }
+    private val json = Json {
+        ignoreUnknownKeys = false
+        encodeDefaults = true
+    }
     private var loaded: ProfileStoreState? = null
 
     suspend fun read(): ProfileStoreState = withContext(Dispatchers.IO) {
         lock.withLock { readLocked() }
     }
 
-    suspend fun update(transform: (ProfileStoreState) -> ProfileStoreState): ProfileStoreState = withContext(Dispatchers.IO) {
+    suspend fun update(transform: (ProfileStoreState) -> ProfileStoreState): ProfileStoreState = withContext(
+        Dispatchers.IO
+    ) {
         lock.withLock {
             val next = transform(readLocked())
             require(next.schema == 1 && next.profiles.size <= 256 && next.automaticRefresh.subscriptions.size <= 256)
@@ -59,6 +81,7 @@ internal class EncryptedProfileStore(context: Context) {
                 file.failWrite(stream)
                 throw failure
             }
+            layoutHint.record(envelope.copyOfRange(5, 17), next)
             loaded = next
             next
         }
@@ -81,10 +104,14 @@ internal class EncryptedProfileStore(context: Context) {
         cipher.init(Cipher.DECRYPT_MODE, key(create = false), GCMParameterSpec(128, nonce))
         cipher.updateAAD(aad)
         val plaintext = cipher.doFinal(ciphertext)
-        val state = try { json.decodeFromString<ProfileStoreState>(plaintext.toString(Charsets.UTF_8)) }
-        finally { plaintext.fill(0) }
+        val state = try {
+            json.decodeFromString<ProfileStoreState>(
+                plaintext.toString(Charsets.UTF_8)
+            )
+        } finally { plaintext.fill(0) }
         require(state.schema == 1 && state.profiles.size <= 256 && state.automaticRefresh.subscriptions.size <= 256)
         require(state.profiles.map { it.id }.distinct().size == state.profiles.size)
+        layoutHint.record(nonce, state)
         return state.also { loaded = it }
     }
 
@@ -102,11 +129,17 @@ internal class EncryptedProfileStore(context: Context) {
     private fun key(create: Boolean): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (store.getKey(alias, null) as? SecretKey)?.let { return it }
-        check(create && !file.baseFile.exists() && !File(file.baseFile.path + ".bak").exists()) { "credential_key_unavailable" }
+        check(
+            create && !file.baseFile.exists() && !File(file.baseFile.path + ".bak").exists()
+        ) { "credential_key_unavailable" }
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
-            init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setRandomizedEncryptionRequired(true).setKeySize(256).build())
+            init(
+                KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(
+                        KeyProperties.BLOCK_MODE_GCM
+                    ).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setRandomizedEncryptionRequired(true).setKeySize(256).build()
+            )
         }.generateKey()
     }
 

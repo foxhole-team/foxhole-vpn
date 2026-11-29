@@ -25,7 +25,10 @@ class GlobeCalloutCueTest {
         assertTrue(idle.introPending)
         assertEquals(GlobeCallout.NONE, idle.visible(false))
         assertEquals(GlobeCallout.DEVICE, idle.locationReady(false, true).visible(false))
-        assertEquals(GlobeCallout.NONE, idle.phaseChanged(VpnPhase.CONNECTING, false, false).locationReady(false, true).visible(false))
+        assertEquals(
+            GlobeCallout.NONE,
+            idle.phaseChanged(VpnPhase.CONNECTING, false, false).locationReady(false, true).visible(false)
+        )
     }
 
     @Test fun lateDeviceLocationOpensOnceAndInteractionDoesNotQueueAnotherIntro() {
@@ -76,7 +79,15 @@ class GlobeCalloutCueTest {
     }
 
     @Test fun legacyOrMalformedSavedValuesDoNotBreakRestorationAfterAnUpgrade() {
-        for (saved in listOf(null, 0, 1, "legacy", emptyList<Any>(), listOf("older-process", false, true), listOf("current-process", false, false))) {
+        for (saved in listOf(
+            null,
+            0,
+            1,
+            "legacy",
+            emptyList<Any>(),
+            listOf("older-process", false, true),
+            listOf("current-process", false, false)
+        )) {
             assertEquals(GlobeCalloutCue(), GlobeCalloutCue.restore(saved, "current-process"))
         }
         val cue = GlobeCalloutCue(false, false)
@@ -87,8 +98,13 @@ class GlobeCalloutCueTest {
         val shown = GlobeCalloutCue().connectionChanged(true, 17L)
         val hidden = shown.dismissServer()
         assertEquals(GlobeCallout.NONE, hidden.visible(true))
-        for (cue in listOf(hidden.touchStarted(), hidden.dismissDevice(),
-            hidden.locationReady(true, true), hidden.connectionChanged(true, 17L), hidden.connectionChanged(false, 17L).connectionChanged(true, 17L))) {
+        for (cue in listOf(
+            hidden.touchStarted(),
+            hidden.dismissDevice(),
+            hidden.locationReady(true, true),
+            hidden.connectionChanged(true, 17L),
+            hidden.connectionChanged(false, 17L).connectionChanged(true, 17L)
+        )) {
             assertEquals(GlobeCallout.NONE, cue.visible(true))
             assertEquals(GlobeCallout.NONE, cue.visible(false))
         }
@@ -124,6 +140,12 @@ class GlobeCalloutCueTest {
         assertEquals(GlobeCallout.NONE, restored.connectionChanged(true, 17L).visible(true))
         assertEquals(GlobeCallout.SERVER, restored.connectionChanged(true, 18L).visible(true))
         assertEquals(GlobeCalloutCue(), GlobeCalloutCue.restore(saved, "new-process"))
-        assertEquals(GlobeCalloutCue(), GlobeCalloutCue.restore(listOf("owned-process", 1, false, false, true, "not-a-ticket", true), "owned-process"))
+        assertEquals(
+            GlobeCalloutCue(),
+            GlobeCalloutCue.restore(
+                listOf("owned-process", 1, false, false, true, "not-a-ticket", true),
+                "owned-process"
+            )
+        )
     }
 }

@@ -12,8 +12,8 @@ internal data class GlobeCoordinates private constructor(val latitude: Double, v
 
     companion object {
         fun from(latitude: Double?, longitude: Double?): GlobeCoordinates? {
-            if (latitude == null || longitude == null || !latitude.isFinite() || !longitude.isFinite()) return null
-            if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return null
+            if (latitude == null || latitude !in -90.0..90.0) return null
+            if (longitude == null || longitude !in -180.0..180.0) return null
             return GlobeCoordinates(latitude, longitude)
         }
     }
@@ -66,4 +66,6 @@ internal fun greatCircleArc(from: FloatArray, to: FloatArray): FloatArray {
     }
 }
 
-internal fun globePointVisible(point: FloatArray): Boolean = point.size == 3 && point.all { it.isFinite() } && point[2] >= 0f
+internal fun globePointVisible(point: FloatArray): Boolean = point.size == 3 && point.all {
+    it.isFinite()
+} && point[2] >= 0f

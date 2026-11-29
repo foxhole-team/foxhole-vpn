@@ -21,7 +21,14 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 withTimeoutOrNull(2_000L) {
                     if (command.action == WidgetAction.START) controller.awaitReady()
                     val permissionGranted = command.action == WidgetAction.STOP || VpnService.prepare(context) == null
-                    when (widgetDecision(command.action, command.profileId, controller.state.value, permissionGranted)) {
+                    when (
+                        widgetDecision(
+                            command.action,
+                            command.profileId,
+                            controller.state.value,
+                            permissionGranted
+                        )
+                    ) {
                         WidgetDecision.CONNECT -> controller.connectSelected()
                         WidgetDecision.DISCONNECT -> controller.disconnect()
                         WidgetDecision.REQUEST_PERMISSION, WidgetDecision.NONE -> Unit

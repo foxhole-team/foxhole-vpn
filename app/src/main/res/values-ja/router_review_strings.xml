@@ -81,4 +81,5 @@
     <string name="router_review_collapse_profiles">VPNプロファイルを非表示</string>
     <string name="router_review_settings_help">この端末のルーター管理と通信経路のルールです。\n\nペアリング上限：ルーター 1 台にモバイル端末 10 台まで、アプリ 1 つにルーター 10 台まで。</string>
     <string name="router_review_disconnect">切断</string>
+    <string name="router_openwrt_management_action">FoxHole OpenWrt を管理</string>
 </resources>

@@ -8,11 +8,14 @@ import kotlin.math.sign
 internal object GlobeInertia {
     const val stopSpeed = 8f
     const val maximumSpeed = 160f
-    const val maximumTravel = 52f
-    private const val deceleration = 3.024
+    const val maximumTravel = 56f
+    private const val deceleration = 2.75
 
-    fun durationNanos(velocity: Float): Long = if (!velocity.isFinite() || abs(velocity) <= stopSpeed) 0L
-        else (ln(abs(velocity) / stopSpeed) / deceleration * 1_000_000_000.0).toLong()
+    fun durationNanos(velocity: Float): Long = if (!velocity.isFinite() || abs(velocity) <= stopSpeed) {
+        0L
+    } else {
+        (ln(abs(velocity) / stopSpeed) / deceleration * 1_000_000_000.0).toLong()
+    }
 
     fun distance(velocity: Float, elapsedNanos: Long): Float {
         if (!velocity.isFinite() || elapsedNanos <= 0L) return 0f
@@ -25,6 +28,9 @@ internal object GlobeInertia {
         return (velocity * exp(-deceleration * elapsedNanos.coerceAtLeast(0L) / 1_000_000_000.0)).toFloat()
     }
 
-    fun target(velocity: Float): Float = if (!velocity.isFinite() || abs(velocity) <= stopSpeed) 0f
-        else ((velocity - sign(velocity) * stopSpeed) / deceleration).toFloat()
+    fun target(velocity: Float): Float = if (!velocity.isFinite() || abs(velocity) <= stopSpeed) {
+        0f
+    } else {
+        ((velocity - sign(velocity) * stopSpeed) / deceleration).toFloat()
+    }
 }

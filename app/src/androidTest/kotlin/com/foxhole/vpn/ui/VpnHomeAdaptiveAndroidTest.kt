@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
@@ -43,11 +44,12 @@ class VpnHomeAdaptiveAndroidTest {
             }
         }
         compose.onNodeWithText(profile.name).assertIsDisplayed()
-        val start = compose.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.vpn_start))
+        val start = compose.onNodeWithContentDescription(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.vpn_start))
         start.assertIsDisplayed().assertIsEnabled()
         val content = compose.onNodeWithTag("adaptive-home").fetchSemanticsNode().boundsInRoot
         val button = start.fetchSemanticsNode().boundsInRoot
-        val density = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
-        assertTrue("Landscape controls should rest near the safe lower edge", content.bottom - button.bottom <= 16f * density)
+        val profileBounds = compose.onNodeWithTag("vpn-home-profile").fetchSemanticsNode().boundsInRoot
+        assertTrue("Power control must stay below the profile and inside the viewport",
+            button.top >= profileBounds.bottom - 1f && button.bottom <= content.bottom + 1f)
     }
 }

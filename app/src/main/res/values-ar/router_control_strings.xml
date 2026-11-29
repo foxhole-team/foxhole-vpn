@@ -22,7 +22,7 @@
     <string name="router_control_client_name">اسم العميل</string>
     <string name="router_control_client_details">إدارة الملف الشخصي</string>
     <string name="router_control_import_phone">استيراد إلى الهاتف</string>
-    <string name="router_control_imported">تم استيراد الملف الشخصي</string>
+    <string name="router_control_imported">تم استيراد ملف VPN بنجاح</string>
     <string name="router_control_show_qr">عرض QR</string>
     <string name="router_control_qr_description">رمز QR لملف VPN الشخصي %1$s</string>
     <string name="router_control_qr_unavailable">لا يتوفر QR لهذا الملف الشخصي</string>
@@ -31,7 +31,7 @@
     <string name="router_control_create_help">عميل Hysteria2. يلزم عنوان عام للموجّه وإعداد VPN وارد.</string>
     <string name="router_control_enable_help">تفعيل إدارة الموجّه أو تعطيلها.</string>
     <string name="router_control_country_help">يُحدَّد البلد من اتصال الإنترنت للموجّه. اضغط على العلم لتغييره.</string>
-    <string name="router_control_home_help">يفصل الوضع الذكي ملف VPN المنزلي النشط المستورد من هذا الراوتر المقترن فقط بعد التحقق من شبكة Wi-Fi المنزلية الموثقة وتوجيه VPN. عند الانتقال إلى شبكة الجوال يعيد توصيل الملف نفسه دون تغيير. يجب تفعيل خادم VPN المنزلي والإدارة عبر الجوال. لا يتجاوز الملفات الأخرى أو شبكات Wi-Fi الأخرى أو الإجراءات اليدوية. يكون معطلاً افتراضيًا ويتطلب إشعار المراقبة. تُحاول إعادة الاتصال خلال 90 ثانية من فقدان شبكة Wi-Fi المنزلية، وليس من إيقاف VPN مؤقتًا. يلغي التحكم اليدوي أو تغيير الملف الانتقال.</string>
+    <string name="router_control_home_help">يوقف Smart مؤقتًا ملف VPN النشط لهذا الموجّه المقترن فقط بعد التحقق من شبكة المنزل واتصال VPN بالموجّه. عند الانتقال إلى شبكة الجوال أو شبكة Wi-Fi أخرى يعيد توصيل الملف نفسه خلال 90 ثانية أو يعرض خيار الاتصال في الإشعار. يلغى الانتقال عند الإيقاف اليدوي أو تغيير الملف. فعّل خادم VPN المنزلي والإدارة عبر الجوال وإشعار المراقبة.</string>
     <string name="router_control_vpn_help">بدء ملف الموجّه الشخصي المختار أو إيقافه. اضغط على ملف لاختياره؛ واضغط مطولًا لعرض الإجراءات.</string>
     <string name="router_control_lan_help">اختر VPN أو اتصالًا مباشرًا لكل جهاز. الخيار الافتراضي هو VPN. يُتحكَّم في بدء ملف VPN الشخصي بشكل منفصل.</string>
     <string name="router_control_clients_help">افتح ملف VPN شخصيًا لعرض رمز QR الخاص به أو استيراده أو مشاركته أو حذفه.</string>
@@ -46,7 +46,7 @@
     <string name="router_control_hide_offline">إخفاء الأجهزة غير المتصلة</string>
     <string name="router_control_hide_offline_help">إخفاء الأجهزة غير المتصلة حاليًا بشبكتك المنزلية.</string>
     <string name="router_review_no_online_devices">لا توجد أجهزة متصلة</string>
-    <string name="router_updates_check_entry">التحقق من وجود تحديثات</string>
+    <string name="router_updates_check_entry">التحقق من التحديثات</string>
     <string name="router_control_available_protocols">البروتوكولات المتاحة: %1$s</string>
     <string name="router_control_protocols_unknown">البروتوكولات المتاحة: غير معروفة</string>
     <string name="router_control_protocols_loading">البروتوكولات المتاحة: جارٍ التحقق…</string>

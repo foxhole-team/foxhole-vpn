@@ -43,7 +43,7 @@ internal class RouterLabActivity : ComponentActivity() {
         wizard?.close()
         val app = application as RouterLabApplication
         val network = requireNotNull(getSystemService(ConnectivityManager::class.java))
-        val protection = RouterSocketProtection(app.controller::protectRouterSocket)
+        val protection = RouterSocketProtection(app.controller.services::protectRouterSocket)
         val access = { requireRouterLocalNetworkAccess(this) }
         val bundle = LabVerifiedRouterBundle(this, manifestSha256)
         val release = GithubRouterSetupRelease("https://github.com/foxhole-team/foxhole-openwrt-client/releases/download/v1.0.0", manifestSha256, bundle)

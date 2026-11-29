@@ -10,4 +10,6 @@ internal inline fun globeAnimatorDurationScale(
     animatorsEnabled: () -> Boolean,
 ): Float = if (sdkInt >= 26) {
     if (animatorsEnabled()) 1f else 0f
-} else legacyScale()
+} else {
+    legacyScale()
+}

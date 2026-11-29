@@ -4,7 +4,12 @@
     <string name="vpn_app_update_check">NACH UPDATES SUCHEN</string>
     <string name="vpn_app_update_checking">App-Version wird geprüft…</string>
     <string name="vpn_app_update_no_release">Noch kein Release veröffentlicht.</string>
-    <string name="vpn_app_update_current">Die neueste Version ist installiert.</string>
+    <string name="vpn_app_update_current">Die neueste Version der App ist installiert</string>
+    <string name="vpn_app_update_required">Update erforderlich</string>
+    <string name="vpn_app_update_download_github">Von GitHub herunterladen</string>
+    <string name="vpn_app_update_install_action">Installieren</string>
+    <string name="vpn_app_update_retry_download">Download wiederholen</string>
+    <string name="vpn_app_update_release_version">Version %1$s</string>
     <string name="vpn_app_update_available">Version %1$s ist verfügbar. Zum Herunterladen antippen.</string>
     <string name="vpn_app_update_downloading">Update wird heruntergeladen…</string>
     <string name="vpn_app_update_percent">App wird heruntergeladen… %1$d%%</string>
@@ -18,4 +23,5 @@
     <string name="vpn_app_update_error_storage">Das Update konnte nicht gespeichert werden.</string>
     <string name="vpn_app_update_error_install">Android-Installationsprogramm konnte nicht geöffnet werden.</string>
     <string name="vpn_app_update_install_permission">In den Android-Einstellungen Installationen durch FoxHole VPN erlauben und erneut versuchen.</string>
+    <string name="vpn_about_repositories">Repositorys und Feedback</string>
 </resources>

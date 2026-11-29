@@ -81,4 +81,5 @@
     <string name="router_review_collapse_profiles">Masquer les profils VPN</string>
     <string name="router_review_settings_help">Gestion du routeur et règles de routage pour cet appareil.\n\nAppairage : jusqu’à 10 appareils mobiles pour un routeur et 10 routeurs dans une application.</string>
     <string name="router_review_disconnect">DÉCONNECTER</string>
+    <string name="router_openwrt_management_action">Gérer FoxHole OpenWrt</string>
 </resources>

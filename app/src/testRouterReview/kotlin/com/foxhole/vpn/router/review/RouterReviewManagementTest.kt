@@ -49,10 +49,10 @@ class RouterReviewManagementTest {
         val backend = RouterReviewBackend(backgroundScope, StandardTestDispatcher(testScheduler), 1)
         try {
             val control = pairedControl(backend)
-            control.setPublicIpConfirmed(true)
-            control.createRemoteClient("Demo online")
-            control.createRemoteClient("Demo offline")
-            control.refreshClientStatus()
+            control.home.setPublicIpConfirmed(true)
+            control.profiles.createRemoteClient("Demo online")
+            control.profiles.createRemoteClient("Demo offline")
+            control.devices.refreshClientStatus()
             assertNull(control.state.value.error)
             assertEquals(listOf(true, false), control.state.value.remoteClients.map { it.online })
         } finally { backend.close() }
@@ -68,7 +68,7 @@ class RouterReviewManagementTest {
             assertEquals(RouterDiscoveryKind.SSH_AVAILABLE, wizard.state.value.discovery?.kind)
             assertTrue(wizard.state.value.fingerprint.isEmpty())
             wizard.installDiscovered()
-            wizard.login("DemoOnly".toCharArray()); wizard.confirmCompatibility(); wizard.confirmInstallProtocols()
+            wizard.login("DemoOnly".toCharArray()); wizard.installation.confirmCompatibility(); wizard.installation.confirmInstallProtocols()
             wizard.options(wizard.state.value.options.copy(licenseAccepted = true)); wizard.install()
             assertEquals(RouterWizardStage.NEW_PIN, wizard.state.value.stage)
             wizard.changePin("5678".toCharArray())
@@ -113,14 +113,14 @@ class RouterReviewManagementTest {
             val selection = backend.literalDemoSelection(RouterProfileSelection(
                 "phone-demo-vless", "Demo VLESS", "vless", "Demo VLESS", null, null, DEMO_VLESS_URI,
             ))
-            control.sendSelection(selection)
+            control.phoneTransfers.sendSelection(selection)
             assertNull(control.state.value.error)
             val transferred = requireNotNull(control.state.value.snapshot)
             assertEquals(before.countries, transferred.countries)
             assertEquals(before.devices, transferred.devices)
             assertEquals(before.settings, transferred.settings)
             assertEquals(before.desiredServerId, transferred.desiredServerId)
-            control.sendSelection(selection)
+            control.phoneTransfers.sendSelection(selection)
             assertNull(control.state.value.error)
             assertEquals(transferred.servers.size, requireNotNull(control.state.value.snapshot).servers.size)
         } finally { backend.close() }
@@ -131,14 +131,14 @@ class RouterReviewManagementTest {
         val backend = RouterReviewBackend(backgroundScope, StandardTestDispatcher(testScheduler), 1)
         try {
             val control = pairedControl(backend)
-            control.sendProfile("Demo imported", DEMO_VLESS_URI)
+            control.phoneTransfers.sendProfile("Demo imported", DEMO_VLESS_URI)
             assertNull(control.state.value.error)
             val first = requireNotNull(control.state.value.snapshot)
             val id = requireNotNull(control.state.value.selectedServerId)
             var exported: String? = null
-            control.showServer(id) { exported = it }
+            control.profiles.showServer(id) { exported = it }
             assertEquals(DEMO_VLESS_URI, exported)
-            control.sendProfile("Demo imported", DEMO_VLESS_URI)
+            control.phoneTransfers.sendProfile("Demo imported", DEMO_VLESS_URI)
             assertNull(control.state.value.error)
             assertEquals(first.servers.size, requireNotNull(control.state.value.snapshot).servers.size)
             assertFalse(requireNotNull(control.state.value.snapshot).connected)
@@ -150,11 +150,11 @@ class RouterReviewManagementTest {
         val backend = RouterReviewBackend(backgroundScope, StandardTestDispatcher(testScheduler), 1)
         try {
             val control = pairedControl(backend)
-            control.createRemoteClient("Demo tablet")
+            control.profiles.createRemoteClient("Demo tablet")
             assertNotNull(control.state.value.error)
             assertTrue(requireNotNull(control.state.value.snapshot).clients.isEmpty())
-            control.setPublicIpConfirmed(true)
-            control.createRemoteClient("Demo tablet")
+            control.home.setPublicIpConfirmed(true)
+            control.profiles.createRemoteClient("Demo tablet")
             assertNull(control.state.value.error)
             assertEquals(1, requireNotNull(control.state.value.snapshot).clients.size)
         } finally { backend.close() }
@@ -167,7 +167,7 @@ class RouterReviewManagementTest {
             val control = pairedControl(backend)
             val id = requireNotNull(control.state.value.preferences).pairingId
             assertTrue(requireNotNull(control.state.value.snapshot).packageRemovalAvailable)
-            control.refreshDevices()
+            control.devices.refreshDevices()
             assertNull(control.state.value.error)
             assertTrue(control.state.value.lanDevices.any { it.online == false })
             control.unpair(id, deletePackage = true)

@@ -4,4 +4,15 @@
     <string name="vpn_release_notes_router_cleanup_104">Amélioration de la libération des ressources et du signalement des erreurs lors de la configuration du routeur</string>
     <string name="vpn_release_notes_router_setup_106">Correction de l’installation et de la configuration initiale du routeur depuis l’application</string>
     <string name="vpn_release_notes_help_106">Mise à jour des rubriques d’aide</string>
+    <string name="vpn_release_notes_performance_107">Amélioration des performances</string>
+    <string name="vpn_release_notes_home_screen_107">Mise à jour de l’écran d’accueil de l’application</string>
+    <string name="vpn_release_notes_night_widgets_107">Les widgets utilisent une palette sombre avec le thème Nuit</string>
+    <string name="vpn_release_notes_hide_hints_107">Vous pouvez masquer les aides contextuelles dans « Aide »</string>
+    <string name="vpn_release_notes_router_management_107">Mise à jour de la gestion du routeur</string>
+    <string name="vpn_release_notes_home_vpn_107">Le VPN domestique peut se mettre en pause à votre retour sur le réseau domestique et se reconnecter lorsque vous le quittez</string>
+    <string name="vpn_release_notes_interface_107">Mise à jour et amélioration de l’interface de l’application</string>
+    <string name="vpn_release_notes_widget_design_107">L’apparence des widgets de l’écran d’accueil a été mise à jour</string>
+    <string name="vpn_release_notes_compact_widget_107">Un nouveau widget compact en forme de bouton a été ajouté</string>
+    <string name="vpn_notice_hide_app_hints">Masquer les aides contextuelles dans l’application</string>
+    <string name="vpn_release_notes_router_wifi_management">Sur le Wi-Fi domestique, vous pouvez gérer le routeur associé quel que soit le mode VPN actif.</string>
 </resources>

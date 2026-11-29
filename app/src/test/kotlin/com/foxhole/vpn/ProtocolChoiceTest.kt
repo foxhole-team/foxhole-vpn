@@ -22,7 +22,15 @@ class ProtocolChoiceTest {
         for (phase in listOf(VpnPhase.ERROR, VpnPhase.VALIDATING)) {
             val state = active().copy(phase = phase)
             val request = requireNotNull(protocolChangeRequest(state, "p", "b"))
-            assertTrue(protocolChangeOwnerCurrent(request, state, owned().copy(phase = EnginePhase.valueOf(phase.name)), 17, false))
+            assertTrue(
+                protocolChangeOwnerCurrent(
+                    request,
+                    state,
+                    owned().copy(phase = EnginePhase.valueOf(phase.name)),
+                    17,
+                    false
+                )
+            )
         }
     }
 
@@ -33,7 +41,10 @@ class ProtocolChoiceTest {
     }
 
     @Test fun sameMissingAndUnknownChoicesNeverRequestWork() {
-        for (state in listOf(active(), active().copy(phase = VpnPhase.IDLE, hasOwnedTunnel = false, connectionId = null))) {
+        for (state in listOf(
+            active(),
+            active().copy(phase = VpnPhase.IDLE, hasOwnedTunnel = false, connectionId = null)
+        )) {
             assertEquals(ProtocolChoiceAction.NONE, protocolChoiceAction(state, "p", "a"))
             assertEquals(ProtocolChoiceAction.NONE, protocolChoiceAction(state, "missing", "b"))
             assertEquals(ProtocolChoiceAction.NONE, protocolChoiceAction(state, "p", "unknown"))
@@ -58,7 +69,9 @@ class ProtocolChoiceTest {
         val state = active()
         val request = requireNotNull(protocolChangeRequest(state, "p", "b"))
         val changed = listOf(
-            state.copy(profileRevision = 5), state.copy(connectionId = 18), state.copy(profiles = emptyList()),
+            state.copy(profileRevision = 5),
+            state.copy(connectionId = 18),
+            state.copy(profiles = emptyList()),
             state.copy(profiles = listOf(profile.copy(selectedProtocolOptionId = "b"))),
             state.copy(profiles = listOf(profile.copy(protocolOptions = profile.protocolOptions.take(1)))),
             state.copy(phase = VpnPhase.IDLE, hasOwnedTunnel = false, connectionId = null),
@@ -80,17 +93,59 @@ class ProtocolChoiceTest {
         val state = active().copy(phase = VpnPhase.ERROR)
         val request = requireNotNull(protocolChangeRequest(state, "p", "b"))
         assertTrue(state.canDisconnect)
-        assertFalse(protocolChangeOwnerCurrent(request, state, owned().copy(phase = EnginePhase.ERROR, failure = EngineFailure.STOP), 17, false))
-        assertTrue(protocolChangeOwnerCurrent(request, state, owned().copy(phase = EnginePhase.ERROR, failure = EngineFailure.VALIDATION), 17, false))
-        assertTrue(profileRemovalCurrent(state.copy(phase = VpnPhase.IDLE, hasOwnedTunnel = false, connectionId = null), "p", 4))
+        assertFalse(
+            protocolChangeOwnerCurrent(
+                request,
+                state,
+                owned().copy(phase = EnginePhase.ERROR, failure = EngineFailure.STOP),
+                17,
+                false
+            )
+        )
+        assertTrue(
+            protocolChangeOwnerCurrent(
+                request,
+                state,
+                owned().copy(phase = EnginePhase.ERROR, failure = EngineFailure.VALIDATION),
+                17,
+                false
+            )
+        )
+        assertTrue(
+            profileRemovalCurrent(
+                state.copy(phase = VpnPhase.IDLE, hasOwnedTunnel = false, connectionId = null),
+                "p",
+                4
+            )
+        )
         assertFalse(profileRemovalCurrent(state, "p", 4))
     }
 
-    private fun active() = VpnUiState(isReady = true, profiles = listOf(profile), selectedProfileId = "p",
-        phase = VpnPhase.CONNECTED, hasOwnedTunnel = true, connectionId = 17, profileRevision = 4)
+    private fun active() = VpnUiState(
+        isReady = true,
+        profiles = listOf(profile),
+        selectedProfileId = "p",
+        phase = VpnPhase.CONNECTED,
+        hasOwnedTunnel = true,
+        connectionId = 17,
+        profileRevision = 4
+    )
 
-    private fun owned() = EngineSnapshot(phase = EnginePhase.CONNECTED, profileId = "p", hasOwnedTunnel = true, commandTicket = 17)
+    private fun owned() = EngineSnapshot(
+        phase = EnginePhase.CONNECTED,
+        profileId = "p",
+        hasOwnedTunnel = true,
+        commandTicket = 17
+    )
 
-    private val profile = VpnProfileSummary("p", "Owned profile", "VLESS", protocolOptions = listOf(
-        VpnProtocolSummary("a", "Owned first", "VLESS"), VpnProtocolSummary("b", "Owned second", "HYSTERIA2")), selectedProtocolOptionId = "a")
+    private val profile = VpnProfileSummary(
+        "p",
+        "Owned profile",
+        "VLESS",
+        protocolOptions = listOf(
+            VpnProtocolSummary("a", "Owned first", "VLESS"),
+            VpnProtocolSummary("b", "Owned second", "HYSTERIA2")
+        ),
+        selectedProtocolOptionId = "a"
+    )
 }

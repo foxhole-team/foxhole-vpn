@@ -2,10 +2,11 @@ package com.foxhole.vpn.ui
 
 import android.graphics.Rect
 import android.os.SystemClock
-import android.view.View
 import android.view.HapticFeedbackConstants
+import android.view.View
 import android.view.WindowManager
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,29 +16,28 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.CoroutineScope
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -46,10 +46,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import com.foxhole.vpn.R
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.foxhole.vpn.R
+import kotlinx.coroutines.CoroutineScope
 
 internal data class VpnNotice(
     val id: Long,
@@ -61,8 +62,10 @@ internal data class VpnNotice(
     val success: Boolean = false,
 )
 
-internal class VpnNoticeState(private val elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
-    val motionScope: CoroutineScope? = null) {
+internal class VpnNoticeState(
+    private val elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
+    val motionScope: CoroutineScope? = null
+) {
     private var nextId = 0L
     private val windows = mutableStateListOf<Any>()
     private val motions = mutableMapOf<Long, NoticeDismissState>()
@@ -74,8 +77,15 @@ internal class VpnNoticeState(private val elapsedRealtime: () -> Long = SystemCl
 
     fun show(text: String, error: Boolean = false, persistent: Boolean = false, runtime: Boolean = false, success: Boolean = false) {
         if (text.isNotBlank()) {
-            val notice = VpnNotice(++nextId, text, error, persistent, runtime,
-                if (persistent) null else NoticeLifetime(elapsedRealtime()), success = success && !error)
+            val notice = VpnNotice(
+                ++nextId,
+                text,
+                error,
+                persistent,
+                runtime,
+                if (persistent) null else NoticeLifetime(elapsedRealtime()),
+                success = success && !error
+            )
             current = notice
             pruneAnnouncements()
         }
@@ -148,8 +158,11 @@ internal fun VpnNoticeWindow() {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
                 (if (ownsInteraction) 0 else WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE),
-            inheritSecurePolicy = true, dismissOnBackPress = false, dismissOnClickOutside = false,
-            excludeFromSystemGesture = true, usePlatformDefaultWidth = false,
+            inheritSecurePolicy = true,
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false,
+            excludeFromSystemGesture = true,
+            usePlatformDefaultWidth = false,
         ),
     ) {
         // Closing a sheet transfers the same notice to its parent window without replaying its entrance.
@@ -157,11 +170,7 @@ internal fun VpnNoticeWindow() {
         LaunchedEffect(notice.id) { entrance.animateTo(1f, tween(160)) }
         val colors = LocalVpnColors.current
         val successColor = if (colors.light) Color(0xFF1E6034) else Color(0xFF8DDDAB)
-        val noticeColor = when {
-            notice.error -> MaterialTheme.colorScheme.onErrorContainer
-            notice.success -> successColor
-            else -> colors.muted
-        }
+        val noticeColor = noticeTextColor(notice, successColor, colors)
         val progress = rememberNoticeProgress(notice.id, notice.lifetime)
         NoticeDismissible(
             noticeId = notice.id,
@@ -178,36 +187,68 @@ internal fun VpnNoticeWindow() {
                 .graphicsLayer { alpha = if (visible) 1f else 0f }
                 .then(if (ownsInteraction) Modifier else Modifier.clearAndSetSemantics { }),
         ) { _ ->
-            Surface(
-                Modifier.fillMaxWidth()
-                    .graphicsLayer { alpha = entrance.value; translationY = (1f - entrance.value) * -8.dp.toPx() }
-                    .semantics { liveRegion = if (notice.error) LiveRegionMode.Assertive else LiveRegionMode.Polite },
-                shape = RoundedCornerShape(18.dp),
-                color = when {
-                    notice.error -> MaterialTheme.colorScheme.errorContainer
-                    notice.success -> if (colors.light) Color(0xFFE1F2E5) else Color(0xFF143321)
-                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                },
-                contentColor = noticeColor,
-                shadowElevation = 4.dp,
-            ) {
-                InlineNoticeText(notice.text,
-                    icon = if (notice.error) R.drawable.lin_error else if (notice.success) R.drawable.lin_check else R.drawable.lin_info,
-                    color = if (notice.error || notice.success) noticeColor else colors.foreground,
-                    iconColor = noticeColor, style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.fillMaxWidth().noticeRemainingLine(progress, noticeColor)
-                        .padding(horizontal = 16.dp, vertical = 14.dp))
-            }
+            NoticeSurface(entrance, notice, colors, noticeColor, progress)
         }
     }
 }
 
+@Composable
+private fun NoticeSurface(
+    entrance: Animatable<Float, AnimationVector1D>,
+    notice: VpnNotice,
+    colors: VpnColors,
+    noticeColor: Color,
+    progress: State<Float>?,
+) {
+    Surface(
+        Modifier.fillMaxWidth()
+            .graphicsLayer {
+                alpha = entrance.value
+                translationY = (1f - entrance.value) * -8.dp.toPx()
+            }
+            .semantics { liveRegion = if (notice.error) LiveRegionMode.Assertive else LiveRegionMode.Polite },
+        shape = RoundedCornerShape(18.dp),
+        color = when {
+            notice.error -> MaterialTheme.colorScheme.errorContainer
+            notice.success -> if (colors.light) Color(0xFFE1F2E5) else Color(0xFF143321)
+            else -> MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        contentColor = noticeColor,
+        shadowElevation = 4.dp,
+    ) {
+        InlineNoticeText(
+            notice.text,
+            icon = if (notice.error) R.drawable.lin_error else if (notice.success) R.drawable.lin_check else R.drawable.lin_info,
+            color = if (notice.error || notice.success) noticeColor else colors.foreground,
+            iconColor = noticeColor,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.fillMaxWidth().noticeRemainingLine(progress, noticeColor)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        )
+    }
+}
+
+@Composable
+private fun noticeTextColor(notice: VpnNotice, successColor: Color, colors: VpnColors): Color =
+    when {
+        notice.error -> MaterialTheme.colorScheme.onErrorContainer
+        notice.success -> successColor
+        else -> colors.muted
+    }
+
 private class VpnNoticePosition(private val host: View, private val margin: Int) : PopupPositionProvider {
-    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize
+    ): IntOffset {
         val screen = IntArray(2).also(host::getLocationOnScreen)
         val window = IntArray(2).also(host::getLocationInWindow)
         val frame = Rect().also(host::getWindowVisibleDisplayFrame)
-        val insets = ViewCompat.getRootWindowInsets(host)?.getInsets(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout())
+        val insets = ViewCompat.getRootWindowInsets(
+            host
+        )?.getInsets(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout())
         val safeTop = maxOf(frame.top, insets?.top ?: 0)
         val x = frame.left + ((frame.width() - popupContentSize.width) / 2).coerceAtLeast(0)
         val y = (safeTop + margin).coerceAtMost(maxOf(safeTop, frame.bottom - popupContentSize.height))

@@ -1,13 +1,13 @@
 package com.foxhole.vpn.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,19 +40,44 @@ internal fun VpnRouterBetaNoticeContent() {
     val text = remember(body, colors.foreground, uriHandler) {
         buildAnnotatedString {
             val start = body.indexOf(CLIENT_LABEL)
-            if (start < 0) append(body) else {
+            if (start < 0) {
+                append(body)
+            } else {
                 append(body.substring(0, start))
-                withLink(LinkAnnotation.Url(REPOSITORY_URL,
-                    TextLinkStyles(style = SpanStyle(color = colors.foreground, textDecoration = TextDecoration.Underline))) {
-                    runCatching { uriHandler.openUri(REPOSITORY_URL) }
-                }) { append(CLIENT_LABEL) }
+                withLink(
+                    LinkAnnotation.Url(
+                        REPOSITORY_URL,
+                        TextLinkStyles(
+                            style = SpanStyle(color = colors.foreground, textDecoration = TextDecoration.Underline)
+                        )
+                    ) {
+                        runCatching { uriHandler.openUri(REPOSITORY_URL) }
+                    }
+                ) { append(CLIENT_LABEL) }
                 append(body.substring(start + CLIENT_LABEL.length))
             }
         }
     }
-    VpnSheetContent(R.string.router_beta_notice_title, R.drawable.lin_info,
-        modifier = Modifier.verticalScroll(rememberScrollState())) {
+    VpnSheetContent(
+        R.string.router_beta_notice_title,
+        R.drawable.lin_info,
+        modifier = Modifier.vpnSheetVerticalScroll()
+    ) {
         Text(text = text, style = MaterialTheme.typography.bodyMedium, color = colors.foreground)
+    }
+}
+
+@Composable
+internal fun VpnRouterBetaNoticeFooter(preferences: RouterBetaNoticePreferences, onContinue: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+        VpnRouterBetaNoticeOptOut(preferences)
+        Button(
+            onClick = onContinue,
+            colors = vpnNeutralButtonColors(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        ) {
+            Text(stringResource(R.string.router_discovery_continue))
+        }
     }
 }
 
@@ -60,7 +85,7 @@ internal fun VpnRouterBetaNoticeContent() {
 internal fun VpnRouterBetaNoticeOptOut(preferences: RouterBetaNoticePreferences) {
     var checked by rememberSaveable { mutableStateOf(preferences.isSuppressed()) }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 48.dp)
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .toggleable(checked, role = Role.Checkbox, onValueChange = {
                 checked = it
                 preferences.setSuppressed(it)
@@ -69,8 +94,12 @@ internal fun VpnRouterBetaNoticeOptOut(preferences: RouterBetaNoticePreferences)
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Checkbox(checked = checked, onCheckedChange = null)
-        Text(stringResource(R.string.router_beta_notice_dont_show_again), Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium, color = LocalVpnColors.current.foreground)
+        Text(
+            stringResource(R.string.router_beta_notice_dont_show_again),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalVpnColors.current.foreground
+        )
     }
 }
 

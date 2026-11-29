@@ -7,7 +7,9 @@ private val generatedProtocolOptionName = Regex("(vpn-core|foxhole)-(.+)", Regex
 internal fun vpnProtocolOptionDisplayName(name: String, protocolHint: String = ""): String {
     val match = generatedProtocolOptionName.matchEntire(name) ?: return name
     val token = match.groupValues[2]
-    val protocol = generatedProtocolDisplayName(token) ?: token.takeIf { it.isNotEmpty() && it.all { char -> char in '0'..'9' } }
+    val protocol = generatedProtocolDisplayName(token) ?: token.takeIf {
+        it.isNotEmpty() && it.all { char -> char in '0'..'9' }
+    }
         ?.let { generatedProtocolDisplayName(protocolHint) } ?: token.substringAfterLast('-')
         .takeIf { suffix -> suffix.isNotEmpty() && suffix.all { it in '0'..'9' } }
         ?.let { generatedProtocolDisplayName(token.substringBeforeLast('-')) } ?: return name

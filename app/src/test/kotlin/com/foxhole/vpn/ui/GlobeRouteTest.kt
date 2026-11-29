@@ -12,8 +12,13 @@ class GlobeRouteTest {
     @Test
     fun missingAndInvalidCoordinatesNeverProduceMarkers() {
         for ((latitude, longitude) in listOf(
-            null to null, 0.0 to null, null to 0.0, 91.0 to 0.0,
-            0.0 to -181.0, Double.NaN to 0.0, 0.0 to Double.POSITIVE_INFINITY,
+            null to null,
+            0.0 to null,
+            null to 0.0,
+            91.0 to 0.0,
+            0.0 to -181.0,
+            Double.NaN to 0.0,
+            0.0 to Double.POSITIVE_INFINITY,
         )) assertNull(GlobeCoordinates.from(latitude, longitude))
         assertNotNull(GlobeCoordinates.from(90.0, 180.0))
         val empty = GlobeRoute(null, null)
@@ -97,7 +102,9 @@ class GlobeRouteTest {
             assertEquals(0f, center[0], .0001f)
             assertEquals(0f, center[1], .0001f)
             assertEquals(1f, center[2], .0001f)
-            val endpoints = GlobeProjection(requireNotNull(route.center)).rotate(requireNotNull(route.device) + requireNotNull(route.exit))
+            val endpoints = GlobeProjection(
+                requireNotNull(route.center)
+            ).rotate(requireNotNull(route.device) + requireNotNull(route.exit))
             assertEquals(endpoints[2], endpoints[5], .0001f)
             assertTrue(endpoints[2] >= -.0001f)
         }

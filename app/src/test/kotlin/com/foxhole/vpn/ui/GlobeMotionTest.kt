@@ -1,7 +1,7 @@
 package com.foxhole.vpn.ui
 
-import com.foxhole.vpn.VpnLocation
 import androidx.compose.ui.geometry.Offset
+import com.foxhole.vpn.VpnLocation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -60,12 +60,12 @@ class GlobeMotionTest {
         for (velocity in listOf(60f, 300f, 1_000f, 100_000f)) {
             val fling = requireNotNull(globeFlingMotion(velocity, -velocity, 180))
             val target = fling.decay.getTargetValue(0f, fling.initialSpeed)
-            assertTrue(target.isFinite() && target in 0f..52.001f)
+            assertTrue(target.isFinite() && target in 0f..56.001f)
             val last = fling.orientationAt(GlobeOrientation(0f, 0f), target)
-            assertTrue(hypot(last.yaw, last.pitch) <= 52.001f)
+            assertTrue(hypot(last.yaw, last.pitch) <= 56.001f)
             assertEquals(last.yaw, -last.pitch, .0001f)
             val bounded = fling.orientationAt(GlobeOrientation(0f, 0f), 500f)
-            assertTrue(hypot(bounded.yaw, bounded.pitch) <= 52.001f)
+            assertTrue(hypot(bounded.yaw, bounded.pitch) <= 56.001f)
         }
     }
 
@@ -74,7 +74,7 @@ class GlobeMotionTest {
         for (speed in listOf(60f, 150f, 300f)) {
             val fling = requireNotNull(globeFlingMotion(speed, 0f, 180))
             val duration = fling.decay.getDurationNanos(0f, fling.initialSpeed) / 1_000_000_000.0
-            assertTrue("Tail duration $duration for $speed degrees per second", duration in .55..1.05)
+            assertTrue("Tail duration $duration for $speed degrees per second", duration in .60..1.10)
         }
     }
 
@@ -84,10 +84,13 @@ class GlobeMotionTest {
         assertTrue(fast.initialSpeed in 150f..170f)
         assertEquals(fast.initialSpeed, faster.initialSpeed, .0001f)
         for (time in listOf(0L, 16L, 100L, 400L, 900L)) {
-            assertEquals(fast.decay.getVelocityFromNanos(time * 1_000_000, 0f, fast.initialSpeed),
-                faster.decay.getVelocityFromNanos(time * 1_000_000, 0f, faster.initialSpeed), .0001f)
+            assertEquals(
+                fast.decay.getVelocityFromNanos(time * 1_000_000, 0f, fast.initialSpeed),
+                faster.decay.getVelocityFromNanos(time * 1_000_000, 0f, faster.initialSpeed),
+                .0001f
+            )
         }
-        assertTrue(fast.decay.getTargetValue(0f, fast.initialSpeed) in 45f..52f)
+        assertTrue(fast.decay.getTargetValue(0f, fast.initialSpeed) in 55f..56f)
     }
 
     @Test fun reducedMotionAndInactiveLifecycleRejectAutomaticInertia() {
@@ -130,9 +133,18 @@ class GlobeMotionTest {
     @Test fun overlappingTargetsChooseTheNearestPointAndTiesAlternateTheVisibleCard() {
         val device = Offset(100f, 100f)
         val server = Offset(116f, 100f)
-        assertEquals(GlobeCallout.DEVICE, globeMarkerHit(device, server, Offset(104f, 100f), 24f, 2f, GlobeCallout.SERVER))
-        assertEquals(GlobeCallout.SERVER, globeMarkerHit(device, server, Offset(112f, 100f), 24f, 2f, GlobeCallout.DEVICE))
-        assertEquals(GlobeCallout.DEVICE, globeMarkerHit(device, server, Offset(108.5f, 100f), 24f, 2f, GlobeCallout.SERVER))
+        assertEquals(
+            GlobeCallout.DEVICE,
+            globeMarkerHit(device, server, Offset(104f, 100f), 24f, 2f, GlobeCallout.SERVER)
+        )
+        assertEquals(
+            GlobeCallout.SERVER,
+            globeMarkerHit(device, server, Offset(112f, 100f), 24f, 2f, GlobeCallout.DEVICE)
+        )
+        assertEquals(
+            GlobeCallout.DEVICE,
+            globeMarkerHit(device, server, Offset(108.5f, 100f), 24f, 2f, GlobeCallout.SERVER)
+        )
         assertEquals(GlobeCallout.SERVER, globeMarkerHit(device, device, device, 24f, 2f, GlobeCallout.DEVICE))
         assertEquals(GlobeCallout.DEVICE, globeMarkerHit(device, device, device, 24f, 2f, GlobeCallout.SERVER))
         assertEquals(GlobeCallout.SERVER, globeMarkerHit(device, device, device, 24f, 2f, GlobeCallout.NONE))

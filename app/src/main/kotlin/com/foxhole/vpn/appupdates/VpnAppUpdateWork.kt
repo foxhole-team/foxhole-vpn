@@ -18,13 +18,25 @@ import java.util.concurrent.TimeUnit
 @Keep
 class VpnAppUpdateWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
-        if (!VpnAppUpdatePolicy.allowed(applicationContext.packageName, BuildConfig.APP_UPDATE_CHANNEL)) return Result.success()
+        if (!VpnAppUpdatePolicy.allowed(
+                applicationContext.packageName,
+                BuildConfig.APP_UPDATE_CHANNEL
+            )
+        ) {
+            return Result.success()
+        }
         return try {
             val updater = (applicationContext as VpnApplication).appUpdater
             updater.restore()
             when (val result = updater.check(manual = false)) {
-                is VpnAppUpdateCheck.Available -> { VpnAppUpdateNotifier(applicationContext).notify(result.release); Result.success() }
-                VpnAppUpdateCheck.UpToDate, VpnAppUpdateCheck.NoRelease -> { VpnAppUpdateNotifier(applicationContext).clear(); Result.success() }
+                is VpnAppUpdateCheck.Available -> {
+                    VpnAppUpdateNotifier(applicationContext).notify(result.release)
+                    Result.success()
+                }
+                VpnAppUpdateCheck.UpToDate, VpnAppUpdateCheck.NoRelease -> {
+                    VpnAppUpdateNotifier(applicationContext).clear()
+                    Result.success()
+                }
                 VpnAppUpdateCheck.Disabled -> Result.success()
                 is VpnAppUpdateCheck.Failed -> if (result.error == VpnAppUpdateError.NETWORK && runAttemptCount < 1) Result.retry() else Result.success()
             }
@@ -45,7 +57,11 @@ internal object VpnAppUpdateWork {
             manager.cancelUniqueWork(WORK_NAME)
             return
         }
-        val request = PeriodicWorkRequestBuilder<VpnAppUpdateWorker>(VpnAppUpdatePolicy.CHECK_INTERVAL_HOURS, TimeUnit.HOURS)
+        val request = PeriodicWorkRequestBuilder<VpnAppUpdateWorker>(
+            VpnAppUpdatePolicy.CHECK_INTERVAL_HOURS,
+            TimeUnit.HOURS
+        )
+            .setInitialDelay(VpnAppUpdatePolicy.CHECK_INTERVAL_HOURS, TimeUnit.HOURS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
             .build()

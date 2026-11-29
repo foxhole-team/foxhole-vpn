@@ -440,7 +440,9 @@ internal open class ProfileImportCoreSupport(
         hosts.dialled.distinct().filterNot { it.lowercase().removeSuffix(".") in scopedNames }.forEach { host ->
             host.requirePublicRemoteHost(resolveHost = true, resolver = remoteHostResolver)
         }
-        hosts.presented.distinct().filterNot { it.lowercase().removeSuffix(".") in scopedNames }.forEach(::requirePresentedRemoteName)
+        hosts.presented.distinct().filterNot {
+            it.lowercase().removeSuffix(".") in scopedNames
+        }.forEach(::requirePresentedRemoteName)
     }
 
     private fun requirePresentedRemoteName(host: String) {

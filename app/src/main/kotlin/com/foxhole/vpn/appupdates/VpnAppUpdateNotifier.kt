@@ -25,20 +25,37 @@ internal class VpnAppUpdateNotifier(context: Context) {
 
     fun notify(release: VpnAppRelease): Boolean {
         if (!VpnAppUpdatePolicy.allowed(context.packageName, BuildConfig.APP_UPDATE_CHANNEL)) return false
-        val localized = context.withVpnLocale((context as? VpnApplication)?.controller?.settings?.value?.language ?: VpnLanguage.SYSTEM)
+        val localized = context.withVpnLocale(
+            (context as? VpnApplication)?.controller?.settings?.value?.language ?: VpnLanguage.SYSTEM
+        )
         val code = release.manifest.versionCode
         if (code <= preferences.getLong("last-notified-code", 0) ||
             code <= VpnAppApkVerifier(context).installedCode() ||
-            !NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+            !NotificationManagerCompat.from(context).areNotificationsEnabled()
+        ) {
+            return false
+        }
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
         val manager = context.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, localized.getString(R.string.vpn_app_update_channel), NotificationManager.IMPORTANCE_DEFAULT))
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL,
+                    localized.getString(R.string.vpn_app_update_channel),
+                    NotificationManager.IMPORTANCE_DEFAULT
+                )
+            )
             if (manager.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return false
         }
-        val open = PendingIntent.getActivity(context, 490, Intent(context, MainActivity::class.java)
-            .setAction(ACTION_OPEN_APP_UPDATE).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val open = PendingIntent.getActivity(
+            context,
+            490,
+            Intent(context, MainActivity::class.java)
+                .setAction(
+                    ACTION_OPEN_APP_UPDATE
+                ).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val body = localized.getString(R.string.app_update_available_recommendation)
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification_vpn)

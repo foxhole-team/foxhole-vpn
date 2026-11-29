@@ -1,6 +1,5 @@
 package com.foxhole.vpn
 
-import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -9,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 internal class VpnLicenseConsentTest {
     private class Store(var version: Int = 0) : VpnLicenseStore {
@@ -61,7 +61,10 @@ internal class VpnLicenseConsentTest {
         consent.load()
         val entered = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        store.beforeWrite = { entered.complete(Unit); release.await() }
+        store.beforeWrite = {
+            entered.complete(Unit)
+            release.await()
+        }
         val job = launch { consent.accept(confirmed = true) }
         entered.await()
         assertTrue(consent.state.value.saving)
@@ -113,7 +116,10 @@ internal class VpnLicenseConsentTest {
         consent.load()
         val entered = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        store.beforeWrite = { entered.complete(Unit); release.await() }
+        store.beforeWrite = {
+            entered.complete(Unit)
+            release.await()
+        }
         val job = launch { consent.accept(confirmed = true) }
         entered.await()
         job.cancelAndJoin()

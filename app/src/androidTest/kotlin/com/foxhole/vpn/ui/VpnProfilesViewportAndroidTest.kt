@@ -66,7 +66,6 @@ class VpnProfilesViewportAndroidTest {
                             VpnProfilesSheet(VpnUiState(isReady = true, profiles = profileList, selectedProfileId = profileList.first().id), false,
                                 remember { VpnProfilesUiState() }.also { shownUi = it }, {}, {}, onActions, onProtocol)
                         }
-                        OutlinedButton({}, Modifier.fillMaxWidth().height(56.dp)) { Text("Owned close") }
                     }
                 }
             }
@@ -77,8 +76,7 @@ class VpnProfilesViewportAndroidTest {
         show()
         profiles.take(6).forEach { compose.onNodeWithText(it.name).assertIsDisplayed() }
         compose.onNodeWithText(context.getString(R.string.vpn_profiles)).assertIsDisplayed()
-        compose.onNodeWithText("Owned close").assertIsDisplayed()
-        compose.onNodeWithTag(VpnProfileScrollbarTag).assertIsDisplayed()
+        compose.onNodeWithTag(VPN_PROFILE_SCROLLBAR_TAG).assertIsDisplayed()
         compose.runOnIdle {
             val layout = shownUi.listState.layoutInfo
             val complete = layout.visibleItemsInfo.filter { it.offset >= layout.viewportStartOffset &&
@@ -86,22 +84,19 @@ class VpnProfilesViewportAndroidTest {
             assertEquals(listOf(0, 1, 2, 3, 4, 5), complete)
             assertEquals(0, shownUi.listState.firstVisibleItemIndex)
         }
-        compose.onNodeWithTag(VpnProfilesListTag).performScrollToIndex(6)
+        compose.onNodeWithTag(VPN_PROFILES_LIST_TAG).performScrollToIndex(6)
         compose.onNodeWithText(profiles.last().name).assertIsDisplayed()
-        compose.onNodeWithTag(VpnProfileScrollbarTag).assertIsDisplayed()
+        compose.onNodeWithTag(VPN_PROFILE_SCROLLBAR_TAG).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.vpn_profiles)).assertIsDisplayed()
-        compose.onNodeWithText("Owned close").assertIsDisplayed()
     }
 
-    @Test fun shortScreensAndLargeTextKeepTheHeaderAndCloseWhileEveryProfileRemainsReachable() {
+    @Test fun shortScreensAndLargeTextKeepTheHeaderWhileEveryProfileRemainsReachable() {
         show(height = 420, fontScale = 2f)
         compose.onNodeWithText(context.getString(R.string.vpn_profiles)).assertIsDisplayed()
-        compose.onNodeWithText("Owned close").assertIsDisplayed()
-        compose.onNodeWithTag(VpnProfileScrollbarTag).assertIsDisplayed()
-        compose.onNodeWithTag(VpnProfilesListTag).performScrollToIndex(6)
+        compose.onNodeWithTag(VPN_PROFILE_SCROLLBAR_TAG).assertIsDisplayed()
+        compose.onNodeWithTag(VPN_PROFILES_LIST_TAG).performScrollToIndex(6)
         compose.onNodeWithText(profiles.last().name).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.vpn_profiles)).assertIsDisplayed()
-        compose.onNodeWithText("Owned close").assertIsDisplayed()
     }
 
     @Test fun tappingAProfileStillOpensItsProtocolsAndHoldingItStillOpensActions() {
@@ -119,7 +114,6 @@ class VpnProfilesViewportAndroidTest {
         compose.onNodeWithContentDescription(context.getString(R.string.vpn_profile_collapse_named, profile.name)).performTouchInput { longClick() }
         compose.runOnIdle { assertEquals(listOf(profile.id), actions) }
         compose.onNodeWithText(context.getString(R.string.vpn_profiles)).assertIsDisplayed()
-        compose.onNodeWithText("Owned close").assertIsDisplayed()
     }
 
     @Test fun a4096OptionSubscriptionKeepsOffscreenRowsUncomposedAndTheLastRouteSelectable() {
@@ -133,14 +127,12 @@ class VpnProfilesViewportAndroidTest {
         compose.onNodeWithTag(vpnProtocolListTag(profile.id)).performScrollToIndex(options.lastIndex)
         compose.onNodeWithText(options.last().name).assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(listOf(profile.id to options.last().id), selections) }
-        compose.onNodeWithText("Owned close").assertIsDisplayed()
         compose.onNodeWithContentDescription(context.getString(R.string.vpn_profile_collapse_named, profile.name)).performClick()
         compose.onNodeWithContentDescription(context.getString(R.string.vpn_profile_expand_named, profile.name)).performClick()
         compose.onNodeWithText(options.first().name).assertIsDisplayed()
         compose.onNodeWithText(options.last().name).assertDoesNotExist()
         repeat(3) { compose.onNodeWithTag(vpnProtocolListTag(profile.id)).performTouchInput { swipeDown(durationMillis = 150) } }
         compose.onNodeWithText(context.getString(R.string.vpn_profiles)).assertIsDisplayed()
-        compose.onNodeWithText("Owned close").assertIsDisplayed()
     }
 
     @Test fun scrollingPastTheLastProtocolReachesTheFollowingProfileWithoutClosingTheSheet() {
@@ -156,7 +148,6 @@ class VpnProfilesViewportAndroidTest {
         compose.runOnIdle { assertTrue(shownUi.listState.firstVisibleItemScrollOffset > 0 || shownUi.listState.firstVisibleItemIndex > 0) }
         compose.onNodeWithText(profiles[1].name).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.vpn_profiles)).assertIsDisplayed()
-        compose.onNodeWithText("Owned close").assertIsDisplayed()
     }
 
     @Test fun closingAndReopeningUsesANewCollapsedListAtTheBeginning() {
@@ -178,8 +169,8 @@ class VpnProfilesViewportAndroidTest {
         compose.onNodeWithContentDescription(context.getString(R.string.vpn_profile_expand_named, profile.name)).performClick()
         compose.onNodeWithTag(vpnProtocolListTag(profile.id)).performScrollToIndex(options.lastIndex)
         compose.onNodeWithText(options.last().name).assertIsDisplayed()
-        compose.onNodeWithTag(VpnProfilesListTag).performScrollToIndex(6)
-        compose.onNodeWithText(context.getString(R.string.vpn_close)).assertIsDisplayed().performClick()
+        compose.onNodeWithTag(VPN_PROFILES_LIST_TAG).performScrollToIndex(6)
+        compose.swipeVpnSheetHandle()
         compose.onNodeWithText("Owned reopen").performClick()
         compose.onNodeWithContentDescription(context.getString(R.string.vpn_profile_expand_named, profile.name)).assertIsDisplayed()
         compose.onNodeWithText(options.last().name).assertDoesNotExist()
@@ -189,13 +180,13 @@ class VpnProfilesViewportAndroidTest {
             assertEquals(0, latest.listState.firstVisibleItemScrollOffset)
             assertTrue(latest.listState.canScrollForward)
         }
-        compose.onNodeWithText(context.getString(R.string.vpn_close)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.vpn_close)).assertDoesNotExist()
         compose.onNodeWithContentDescription(context.getString(R.string.vpn_profile_expand_named, profile.name)).performClick()
         compose.onNodeWithText(options.first().name).assertIsDisplayed()
         compose.onNodeWithText(options.last().name).assertDoesNotExist()
     }
 
-    @Test fun downwardOverscrollInTheProfilePickerKeepsTheSheetOpenAndCloseStillWorks() {
+    @Test fun firstDownwardProfileSwipeReachesTheTopAndTheHandleStillDismisses() {
         var visible by mutableStateOf(true)
         compose.setContent {
             VpnUiTheme(VpnTheme.DARK) {
@@ -205,10 +196,10 @@ class VpnProfilesViewportAndroidTest {
                 }
             }
         }
-        compose.onNodeWithTag(VpnProfilesListTag).performScrollToIndex(6)
-        repeat(3) { compose.onNodeWithTag(VpnProfilesListTag).performTouchInput { swipeDown(durationMillis = 150) } }
+        compose.onNodeWithTag(VPN_PROFILES_LIST_TAG).performScrollToIndex(6)
+        compose.onNodeWithTag(VPN_PROFILES_LIST_TAG).performTouchInput { swipeDown(durationMillis = 150) }
         compose.onNodeWithText(context.getString(R.string.vpn_profiles)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.vpn_close)).assertIsDisplayed().performClick()
+        compose.swipeVpnSheetHandle()
         compose.runOnIdle { assertTrue(!visible) }
     }
 
@@ -243,7 +234,13 @@ class VpnProfilesViewportAndroidTest {
             }
         }
         val pane = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
-        val before = pane.fetchSemanticsNode().boundsInRoot
+        val handle = compose.onNodeWithContentDescription(context.getString(R.string.vpn_sheet_handle))
+        // Material positions the pane's layer after measuring it. Its visible handle shares its top edge.
+        fun screenBounds() = pane.fetchSemanticsNode().let { node ->
+            val top = handle.fetchSemanticsNode().positionOnScreen
+            androidx.compose.ui.geometry.Rect(top.x, top.y, top.x + node.size.width, top.y + node.size.height)
+        }
+        val before = screenBounds()
         compose.mainClock.autoAdvance = false
         try {
             fun toggle(expanded: Boolean) {
@@ -257,20 +254,22 @@ class VpnProfilesViewportAndroidTest {
                 compose.waitForIdle()
             }
             toggle(false)
-            val duringExpand = pane.fetchSemanticsNode().boundsInRoot
+            val duringExpand = screenBounds()
             compose.mainClock.advanceTimeBy(1_000)
             compose.waitForIdle()
-            val expanded = pane.fetchSemanticsNode().boundsInRoot
+            val expanded = screenBounds()
             assertTrue(duringExpand.height > before.height && duringExpand.height < expanded.height)
             assertEquals(before.bottom, expanded.bottom, 1f)
+            assertEquals(before.bottom, screenBounds().bottom, 1f)
             toggle(true)
-            val duringCollapse = pane.fetchSemanticsNode().boundsInRoot
+            val duringCollapse = screenBounds()
             compose.mainClock.advanceTimeBy(1_000)
             compose.waitForIdle()
-            val collapsed = pane.fetchSemanticsNode().boundsInRoot
+            val collapsed = screenBounds()
             assertTrue(duringCollapse.height > collapsed.height && duringCollapse.height < expanded.height)
             assertEquals(before.height, collapsed.height, 1f)
             assertEquals(before.bottom, collapsed.bottom, 1f)
+            assertEquals(before.bottom, screenBounds().bottom, 1f)
         } finally { compose.mainClock.autoAdvance = true }
     }
 

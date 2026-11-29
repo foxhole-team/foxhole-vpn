@@ -56,10 +56,9 @@ class VpnUpdateNoticeAndroidTest {
         }
         compose.onNodeWithText(APP_CONTENT).assertExists()
         compose.onNodeWithText(text(R.string.vpn_release_notes_title)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.vpn_release_notes_formats)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.vpn_release_notes_imports)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.vpn_release_notes_router)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.vpn_close)).performClick()
+        compose.onNodeWithText(text(R.string.vpn_release_notes_performance_107)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.vpn_release_notes_router_setup_106)).assertDoesNotExist()
+        compose.swipeVpnSheetHandle()
         compose.onNodeWithText(APP_CONTENT).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.vpn_release_notes_title)).assertDoesNotExist()
         compose.runOnIdle {
@@ -94,12 +93,18 @@ class VpnUpdateNoticeAndroidTest {
                     }, onClose = { closed++ }) { Text(APP_CONTENT) }
             }
         }
+        compose.onNodeWithText(text(R.string.vpn_close), ignoreCase = true).assertDoesNotExist()
         compose.onNodeWithText("Details").assertDoesNotExist()
         compose.onNodeWithText("Подробнее").assertDoesNotExist()
         restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithText(text(R.string.vpn_release_notes_formats)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.vpn_release_notes_imports)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.vpn_release_notes_router)).performScrollTo().assertIsDisplayed()
+        listOf(R.string.vpn_release_notes_performance_107, R.string.vpn_release_notes_home_screen_107,
+            R.string.vpn_release_notes_night_widgets_107, R.string.vpn_release_notes_hide_hints_107,
+            R.string.vpn_release_notes_router_management_107, R.string.vpn_release_notes_home_vpn_107,
+            R.string.vpn_release_notes_interface_107, R.string.vpn_release_notes_widget_design_107,
+            R.string.vpn_release_notes_compact_widget_107).forEach {
+            compose.onNodeWithText(text(it)).performScrollTo().assertIsDisplayed()
+        }
+        compose.onNodeWithText(text(R.string.vpn_release_notes_router_setup_106)).assertDoesNotExist()
         compose.runOnIdle { assertEquals(0, acknowledged) }
         Espresso.pressBack()
         compose.onNodeWithText(text(R.string.vpn_release_notes_title)).assertDoesNotExist()
@@ -122,7 +127,7 @@ class VpnUpdateNoticeAndroidTest {
                     }, onClose = {}) { Text(APP_CONTENT) }
             }
         }
-        compose.onNodeWithText(text(R.string.vpn_close)).performClick()
+        compose.swipeVpnSheetHandle()
         compose.runOnIdle {
             assertEquals(1, acknowledgements)
             notice.value = notice.value.copy(saving = false, storageError = true, retryGeneration = 1)
@@ -130,7 +135,7 @@ class VpnUpdateNoticeAndroidTest {
         compose.onNodeWithText(text(R.string.vpn_release_notes_title)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.vpn_release_notes_storage_error)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(APP_CONTENT).assertExists()
-        compose.onNodeWithText(text(R.string.vpn_close)).performClick()
+        compose.swipeVpnSheetHandle()
         compose.onNodeWithText(text(R.string.vpn_release_notes_title)).assertDoesNotExist()
         compose.onNodeWithText(APP_CONTENT).assertIsDisplayed()
         compose.runOnIdle { assertEquals(2, acknowledgements) }

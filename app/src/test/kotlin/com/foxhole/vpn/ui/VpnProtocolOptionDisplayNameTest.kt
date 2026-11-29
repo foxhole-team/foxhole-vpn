@@ -58,13 +58,29 @@ class VpnProtocolOptionDisplayNameTest {
 
     @Test
     fun meaningfulUserNamesAndTheirNumbersRemainUnchanged() {
-        val names = listOf("Riga 2026", "Work VPN-2", "My vpn-core-vless-1", "VPN Core Riga 12", "VLESS-4", "Home / Outline", "🇱🇻 Riga")
+        val names = listOf(
+            "Riga 2026",
+            "Work VPN-2",
+            "My vpn-core-vless-1",
+            "VPN Core Riga 12",
+            "VLESS-4",
+            "Home / Outline",
+            "🇱🇻 Riga"
+        )
         names.forEach { assertEquals(it, vpnProtocolOptionDisplayName(it)) }
     }
 
     @Test
     fun unknownProtocolsAndNonServiceSuffixesRemainUnchanged() {
-        val names = listOf("vpn-core-custom-9", "foxhole-newproto-3", "vpn-core-vless-backup", "foxhole-naive-2a", "vpn-core-vless-", "foxhole-naive-٢", "")
+        val names = listOf(
+            "vpn-core-custom-9",
+            "foxhole-newproto-3",
+            "vpn-core-vless-backup",
+            "foxhole-naive-2a",
+            "vpn-core-vless-",
+            "foxhole-naive-٢",
+            ""
+        )
         names.forEach { assertEquals(it, vpnProtocolOptionDisplayName(it)) }
     }
 

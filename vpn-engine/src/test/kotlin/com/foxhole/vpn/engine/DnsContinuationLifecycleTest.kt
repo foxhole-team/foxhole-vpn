@@ -4,7 +4,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,14 +16,20 @@ class DnsContinuationLifecycleTest {
     @Test fun captureFollowsHoldAndBarrierAndImportFollowsCleanStop() = runTest {
         val f = Fixture()
         f.apply()
-        assertEquals(listOf("hold", "barrier", "capture", "stop", "persist", "start", "release-token:41", "validate"), f.calls)
+        assertEquals(
+            listOf("hold", "barrier", "capture", "stop", "persist", "start", "release-token:41", "validate"),
+            f.calls
+        )
         assertTrue(f.stopped)
         assertTrue(f.started)
     }
 
     @Test fun failedBarrierNeverCapturesOrStops() = runTest {
         val f = Fixture().apply { barrierFailure = true }
-        try { f.apply(); error("failure expected") } catch (_: IllegalStateException) { }
+        try {
+            f.apply()
+            error("failure expected")
+        } catch (_: IllegalStateException) { }
         assertFalse("capture" in f.calls)
         assertFalse(f.stopped)
         assertFalse(f.started)
@@ -32,7 +37,10 @@ class DnsContinuationLifecycleTest {
 
     @Test fun failedCleanStopNeverImportsAndReleasesCapturedToken() = runTest {
         val f = Fixture().apply { cleanStop = false }
-        try { f.apply(); error("failure expected") } catch (_: IllegalStateException) { }
+        try {
+            f.apply()
+            error("failure expected")
+        } catch (_: IllegalStateException) { }
         assertFalse(f.started)
         assertEquals(1, f.calls.count { it == "release-token:41" })
         assertTrue(f.calls.indexOf("stop") < f.calls.indexOf("release-token:41"))
@@ -40,7 +48,10 @@ class DnsContinuationLifecycleTest {
 
     @Test fun failedPersistenceReleasesWithoutStartingTarget() = runTest {
         val f = Fixture().apply { persistenceFailure = true }
-        try { f.apply(); error("failure expected") } catch (_: IllegalStateException) { }
+        try {
+            f.apply()
+            error("failure expected")
+        } catch (_: IllegalStateException) { }
         assertFalse(f.started)
         assertEquals(1, f.calls.count { it == "release-token:41" })
     }
@@ -75,7 +86,10 @@ class DnsContinuationLifecycleTest {
     @Test fun quarantinedOrFailedStartIsUnsettledWithoutPlainFallback() = runTest {
         for (result in listOf(-1L, -2L)) {
             val f = Fixture().apply { startResult = result }
-            try { f.apply(); error("failure expected") } catch (_: IllegalStateException) { }
+            try {
+                f.apply()
+                error("failure expected")
+            } catch (_: IllegalStateException) { }
             assertFalse(f.nativeSettled)
             assertFalse("plain-start" in f.calls)
             assertFalse("validate" in f.calls)
@@ -85,7 +99,10 @@ class DnsContinuationLifecycleTest {
 
     @Test fun failedTokenReleaseRetiresTargetBeforeAnyUnblockOrValidation() = runTest {
         val f = Fixture().apply { tokenReleaseFailure = true }
-        try { f.apply(); error("failure expected") } catch (failure: EngineException) {
+        try {
+            f.apply()
+            error("failure expected")
+        } catch (failure: EngineException) {
             assertTrue(failure.processPoisoned)
         }
         assertFalse("validate" in f.calls)
@@ -97,7 +114,11 @@ class DnsContinuationLifecycleTest {
         val calls = mutableListOf<String>()
         val entered = CompletableDeferred<Unit>()
         val resume = CompletableDeferred<Unit>()
-        val lease = DnsContinuationLease { calls += "release-token:$it"; if (tokenReleaseFailure) nativeSettled = false }
+        val lease =
+            DnsContinuationLease {
+                calls += "release-token:$it"
+                if (tokenReleaseFailure) nativeSettled = false
+            }
         var current = true
         var barrierFailure = false
         var cleanStop = true
@@ -113,10 +134,16 @@ class DnsContinuationLifecycleTest {
         private val transaction = OsApplicationRoutingTransaction(
             isCurrent = { current },
             holdNative = { calls += "hold" },
-            establishBarrier = { calls += "barrier"; check(!barrierFailure) },
+            establishBarrier = {
+                calls += "barrier"
+                check(!barrierFailure)
+            },
             stopPrevious = {
                 calls += "capture"
-                if (pauseCapture) { entered.complete(Unit); resume.await() }
+                if (pauseCapture) {
+                    entered.complete(Unit)
+                    resume.await()
+                }
                 lease.captured(41)
                 check(current)
                 calls += "stop"
@@ -129,7 +156,10 @@ class DnsContinuationLifecycleTest {
                 calls += "start"
                 borrowed = lease.beginStart()
                 started = true
-                if (pauseStart) { entered.complete(Unit); resume.await() }
+                if (pauseStart) {
+                    entered.complete(Unit)
+                    resume.await()
+                }
                 borrowed?.finished()
                 requireDnsContinuationSettled(nativeSettled)
                 if (dnsContinuationStartUnsettled(startResult)) {
@@ -137,13 +167,19 @@ class DnsContinuationLifecycleTest {
                     error("unpublished cleanup unsettled")
                 }
             },
-            releaseAndValidate = { calls += "validate"; null },
+            releaseAndValidate = {
+                calls += "validate"
+                null
+            },
             retireTarget = { calls += "retire" },
         )
 
         suspend fun apply() {
             try {
-                transaction.apply { calls += "persist"; check(!persistenceFailure) }
+                transaction.apply {
+                    calls += "persist"
+                    check(!persistenceFailure)
+                }
             } finally { lease.close() }
         }
 

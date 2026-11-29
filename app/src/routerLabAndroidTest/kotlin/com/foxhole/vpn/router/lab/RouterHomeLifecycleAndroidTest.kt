@@ -182,12 +182,12 @@ class RouterHomeLifecycleAndroidTest {
         awaitPaused()
         app.controller.connectSelected()
         awaitConnected()
-        val manual = app.controller.routerManualGeneration.value
+        val manual = app.controller.smartStarts.manualGeneration.value
         val ticket = app.controller.state.value.connectionId
         delay(12000)
         assertTrue(app.controller.state.value.isConnected)
         assertEquals(ticket, app.controller.state.value.connectionId)
-        assertEquals(manual, app.controller.routerManualGeneration.value)
+        assertEquals(manual, app.controller.smartStarts.manualGeneration.value)
         assertTrue(fixture.home.isEnabled)
         app.controller.disconnect(); awaitPaused()
         delay(10000)
@@ -202,18 +202,18 @@ class RouterHomeLifecycleAndroidTest {
         val revision = app.controller.state.value.profileRevision
         fixture.home.setEnabled(true); awaitHome(fixture.home); awaitPaused()
         val server = requireNotNull(fixture.status().proof).serverId
-        val manual = app.controller.routerManualGeneration.value
+        val manual = app.controller.smartStarts.manualGeneration.value
         try {
             fixture.running(false)
             awaitConnected()
             assertEquals(selected, app.controller.state.value.selectedProfileId)
             assertEquals(revision, app.controller.state.value.profileRevision)
-            assertEquals(manual, app.controller.routerManualGeneration.value)
+            assertEquals(manual, app.controller.smartStarts.manualGeneration.value)
             assertNotNull(fixture.status().handoff)
             assertVpnBound204()
         } finally { fixture.running(true, server) }
         awaitPaused()
-        assertEquals(manual, app.controller.routerManualGeneration.value)
+        assertEquals(manual, app.controller.smartStarts.manualGeneration.value)
         assertNotNull(fixture.status().proof)
         assertEquals(null, fixture.status().handoff)
     }
@@ -245,7 +245,7 @@ class RouterHomeLifecycleAndroidTest {
         val selected = app.controller.state.value.selectedProfileId
         val revision = app.controller.state.value.profileRevision
         fixture.home.setEnabled(true); awaitHome(fixture.home); awaitPaused()
-        val manual = app.controller.routerManualGeneration.value
+        val manual = app.controller.smartStarts.manualGeneration.value
         marker("await-wifi-off")
         await(30000) { !pairedWifiPresent() }
         await(10000) { app.controller.state.value.hasPendingStart || app.controller.state.value.hasOwnedTunnel }
@@ -254,7 +254,7 @@ class RouterHomeLifecycleAndroidTest {
         awaitPaused()
         assertEquals(selected, app.controller.state.value.selectedProfileId)
         assertEquals(revision, app.controller.state.value.profileRevision)
-        assertEquals(manual, app.controller.routerManualGeneration.value)
+        assertEquals(manual, app.controller.smartStarts.manualGeneration.value)
         assertTrue(fixture.home.isEnabled); assertNotNull(fixture.status().proof)
         marker("wifi-rejoin-complete")
     }
@@ -283,7 +283,7 @@ class RouterHomeLifecycleAndroidTest {
         check(app.controller.state.value.profiles.isEmpty() && !app.controller.state.value.canDisconnect) { "Lab profile store must be idle and empty" }
         check(network.allNetworks.none { network.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true }) { "Owned acceptance must start without another VPN" }
         val activity = ActivityScenario.launch<RouterLabActivity>(Intent(app, RouterLabActivity::class.java))
-        val protection = RouterSocketProtection(app.controller::protectRouterSocket)
+        val protection = RouterSocketProtection(app.controller.services::protectRouterSocket)
         val transport = WifiRouterWizardTransport(network, socketProtection = protection, accessCheck = { requireRouterLocalNetworkAccess(app) })
         val identity = RouterTlsIdentity(RouterEndpoint(requireNotNull(arguments.getString("routerLanAddress")), arguments.getString("routerTlsPort")?.toInt() ?: 8443), publicArgument("routerCertificateSha256"))
         val provisioner = RouterHttpProvisioner(localAddress = { RouterWifiConnection.select(network, it.endpoint, protection) { requireRouterLocalNetworkAccess(app) }.localAddress.hostAddress!! }, pairingStore = app.store)

@@ -37,6 +37,30 @@ private class PortableProfileWriter {
         val root = json.parseToJsonElement(raw).jsonObject
         val selected = selectedNode(root)
         validateCopyEncryption(selected)
+        configuredJsonCopy(root, selected)?.let { return it }
+        val label = name.filterNot(Char::isISOControl).take(160).ifBlank { "VPN" }
+        if (selected.string("type") == "vless" && selected["encryption"] != null) {
+            return encryptedVlessJsonCopy(label, root, selected)
+        }
+        if (selected.string("type") == "shadowsocks" && hasShadowsocksCarrier(selected)) {
+            requireSip003CopySubset(selected)
+            return projectedJsonCopy(root, selected)
+        }
+        val link = link(label, selected, root)
+        val imported =
+            requireNotNull(
+                parser.parseUserInput(
+                    link,
+                    allowPrivateOutboundHosts = true,
+                    allowInsecureTls = true
+                ).normalizedConfigJson
+            )
+        // Only topology labels and the explicitly unselected alternatives may differ from a portable link.
+        require(comparable(project(root, selected)) == comparable(json.parseToJsonElement(imported).jsonObject))
+        return link
+    }
+
+    private fun configuredJsonCopy(root: JsonObject, selected: JsonObject): String? {
         normalizeProfileBootstrapDns(root)?.let { bootstrap ->
             return projectedJsonCopy(JsonObject(root + ("bootstrap_dns" to bootstrap)), selected)
         }
@@ -61,26 +85,7 @@ private class PortableProfileWriter {
             ProfileImportGrpcSupport.canonical(transport, singBoxPath = false)
             return projectedJsonCopy(root, selected)
         }
-        val label = name.filterNot(Char::isISOControl).take(160).ifBlank { "VPN" }
-        if (selected.string("type") == "vless" && selected["encryption"] != null) {
-            return encryptedVlessJsonCopy(label, root, selected)
-        }
-        if (selected.string("type") == "shadowsocks" && hasShadowsocksCarrier(selected)) {
-            requireSip003CopySubset(selected)
-            return projectedJsonCopy(root, selected)
-        }
-        val link = link(label, selected, root)
-        val imported =
-            requireNotNull(
-                parser.parseUserInput(
-                    link,
-                    allowPrivateOutboundHosts = true,
-                    allowInsecureTls = true
-                ).normalizedConfigJson
-            )
-        // Only topology labels and the explicitly unselected alternatives may differ from a portable link.
-        require(comparable(project(root, selected)) == comparable(json.parseToJsonElement(imported).jsonObject))
-        return link
+        return null
     }
 
     private fun projectedJsonCopy(root: JsonObject, selected: JsonObject): String {
@@ -136,35 +141,6 @@ private class PortableProfileWriter {
             },
         )
 
-    private fun hasShadowsocksCarrier(node: JsonObject): Boolean = node["transport"] != null || node["tls"] != null
-
-    private fun requireSip003CopySubset(node: JsonObject) {
-        require(node.keys.all { it in SIP003_COPY_NODE_KEYS })
-        require(node.string("network") == "tcp")
-        val transport = requireNotNull(node["transport"] as? JsonObject)
-        require(transport.keys == setOf("type", "path", "headers"))
-        require(transport["type"] == JsonPrimitive("ws"))
-        val path = requireNotNull(transport["path"] as? JsonPrimitive)
-        require(path.isString && validSip003Path(path.content))
-        val headers = requireNotNull(transport["headers"] as? JsonObject)
-        require(headers.keys == setOf("Host"))
-        val host = requireNotNull(headers["Host"] as? JsonPrimitive)
-        require(host.isString && validSip003Host(host.content))
-        val tls = requireNotNull(node["tls"] as? JsonObject)
-        requireSip003TlsCopy(tls, host)
-    }
-
-    private fun requireSip003TlsCopy(tls: JsonObject, host: JsonPrimitive) {
-        when (tls["enabled"]) {
-            JsonPrimitive(true) -> {
-                require(tls.keys == setOf("enabled", "server_name"))
-                require(tls["server_name"] == host)
-            }
-            JsonPrimitive(false) -> require(tls.keys == setOf("enabled"))
-            else -> error("unsupported portable TLS shape")
-        }
-    }
-
     private fun selectedNode(root: JsonObject): JsonObject {
         val final = (root["route"] as? JsonObject)?.string("final") ?: error("route is missing")
         val all = definitions(root)
@@ -206,9 +182,14 @@ private class PortableProfileWriter {
         )
         val bootstrap = root["bootstrap_dns"] as? JsonObject ?: return projected
         val retainedHosts = bootstrapNodeHosts(projected).map { it.first }.toSet()
-        val domains = requireNotNull(bootstrap["domains"] as? JsonArray).filter { it.jsonPrimitive.content in retainedHosts }
-        return if (domains.isEmpty()) JsonObject(projected - "bootstrap_dns")
-            else JsonObject(projected + ("bootstrap_dns" to JsonObject(bootstrap + ("domains" to JsonArray(domains)))))
+        val domains = requireNotNull(
+            bootstrap["domains"] as? JsonArray
+        ).filter { it.jsonPrimitive.content in retainedHosts }
+        return if (domains.isEmpty()) {
+            JsonObject(projected - "bootstrap_dns")
+        } else {
+            JsonObject(projected + ("bootstrap_dns" to JsonObject(bootstrap + ("domains" to JsonArray(domains)))))
+        }
     }
 
     private fun comparable(root: JsonObject): JsonObject {
@@ -466,3 +447,32 @@ private class PortableProfileWriter {
 
 private val SIP003_COPY_NODE_KEYS =
     setOf("type", "tag", "server", "server_port", "method", "password", "network", "transport", "tls")
+
+private fun hasShadowsocksCarrier(node: JsonObject): Boolean = node["transport"] != null || node["tls"] != null
+
+private fun requireSip003CopySubset(node: JsonObject) {
+    require(node.keys.all { it in SIP003_COPY_NODE_KEYS })
+    require(node.string("network") == "tcp")
+    val transport = requireNotNull(node["transport"] as? JsonObject)
+    require(transport.keys == setOf("type", "path", "headers"))
+    require(transport["type"] == JsonPrimitive("ws"))
+    val path = requireNotNull(transport["path"] as? JsonPrimitive)
+    require(path.isString && validSip003Path(path.content))
+    val headers = requireNotNull(transport["headers"] as? JsonObject)
+    require(headers.keys == setOf("Host"))
+    val host = requireNotNull(headers["Host"] as? JsonPrimitive)
+    require(host.isString && validSip003Host(host.content))
+    val tls = requireNotNull(node["tls"] as? JsonObject)
+    requireSip003TlsCopy(tls, host)
+}
+
+private fun requireSip003TlsCopy(tls: JsonObject, host: JsonPrimitive) {
+    when (tls["enabled"]) {
+        JsonPrimitive(true) -> {
+            require(tls.keys == setOf("enabled", "server_name"))
+            require(tls["server_name"] == host)
+        }
+        JsonPrimitive(false) -> require(tls.keys == setOf("enabled"))
+        else -> error("unsupported portable TLS shape")
+    }
+}

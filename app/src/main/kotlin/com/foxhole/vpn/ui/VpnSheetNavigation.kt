@@ -40,8 +40,11 @@ internal class VpnSheetNavigation {
     fun push(page: VpnSheetPage) { entries = entries + VpnSheetEntry(++nextId, entries.size, page) }
     fun replace(page: VpnSheetPage) {
         val entry = current
-        if (entry == null) open(page)
-        else entries = entries.dropLast(1) + VpnSheetEntry(++nextId, entry.depth, page)
+        if (entry == null) {
+            open(page)
+        } else {
+            entries = entries.dropLast(1) + VpnSheetEntry(++nextId, entry.depth, page)
+        }
     }
     fun back(expectedEntryId: Long): Boolean {
         if (current?.id != expectedEntryId) return false
@@ -54,14 +57,20 @@ internal class VpnSheetNavigation {
 }
 
 @Composable
-internal fun VpnSheetPageTransition(entry: VpnSheetEntry, animateSize: Boolean = true, content: @Composable (VpnSheetEntry) -> Unit) {
+internal fun VpnSheetPageTransition(
+    entry: VpnSheetEntry,
+    animateSize: Boolean = true,
+    content: @Composable (VpnSheetEntry) -> Unit
+) {
     AnimatedContent(
         targetState = entry,
         modifier = Modifier.fillMaxWidth(),
         contentKey = { it.page },
         transitionSpec = {
-            VpnSheetMotion.pageTransition(animateSize && initialState.page != targetState.page,
-                forward = targetState.depth >= initialState.depth)
+            VpnSheetMotion.pageTransition(
+                animateSize && initialState.page != targetState.page,
+                forward = targetState.depth >= initialState.depth
+            )
         },
         label = "vpn-sheet-navigation",
         content = { current -> content(current) },

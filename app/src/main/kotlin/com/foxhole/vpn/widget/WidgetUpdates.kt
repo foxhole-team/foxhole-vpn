@@ -40,7 +40,9 @@ internal fun startWidgetUpdates(application: VpnApplication, scope: CoroutineSco
     }
     application.registerComponentCallbacks(configurationObserver)
     application.contentResolver.registerContentObserver(
-        Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, motionObserver,
+        Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+        false,
+        motionObserver,
     )
     val licenseUpdates = launch {
         application.licenseConsent.state.map { it.accepted }.distinctUntilChanged().collect { requestWidgetRefresh() }
@@ -49,6 +51,7 @@ internal fun startWidgetUpdates(application: VpnApplication, scope: CoroutineSco
         widgetRenderRequests(application.controller.state, application.controller.settings, widgetRefreshRevision)
             .collect { (state, settings) ->
                 renderStatusWidgets(application, state, settings)
+                renderQuickWidgets(application, state, settings)
                 renderFoxWidgets(application, state, settings)
             }
     } finally {
@@ -69,7 +72,10 @@ internal fun widgetRenderRequests(
 private data class WidgetRenderRequest(val state: VpnUiState, val settings: VpnSettings, val revision: Long) {
     val key = WidgetRenderKey(
         state.isReady, state.phase, state.hasOwnedTunnel, state.selectedProfile?.id,
-        widgetLocation(state), settings.theme, settings.language, settings.appRouting.mode, revision,
+        widgetLocation(
+            state
+        ),
+        settings.theme, settings.widgetOpacityPercent, settings.language, settings.appRouting.mode, revision,
     )
 }
 
@@ -80,6 +86,7 @@ private data class WidgetRenderKey(
     val selectedProfileId: String?,
     val location: WidgetLocation?,
     val theme: VpnTheme,
+    val widgetOpacityPercent: Int,
     val language: VpnLanguage,
     val routingMode: VpnRoutingMode,
     val revision: Long,

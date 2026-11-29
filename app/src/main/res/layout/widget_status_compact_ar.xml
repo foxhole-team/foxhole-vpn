@@ -26,32 +26,33 @@
             android:layout_gravity="center_horizontal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
+            android:gravity="center"
             android:orientation="horizontal">
             <FrameLayout
                 android:id="@+id/widget_status_logo_touch"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:contentDescription="@string/widget_open_app"
                 android:focusable="true">
                 <ImageView
                     android:id="@+id/widget_status_logo"
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_launcher_openwrt" />
+                    android:src="@drawable/fox_brand" />
             </FrameLayout>
 
+
             <LinearLayout
-                android:layout_width="0dp"
-                android:layout_weight="1"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
                 android:gravity="start|center_vertical"
                 android:orientation="vertical">
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:gravity="start|center_vertical"
                     android:orientation="horizontal">
@@ -63,8 +64,7 @@
                         android:importantForAccessibility="no" />
                     <TextView
                         android:id="@+id/widget_status_label"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:fontFamily="sans"
@@ -76,18 +76,11 @@
                         android:textSize="13sp" />
                 </LinearLayout>
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
                     android:gravity="start|center_vertical"
                     android:orientation="horizontal">
-                    <ImageView
-                        android:id="@+id/widget_status_device"
-                        android:layout_width="12dp"
-                        android:layout_height="12dp"
-                        android:layout_marginEnd="3dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/widget_status_device" />
                     <ImageView
                         android:id="@+id/widget_status_flag"
                         android:layout_width="wrap_content"
@@ -98,8 +91,7 @@
                         android:visibility="gone" />
                     <TextView
                         android:id="@+id/widget_status_detail"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:fontFamily="sans"
@@ -108,65 +100,21 @@
                         android:includeFontPadding="false"
                         android:text="@string/widget_detail_empty"
                         android:textColor="#F0E6D6"
-                        android:textSize="11sp" />
+                        android:textSize="@dimen/widget_detail_text_size" />
                 </LinearLayout>
             </LinearLayout>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/widget_status_action_row"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="2dp"
-            android:orientation="horizontal"
-            android:gravity="center">
             <FrameLayout
                 android:id="@+id/widget_status_power_touch"
-                android:layout_width="match_parent"
-                android:minWidth="48dp"
-                android:layout_height="48dp"
-                android:contentDescription="@string/widget_connect"
-                android:enabled="false"
-                android:focusable="true">
-                <ImageView
-                    android:id="@+id/widget_status_power_surface"
-                    android:visibility="gone"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/widget_status_action_surface" />
-                <ImageView
-                    android:id="@+id/widget_status_power_ring"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/widget_status_action_outline" />
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="12dp">
-                    <ImageView
-                        android:id="@+id/widget_status_power_icon"
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/widget_status_power" />
-                    <TextView
-                        android:id="@+id/widget_status_power_label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:ellipsize="end"
-                        android:fontFamily="sans"
-                        android:importantForAccessibility="no"
-                        android:maxLines="1"
-                        android:text="@string/widget_connect"
-                        android:textColor="#777777"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                android:layout_width="48dp" android:layout_height="48dp"
+                android:contentDescription="@string/widget_connect" android:enabled="false" android:focusable="true">
+                <ImageView android:id="@+id/widget_status_power_ring"
+                    android:layout_width="38dp" android:layout_height="38dp" android:layout_gravity="center"
+                    android:src="@drawable/widget_status_action_outline" android:importantForAccessibility="no" />
+                <ImageView android:id="@+id/widget_status_power_icon"
+                    android:layout_width="19dp" android:layout_height="19dp" android:layout_gravity="center"
+                    android:src="@drawable/widget_status_power" android:importantForAccessibility="no" />
             </FrameLayout>
         </LinearLayout>
+
     </LinearLayout>
 </FrameLayout>

@@ -4,4 +4,15 @@
     <string name="vpn_release_notes_router_cleanup_104">Se mejoraron la liberación de recursos y los mensajes de error durante la configuración del router</string>
     <string name="vpn_release_notes_router_setup_106">Se corrigieron la instalación y la configuración inicial del router desde la aplicación</string>
     <string name="vpn_release_notes_help_106">Actualizadas las secciones de ayuda</string>
+    <string name="vpn_release_notes_performance_107">Mejoras de rendimiento</string>
+    <string name="vpn_release_notes_home_screen_107">Se ha actualizado la pantalla de inicio de la aplicación</string>
+    <string name="vpn_release_notes_night_widgets_107">Los widgets usan una paleta oscura con el tema Noche</string>
+    <string name="vpn_release_notes_hide_hints_107">Puedes ocultar las sugerencias en Ayuda</string>
+    <string name="vpn_release_notes_router_management_107">Se ha actualizado la gestión del rúter</string>
+    <string name="vpn_release_notes_home_vpn_107">La VPN doméstica puede pausarse al volver a la red de casa y volver a conectarse al salir de ella</string>
+    <string name="vpn_release_notes_interface_107">Se ha actualizado y mejorado la interfaz de la aplicación</string>
+    <string name="vpn_release_notes_widget_design_107">Se ha actualizado el diseño de los widgets de la pantalla de inicio</string>
+    <string name="vpn_release_notes_compact_widget_107">Se ha añadido un widget de botón compacto</string>
+    <string name="vpn_notice_hide_app_hints">Ocultar las sugerencias en la aplicación</string>
+    <string name="vpn_release_notes_router_wifi_management">Puedes gestionar el router vinculado desde la red wifi de casa con cualquier modo VPN activo.</string>
 </resources>

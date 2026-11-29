@@ -14,9 +14,9 @@
     <string name="help_router_wifi">OpenWrt ルーターの Wi-Fi ネットワークに接続してください。初回ペアリングではスマートフォンの VPN を切断してください。Android がローカルネットワークへのアクセスを求めた場合は許可してください。</string>
     <string name="help_router_install_unavailable">公式手順に従って互換性のある FoxHole OpenWrt Client をインストールしてください。</string>
     <string name="help_router_install_available">公式手順に従って互換性のある FoxHole OpenWrt Client をインストールするか、アプリ内セットアップウィザード（ベータ版）を使って対応ルーターにパッケージをインストールします。</string>
-    <string name="help_router_pin">パッケージを手動でインストールした場合は、LuCI → Services → FoxHoleを開き、未設定なら所有者PINを設定してください。初期PINはありません。</string>
+    <string name="help_router_pin">パッケージを手動でインストールした場合は、LuCI → Services → FoxHole OpenWRT Clientを開き、未設定なら所有者PINを設定してください。初期PINはありません。</string>
     <string name="help_router_pair">アプリの「ルーター」を開きます。検索するかプライベートなローカルアドレスを入力し、「接続」を押して PIN を入力します。</string>
-    <string name="help_router_footer">FoxHole は OpenWrt ファームウェアをインストールまたは更新しません。独自の VPN プロファイルまたはプロバイダーの購読が必要です。ルーターの VPN は Web パネルまたは FoxHole アプリで管理します。ルーターのアドレスで FoxHole OpenWRT を開き、Web パネルのボタンで FoxHole と LuCI を切り替えます。</string>
+    <string name="help_router_footer">FoxHole OpenWRT Client は OpenWrt ファームウェアをインストールまたは更新しません。独自の VPN プロファイルまたはプロバイダーの購読が必要です。ルーターの VPN は Web パネルまたは FoxHole OpenWRT Client アプリで管理します。ルーターのアドレスで FoxHole OpenWRT を開き、Web パネルのボタンで FoxHole OpenWRT Client と LuCI を切り替えます。</string>
     <string name="help_profile_secret">プロファイル、エクスポート設定、購読 URL には認証情報が含まれる場合があります。信頼できる相手やルーターにだけ渡してください。転送は継続的な双方向同期ではありません。</string>
     <string name="help_router_reverse">ルーター設定で「ホームVPNサーバー」を有効にし、操作を確認してください。 ルーター → スマートフォン：「VPN クライアント」を開き、クライアントプロファイルを作成して「スマートフォンにインポート」をタップします。この着信 VPN プロファイルで自宅ルーターに接続し、ルーターの現在のルーティングルールが適用されます。設定済みの着信用 Hysteria2 サーバー、到達可能なパブリック IPv4 アドレスと UDP ポートが必要です。例えば、インターネットプロバイダーの固定 IP サービスを利用できます。</string>
     <string name="help_router_public_ip">ルーターへの VPN 接続には、現在の設定に対応する到達可能なパブリック IPv4 アドレスと開放済み UDP ポートが必要です。国内・国外トラフィックの経路は設定で指定します。</string>

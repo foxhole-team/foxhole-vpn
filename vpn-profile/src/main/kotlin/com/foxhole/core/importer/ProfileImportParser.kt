@@ -67,7 +67,9 @@ class ProfileImportParser(
         allowInsecureTls: Boolean = false,
         groupCompatibleSingleServerMultiProtocol: Boolean = false,
     ): ParsedSubscriptionImport {
-        require(rawContent.length <= MAX_PORTABLE_BYTES && rawContent.toByteArray(Charsets.UTF_8).size <= MAX_PORTABLE_BYTES) {
+        require(
+            rawContent.length <= MAX_PORTABLE_BYTES && rawContent.toByteArray(Charsets.UTF_8).size <= MAX_PORTABLE_BYTES
+        ) {
             "profile payload is too large"
         }
         CanonicalProfileInterop(json).parse(rawContent, allowUnrelatedFormats = true) { raw ->
@@ -75,14 +77,16 @@ class ProfileImportParser(
         }?.let { parsed ->
             return ParsedSubscriptionImport(
                 displayName = fallbackName,
-                profiles = listOf(ParsedSubscriptionProfile(
-                    displayName = fallbackName,
-                    protocolHint = parsed.protocolHint,
-                    normalizedConfigJson = requireNotNull(parsed.normalizedConfigJson),
-                    subscriptionExpiresAt = parsed.subscriptionExpiresAt,
-                    protocolOptions = parsed.protocolOptions,
-                    selectedProtocolOptionId = parsed.selectedProtocolOptionId,
-                )),
+                profiles = listOf(
+                    ParsedSubscriptionProfile(
+                        displayName = fallbackName,
+                        protocolHint = parsed.protocolHint,
+                        normalizedConfigJson = requireNotNull(parsed.normalizedConfigJson),
+                        subscriptionExpiresAt = parsed.subscriptionExpiresAt,
+                        protocolOptions = parsed.protocolOptions,
+                        selectedProtocolOptionId = parsed.selectedProtocolOptionId,
+                    )
+                ),
                 subscriptionExpiresAt = parsed.subscriptionExpiresAt,
                 entryReports = parsed.entryReports,
             )

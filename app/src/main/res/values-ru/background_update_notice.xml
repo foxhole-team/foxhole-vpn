@@ -1,0 +1,3 @@
+<resources>
+    <string name="vpn_background_update_failure">Ошибка фоновых обновлений\nПроверьте подключение к сети.</string>
+</resources>

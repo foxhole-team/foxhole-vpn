@@ -1,11 +1,11 @@
 package com.foxhole.vpn.ui
 
-import java.time.Instant
-import java.time.ZoneId
-import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.Instant
+import java.time.ZoneId
+import java.util.Locale
 
 class SubscriptionExpiryTest {
     @Test fun millisecondsAreFormattedInTheDeviceTimeZone() {

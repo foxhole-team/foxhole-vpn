@@ -29,8 +29,7 @@ class VpnBackgroundUpdateSettingsAndroidTest {
         var opened: VpnSettingsDetail? = null
         compose.setContent {
             VpnUiTheme(VpnTheme.DARK) {
-                VpnSettingsScreen(VpnSettings(), onSettingsDetail = { opened = it },
-                    onProfiles = {}, onSystemSettings = {})
+                VpnSettingsScreen(onSettingsDetail = { opened = it })
             }
         }
         compose.onNodeWithText(context.getString(R.string.vpn_background_updates)).performScrollTo().performClick()
@@ -44,7 +43,7 @@ class VpnBackgroundUpdateSettingsAndroidTest {
         compose.setContent {
             VpnUiTheme(VpnTheme.DARK) {
                 VpnSettingsDetailScreen(VpnSettingsDetail.BACKGROUND_UPDATES, settings.value,
-                    onSettings = { settings.value = it; changes++ }, onBack = {})
+                    onSettings = { settings.value = it; changes++ })
             }
         }
         val subscriptions = compose.onNodeWithContentDescription(context.getString(R.string.vpn_auto_refresh_subscriptions))
@@ -59,12 +58,29 @@ class VpnBackgroundUpdateSettingsAndroidTest {
         }
     }
 
+    @Test fun helpShowsBothDownloadsAndTheirActualIntervals() {
+        val settings = VpnSettings(subscriptionRefreshIntervalHours = 36, connectionDataCheckIntervalHours = 48)
+        compose.setContent {
+            VpnUiTheme(VpnTheme.DARK) {
+                VpnSettingsDetailScreen(VpnSettingsDetail.BACKGROUND_UPDATES, settings, onSettings = {})
+            }
+        }
+        val subscriptions = context.getString(R.string.vpn_auto_refresh_subscriptions_help, 36)
+        val tables = context.getString(R.string.vpn_auto_check_connection_data_help, 48)
+        compose.onNodeWithText(subscriptions).assertDoesNotExist()
+        compose.onNodeWithText(tables).assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.router_help_open,
+            context.getString(R.string.vpn_background_updates))).performClick()
+        compose.onNodeWithText(subscriptions).assertExists()
+        compose.onNodeWithText(tables).assertExists()
+    }
+
     @Test fun disabledSettingsPreventBackgroundPolicyChanges() {
         var changes = 0
         compose.setContent {
             VpnUiTheme(VpnTheme.DARK) {
                 VpnSettingsDetailScreen(VpnSettingsDetail.BACKGROUND_UPDATES, VpnSettings(),
-                    onSettings = { changes++ }, onBack = {}, enabled = false)
+                    onSettings = { changes++ }, enabled = false)
             }
         }
         compose.onNodeWithContentDescription(context.getString(R.string.vpn_auto_refresh_subscriptions)).assertIsNotEnabled()

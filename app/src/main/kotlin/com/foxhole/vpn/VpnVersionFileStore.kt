@@ -1,13 +1,13 @@
 package com.foxhole.vpn
 
 import android.util.AtomicFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 internal class VpnVersionFileStore(file: File) {
     private val record = AtomicFile(file)
@@ -30,7 +30,10 @@ internal class VpnVersionFileStore(file: File) {
         try {
             val stream = record.startWrite()
             output = stream
-            DataOutputStream(stream).apply { writeInt(version); flush() }
+            DataOutputStream(stream).apply {
+                writeInt(version)
+                flush()
+            }
             stream.fd.sync()
             record.finishWrite(stream)
             output = null

@@ -81,4 +81,5 @@
     <string name="router_review_collapse_profiles">隐藏 VPN 配置</string>
     <string name="router_review_settings_help">此设备的路由器管理和流量路由规则。\n\n配对上限：每台路由器最多 10 台移动设备；每个应用最多 10 台路由器。</string>
     <string name="router_review_disconnect">断开连接</string>
+    <string name="router_openwrt_management_action">管理 FoxHole OpenWrt</string>
 </resources>

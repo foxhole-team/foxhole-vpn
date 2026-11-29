@@ -85,5 +85,8 @@ class QrScanSessionTest {
         assertFalse(session.canScan)
     }
 
-    private fun ready() = QrScanSession().apply { setPermission(true); setResumed(true) }
+    private fun ready() = QrScanSession().apply {
+        setPermission(true)
+        setResumed(true)
+    }
 }

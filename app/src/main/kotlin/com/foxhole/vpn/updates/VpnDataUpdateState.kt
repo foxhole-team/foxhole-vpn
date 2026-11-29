@@ -11,6 +11,7 @@ internal data class VpnDataUpdateState(
     val downloadedBytes: Long = 0,
     val totalBytes: Long = 0,
     val error: VpnDataUpdateError? = null,
+    val failureSequence: Long = 0L,
 ) {
     val isBusy: Boolean get() = phase == VpnDataUpdatePhase.CHECKING ||
         phase == VpnDataUpdatePhase.DOWNLOADING || phase == VpnDataUpdatePhase.VERIFYING

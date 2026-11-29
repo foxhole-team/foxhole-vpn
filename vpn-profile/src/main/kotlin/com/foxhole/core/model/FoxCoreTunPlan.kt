@@ -1,7 +1,5 @@
 package com.foxhole.core.model
 
-import kotlinx.serialization.Serializable
-
 data class FoxCoreTunPlan(
     val mtu: Int,
     val ipv4Address: String,

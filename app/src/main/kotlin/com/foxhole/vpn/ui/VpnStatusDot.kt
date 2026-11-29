@@ -62,7 +62,11 @@ internal fun VpnStatusDot(color: Color) {
             }
         }
         val lifecycleObserver = LifecycleEventObserver { _, _ -> updatePulse() }
-        resolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, observer)
+        resolver.registerContentObserver(
+            Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+            false,
+            observer
+        )
         lifecycle.addObserver(lifecycleObserver)
         updatePulse()
         onDispose {

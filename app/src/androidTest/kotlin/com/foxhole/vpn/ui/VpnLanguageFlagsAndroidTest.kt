@@ -9,6 +9,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -40,14 +44,21 @@ class VpnLanguageFlagsAndroidTest {
         compose.setContent {
             VpnUiTheme(initial.theme, initial.fontStyle) {
                 VpnSettingsDetailScreen(VpnSettingsDetail.APPEARANCE, initial,
-                    onSettings = { selected = it }, onBack = { backCalls++ })
+                    onSettings = { selected = it })
             }
         }
         compose.onNodeWithText(context.getString(R.string.vpn_language_english)).performClick()
-        listOf("GB", "RU", "DE", "FR", "ES", "JP", "CN").forEach { code ->
-            compose.onNodeWithContentDescription(code).performScrollTo().assertIsDisplayed()
+        val menuItem = hasAnyAncestor(hasTestTag("language-menu"))
+        for ((label, code) in listOf(
+            R.string.vpn_language_english to "GB", R.string.vpn_language_russian to "RU",
+            R.string.vpn_language_german to "DE", R.string.vpn_language_french to "FR",
+            R.string.vpn_language_spanish to "ES", R.string.vpn_language_japanese to "JP",
+            R.string.vpn_language_chinese to "CN", R.string.vpn_language_arabic to "SA",
+        )) {
+            compose.onNode(menuItem and hasText(context.getString(label)) and hasContentDescription(code))
+                .performScrollTo().assertIsDisplayed()
         }
-        compose.onNodeWithText(context.getString(R.string.vpn_language_japanese)).performScrollTo().performClick()
+        compose.onNode(menuItem and hasText(context.getString(R.string.vpn_language_japanese))).performClick()
         compose.runOnIdle {
             assertEquals(initial.copy(language = VpnLanguage.JA), selected)
             assertEquals(0, backCalls)
@@ -58,11 +69,13 @@ class VpnLanguageFlagsAndroidTest {
         compose.setContent {
             VpnUiTheme(VpnTheme.DARK) {
                 VpnSettingsDetailScreen(VpnSettingsDetail.APPEARANCE, VpnSettings(language = VpnLanguage.EN),
-                    onSettings = {}, onBack = {})
+                    onSettings = {})
             }
         }
         compose.onNodeWithText(context.getString(R.string.vpn_language_english)).assertIsDisplayed().performClick()
-        compose.onNodeWithContentDescription("GB").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasAnyAncestor(hasTestTag("language-menu")) and
+            hasText(context.getString(R.string.vpn_language_english)) and hasContentDescription("GB"))
+            .performScrollTo().assertIsDisplayed()
     }
 
     @Test fun vectorHeightMatchesTheActualCapitalGlyphAcrossFontsStylesAndFontScale() {
@@ -102,7 +115,7 @@ class VpnLanguageFlagsAndroidTest {
             }
             val flag = compose.onNodeWithContentDescription("GB").fetchSemanticsNode().boundsInRoot
             compose.runOnIdle {
-                assertEquals(expectedHeight, flag.height, 1f)
+                assertEquals("$selectedFont scale=$fontScale style=$index", expectedHeight, flag.height, 1f)
                 assertEquals(flag.height * 4f / 3f, flag.width, 1f)
             }
         }

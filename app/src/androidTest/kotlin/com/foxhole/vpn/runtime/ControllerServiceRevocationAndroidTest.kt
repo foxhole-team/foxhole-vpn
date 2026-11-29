@@ -50,7 +50,7 @@ class ControllerServiceRevocationAndroidTest {
             assertFalse(runtime.state.value.hasOwnedTunnel)
             assertEquals(ticket, runtime.state.value.commandTicket)
 
-            controller.serviceRevoked(service)
+            controller.services.serviceRevoked(service)
 
             val replaced = withTimeoutOrNull(750) {
                 runtime.state.first { it.phase != EnginePhase.ERROR || it.failure != EngineFailure.PROFILE }
@@ -81,7 +81,7 @@ class ControllerServiceRevocationAndroidTest {
             assertEquals(VpnPhase.CONNECTING, controller.state.value.phase)
             assertEquals(EnginePhase.IDLE, runtime.state.value.phase)
 
-            controller.serviceRevoked(service)
+            controller.services.serviceRevoked(service)
 
             assertFalse(commands.hasPendingStart())
             assertFalse(commands.isCurrent(ticket))

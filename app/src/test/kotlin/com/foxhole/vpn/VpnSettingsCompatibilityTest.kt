@@ -7,7 +7,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class VpnSettingsCompatibilityTest {
-    private val json = Json { ignoreUnknownKeys = false; encodeDefaults = true }
+    private val json = Json {
+        ignoreUnknownKeys = false
+        encodeDefaults = true
+    }
 
     @Test
     fun vaultPayloadWithoutGlobePreferencePreservesItsProfilesAndSettings() {
@@ -34,7 +37,9 @@ class VpnSettingsCompatibilityTest {
 
     @Test
     fun hiddenRouterPreferenceSurvivesStorePayloadRoundTrip() {
-        val previous = json.decodeFromString<ProfileStoreState>("""{"schema":1,"profiles":[{"id":"fixture","name":"Example","protocol":"VLESS","normalizedConfigJson":"synthetic-profile"}],"selectedProfileId":"fixture","settings":{"language":"RU"}}""")
+        val previous = json.decodeFromString<ProfileStoreState>(
+            """{"schema":1,"profiles":[{"id":"fixture","name":"Example","protocol":"VLESS","normalizedConfigJson":"synthetic-profile"}],"selectedProfileId":"fixture","settings":{"language":"RU"}}"""
+        )
         val updated = previous.copy(settings = previous.settings.copy(hideRouterManagement = true))
         val restored = json.decodeFromString<ProfileStoreState>(json.encodeToString(updated))
         assertEquals(true, restored.settings.hideRouterManagement)
@@ -103,5 +108,17 @@ class VpnSettingsCompatibilityTest {
         assertEquals(VpnTheme.NIGHT, reloaded.theme)
         assertEquals(12, reloaded.subscriptionRefreshIntervalHours)
         assertEquals(VpnFontStyle.PIXEL, json.decodeFromString<VpnSettings>("{}").fontStyle)
+    }
+
+    @Test fun widgetOpacityMergesWithoutOverwritingNewerPreferences() {
+        val original = VpnSettings()
+        val current = original.copy(hideHints = !original.hideHints)
+        val merged = mergeVpnAppearanceSettings(current, original, original.copy(widgetOpacityPercent = 27))
+        assertEquals(27, merged.widgetOpacityPercent)
+        assertEquals(current.hideHints, merged.hideHints)
+        assertEquals(
+            27,
+            mergeVpnAppearanceSettings(merged, current, current.copy(theme = VpnTheme.NIGHT)).widgetOpacityPercent
+        )
     }
 }

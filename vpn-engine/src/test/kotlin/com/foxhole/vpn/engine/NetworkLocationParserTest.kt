@@ -15,8 +15,14 @@ class NetworkLocationParserTest {
 
     @Test
     fun invalidOrPartialCoordinatesCannotProduceAGlobePoint() {
-        for ((latitude, longitude) in listOf("91" to "2", "1" to "181", "null" to "2",
-            "1" to "null", "\"NaN\"" to "2", "{}" to "2")) {
+        for ((latitude, longitude) in listOf(
+            "91" to "2",
+            "1" to "181",
+            "null" to "2",
+            "1" to "null",
+            "\"NaN\"" to "2",
+            "{}" to "2"
+        )) {
             val parsed = parseNetworkLocation(payload(latitude, longitude))
             assertNull(parsed.latitude)
             assertNull(parsed.longitude)

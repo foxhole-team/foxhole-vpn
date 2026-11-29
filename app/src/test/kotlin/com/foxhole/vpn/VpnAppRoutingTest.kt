@@ -2,8 +2,8 @@ package com.foxhole.vpn
 
 import com.foxhole.vpn.engine.VpnApplicationScope
 import com.foxhole.vpn.storage.ProfileStoreState
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -15,7 +15,9 @@ class VpnAppRoutingTest {
     private val direct = VpnAppRule("org.example.direct", VpnAppRoute.DIRECT)
 
     @Test fun oldEncryptedSettingsKeepTheirChoicesAndReceiveOnlyMissingDefaults() {
-        val settings = Json.decodeFromString<VpnSettings>("""{"autoRefreshSubscriptions":false,"autoCheckConnectionData":false}""")
+        val settings = Json.decodeFromString<VpnSettings>(
+            """{"autoRefreshSubscriptions":false,"autoCheckConnectionData":false}"""
+        )
         assertFalse(settings.autoRefreshSubscriptions)
         assertFalse(settings.autoCheckConnectionData)
         assertEquals(VpnRoutingMode.WHOLE_DEVICE, settings.appRouting.mode)
@@ -49,7 +51,10 @@ class VpnAppRoutingTest {
         val whole = VpnAppRouting()
         val selected = whole.copy(mode = VpnRoutingMode.SELECTED_APPS, rules = listOf(vpn))
         assertEquals(whole.applicationScope(owner), selected.applicationScope(owner))
-        assertEquals(selected.applicationScope(owner), selected.copy(atomicApply = false, confirmChanges = true).applicationScope(owner))
+        assertEquals(
+            selected.applicationScope(owner),
+            selected.copy(atomicApply = false, confirmChanges = true).applicationScope(owner)
+        )
     }
 
     @Test fun duplicateSelectionUpdatesOneRuleWithoutReorderingOtherRows() {
@@ -78,10 +83,17 @@ class VpnAppRoutingTest {
     }
 
     @Test fun addingRoutingDefaultsDoesNotReplaceSavedProfilesOrOtherPreferences() {
-        val json = Json { ignoreUnknownKeys = false; encodeDefaults = true }
+        val json = Json {
+            ignoreUnknownKeys = false
+            encodeDefaults = true
+        }
         val previous = """{"schema":1,"profiles":[{"id":"fixture","name":"Saved profile","protocol":"VLESS","normalizedConfigJson":"synthetic-config"}],"selectedProfileId":"fixture","settings":{"theme":"NIGHT","language":"RU","autoRefreshSubscriptions":false}}"""
         val before = json.decodeFromString<ProfileStoreState>(previous)
-        val next = before.copy(settings = before.settings.copy(appRouting = VpnAppRouting(VpnRoutingMode.SELECTED_APPS, false, listOf(vpn))))
+        val next = before.copy(
+            settings = before.settings.copy(
+                appRouting = VpnAppRouting(VpnRoutingMode.SELECTED_APPS, false, listOf(vpn))
+            )
+        )
         val reloaded = json.decodeFromString<ProfileStoreState>(json.encodeToString(next))
         assertEquals(before.profiles, reloaded.profiles)
         assertEquals(before.selectedProfileId, reloaded.selectedProfileId)
@@ -96,7 +108,9 @@ class VpnAppRoutingTest {
         val after = VpnAppRouting(VpnRoutingMode.SELECTED_APPS, false, listOf(vpn))
         val changed = before.applicationScope(owner) != after.applicationScope(owner)
         val connected = ProfileMutationOwner(10, VpnPhase.CONNECTED, true, false)
-        assertFalse(profileMutationAdmitted(connected, ProfileMutationOwner(11, VpnPhase.STOPPING, true, false), changed, null))
+        assertFalse(
+            profileMutationAdmitted(connected, ProfileMutationOwner(11, VpnPhase.STOPPING, true, false), changed, null)
+        )
     }
 
     @Test fun wholeDeviceKeepsApplicationBlocksInsideTheTunnelAndIgnoresDirectExceptions() {

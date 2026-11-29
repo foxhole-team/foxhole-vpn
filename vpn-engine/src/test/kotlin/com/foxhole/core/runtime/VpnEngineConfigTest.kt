@@ -38,21 +38,33 @@ class VpnEngineConfigTest {
     fun `IPv6 enabled tunnel cannot retain an IPv6 bypass route`() {
         val root = Json.parseToJsonElement(profile.normalizedConfigJson).jsonObject
         val tun = root.getValue("inbounds").let { (it as JsonArray).single().jsonObject }
-        val changedTun = JsonObject(tun + mapOf(
-            "address" to Json.parseToJsonElement("[\"172.19.0.1/30\",\"fdfe:dcba:9876::1/126\"]"),
-            "route_address" to Json.parseToJsonElement("[\"0.0.0.0/0\",\"2001:db8::/32\"]"),
-        ))
-        val changed = profile.copy(normalizedConfigJson = JsonObject(root + ("inbounds" to JsonArray(listOf(changedTun)))).toString())
+        val changedTun = JsonObject(
+            tun + mapOf(
+                "address" to Json.parseToJsonElement("[\"172.19.0.1/30\",\"fdfe:dcba:9876::1/126\"]"),
+                "route_address" to Json.parseToJsonElement("[\"0.0.0.0/0\",\"2001:db8::/32\"]"),
+            )
+        )
+        val changed = profile.copy(
+            normalizedConfigJson = JsonObject(root + ("inbounds" to JsonArray(listOf(changedTun)))).toString()
+        )
         assertThrows(IllegalArgumentException::class.java) { VpnEngineConfig.prepare(changed) }
     }
 
     @Test
     fun `imported direct bypass policy cannot silently become a VPN-only route`() {
         val root = Json.parseToJsonElement(profile.normalizedConfigJson).jsonObject
-        val route = JsonObject(root.getValue("route").jsonObject + ("rules" to JsonArray(listOf(buildJsonObject {
-            put("outbound", "direct")
-            put("package_name", "com.example.app")
-        }))))
+        val route = JsonObject(
+            root.getValue("route").jsonObject + (
+                "rules" to JsonArray(
+                    listOf(
+                        buildJsonObject {
+                            put("outbound", "direct")
+                            put("package_name", "com.example.app")
+                        }
+                    )
+                )
+                )
+        )
         val changed = profile.copy(normalizedConfigJson = JsonObject(root + ("route" to route)).toString())
         assertThrows(IllegalStateException::class.java) { VpnEngineConfig.prepare(changed) }
     }
@@ -63,7 +75,9 @@ class VpnEngineConfigTest {
             val root = Json.parseToJsonElement(profile.normalizedConfigJson).jsonObject
             val tun = (root.getValue("inbounds") as JsonArray).single().jsonObject
             val changedTun = JsonObject(tun + (field to Json.parseToJsonElement("[\"org.example.app\"]")))
-            val changed = profile.copy(normalizedConfigJson = JsonObject(root + ("inbounds" to JsonArray(listOf(changedTun)))).toString())
+            val changed = profile.copy(
+                normalizedConfigJson = JsonObject(root + ("inbounds" to JsonArray(listOf(changedTun)))).toString()
+            )
             assertThrows(IllegalArgumentException::class.java) { VpnEngineConfig.prepare(changed) }
         }
     }

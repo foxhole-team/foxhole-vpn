@@ -4,4 +4,15 @@
     <string name="vpn_release_notes_router_cleanup_104">حُسّن تنظيف إعداد الموجّه والإبلاغ عن الأخطاء</string>
     <string name="vpn_release_notes_router_setup_106">تم إصلاح التثبيت والإعداد الأولي للموجّه من التطبيق</string>
     <string name="vpn_release_notes_help_106">تم تحديث أقسام المساعدة</string>
+    <string name="vpn_release_notes_performance_107">تحسين الأداء</string>
+    <string name="vpn_release_notes_home_screen_107">تحديث الشاشة الرئيسية للتطبيق</string>
+    <string name="vpn_release_notes_night_widgets_107">تستخدم الأدوات المصغّرة ألوانًا داكنة في السمة الليلية</string>
+    <string name="vpn_release_notes_hide_hints_107">يمكنك إخفاء التلميحات في «المساعدة»</string>
+    <string name="vpn_release_notes_router_management_107">تحديث إدارة جهاز التوجيه</string>
+    <string name="vpn_release_notes_home_vpn_107">يمكن لشبكة VPN المنزلية أن تتوقف مؤقتًا عند العودة إلى الشبكة المنزلية وتعيد الاتصال عند مغادرتها</string>
+    <string name="vpn_release_notes_interface_107">تحديث واجهة التطبيق وتحسينها</string>
+    <string name="vpn_release_notes_widget_design_107">تحديث تصميم الأدوات المصغّرة على الشاشة الرئيسية</string>
+    <string name="vpn_release_notes_compact_widget_107">إضافة أداة مصغّرة جديدة على شكل زر مدمج</string>
+    <string name="vpn_notice_hide_app_hints">إخفاء التلميحات في التطبيق</string>
+    <string name="vpn_release_notes_router_wifi_management">يمكنك إدارة الموجّه المقترن عبر شبكة Wi-Fi المنزلية في أي وضع VPN نشط.</string>
 </resources>

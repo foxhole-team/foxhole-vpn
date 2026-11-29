@@ -6,7 +6,7 @@
     <string name="router_updates_available_version">可用版本：%1$s</string>
     <string name="router_updates_auto">自动更新</string>
     <string name="router_updates_auto_help">启用后，路由器每 24 小时检查并安装经过验证的 FoxHole 软件包更新。可以在安装时或稍后在路由器设置中关闭。解除配对后，此策略仍保留在路由器上。</string>
-    <string name="router_updates_apply">更新</string>
+    <string name="router_updates_apply">下载并应用</string>
     <string name="router_updates_check">检查</string>
     <string name="router_updates_status">检查状态</string>
     <string name="router_updates_waiting">正在等待路由器状态</string>
@@ -20,8 +20,9 @@
     <string name="router_updates_reconnect_note">更新期间 VPN 将重新连接。</string>
     <string name="router_updates_running">正在进行</string>
     <string name="router_updates_unsupported">此路由器不支持软件包更新。</string>
-    <string name="router_updates_current">已是最新</string>
-    <string name="router_updates_available">有可用更新</string>
+    <string name="router_updates_current">已安装最新版本</string>
+    <string name="router_package_update_required">需要更新</string>
+    <string name="router_updates_available">发现新的软件版本</string>
     <string name="router_updates_check_failed">无法检查更新</string>
     <string name="router_updates_not_checked">尚未检查</string>
     <string name="router_updates_step_release">正在检查发布版本</string>
@@ -45,4 +46,10 @@
     <string name="router_updates_disconnect_before_update">请先断开路由器 VPN</string>
     <string name="router_updates_checking">正在检查更新</string>
     <string name="router_updates_core_current">FoxHole Core 模块已是最新</string>
+    <string name="router_package_update_screen">更新 FoxHole OpenWRT</string>
+    <string name="router_package_installed_version">当前版本</string>
+    <string name="router_package_target_version">待下载版本</string>
+    <string name="router_package_release_notes">更新说明</string>
+    <string name="router_package_notes_loading">正在加载更新说明…</string>
+    <string name="router_package_notes_unavailable">更新说明暂不可用</string>
 </resources>

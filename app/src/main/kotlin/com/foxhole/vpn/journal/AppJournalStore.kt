@@ -24,7 +24,11 @@ internal enum class AppJournalEvent {
 }
 
 internal enum class AppJournalResult { NONE, SUCCESS, CANCELLED, NETWORK, VALIDATION, STORAGE, PERMISSION, POLICY, NATIVE, UNKNOWN }
-internal data class AppJournalEntry(val timeMillis: Long, val event: AppJournalEvent, val result: AppJournalResult = AppJournalResult.NONE)
+internal data class AppJournalEntry(
+    val timeMillis: Long,
+    val event: AppJournalEvent,
+    val result: AppJournalResult = AppJournalResult.NONE
+)
 internal data class AppJournalPreview(val retention: AppJournalRetention, val entries: List<AppJournalEntry>)
 
 internal object AppJournalCodec {
@@ -34,6 +38,10 @@ internal object AppJournalCodec {
         if (line.length > 192) return null
         val fields = line.split('\t')
         if (fields.size != 3) return null
+        return decodeFields(fields)
+    }
+
+    private fun decodeFields(fields: List<String>): AppJournalEntry? {
         val time = fields[0].toLongOrNull()?.takeIf { it >= 0 } ?: return null
         val event = AppJournalEvent.entries.firstOrNull { it.name == fields[1] } ?: return null
         val result = AppJournalResult.entries.firstOrNull { it.name == fields[2] } ?: return null
@@ -41,12 +49,17 @@ internal object AppJournalCodec {
     }
 
     private val timestamp = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss.SSS").withZone(ZoneOffset.UTC)
-    fun display(entry: AppJournalEntry): String = "${timestamp.format(Instant.ofEpochMilli(entry.timeMillis))}\t${entry.event.name}\t${if (entry.result == AppJournalResult.NONE) "-" else entry.result.name}"
+    fun display(entry: AppJournalEntry): String = "${timestamp.format(
+        Instant.ofEpochMilli(entry.timeMillis)
+    )}\t${entry.event.name}\t${if (entry.result == AppJournalResult.NONE) "-" else entry.result.name}"
 }
 
 // Calls are serialized by AppJournal. Segments bound memory, never the retained history.
-internal class AppJournalStore(private val directory: File, private val clock: () -> Long = System::currentTimeMillis,
-    private val segmentByteLimit: Int = 256 * 1024) {
+internal class AppJournalStore(
+    private val directory: File,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val segmentByteLimit: Int = 256 * 1024
+) {
     init { require(segmentByteLimit in 256..256 * 1024) }
     private val retentionFile get() = File(directory, "retention-v1")
     private val segmentPattern = Regex("journal-([0-9]{8})-([0-9]{4})\\.log")
@@ -73,7 +86,9 @@ internal class AppJournalStore(private val directory: File, private val clock: (
         val files = segments().filter { it.name.startsWith("journal-$day-") }.sortedBy { it.name }
         val line = AppJournalCodec.encode(AppJournalEntry(now, event, result)).toByteArray(Charsets.UTF_8)
         val last = files.lastOrNull()
-        val target = if (last != null && last.length() + line.size <= segmentByteLimit) last else {
+        val target = if (last != null && last.length() + line.size <= segmentByteLimit) {
+            last
+        } else {
             val next = (last?.name?.let { segmentPattern.matchEntire(it)?.groupValues?.get(2)?.toInt() } ?: -1) + 1
             if (next > 9999) throw IOException("journal_daily_segment_limit")
             File(directory, "journal-$day-${next.toString().padStart(4, '0')}.log")
@@ -103,17 +118,26 @@ internal class AppJournalStore(private val directory: File, private val clock: (
         val now = clock().coerceAtLeast(0)
         prune(policy, now, checkCancelled)
         val writer = output.writer(Charsets.UTF_8)
-        writer.write("FoxHole VPN application journal\nTime zone: UTC\nFormat: 1\nRetention: ${policy.name}\nTIME UTC\tEVENT\tRESULT\n")
+        writer.write(
+            "FoxHole VPN application journal\nTime zone: UTC\nFormat: 1\nRetention: ${policy.name}\nTIME UTC\tEVENT\tRESULT\n"
+        )
         for (file in segments().sortedBy { it.name }) {
             checkCancelled()
             for (entry in entries(file)) if (retained(entry, policy, now)) {
-                writer.write(AppJournalCodec.display(entry)); writer.write("\n")
+                writer.write(AppJournalCodec.display(entry))
+                writer.write("\n")
             }
         }
         writer.flush()
     }
 
-    fun prune(policy: AppJournalRetention = retention(), now: Long = clock().coerceAtLeast(0), checkCancelled: () -> Unit = {}) {
+    fun prune(
+        policy: AppJournalRetention = retention(),
+        now: Long = clock().coerceAtLeast(
+            0
+        ),
+        checkCancelled: () -> Unit = {}
+    ) {
         val age = policy.ageMillis ?: return
         val cutoff = now - age
         for (file in segments()) {
@@ -122,16 +146,30 @@ internal class AppJournalStore(private val directory: File, private val clock: (
                 runCatching { LocalDate.parse(it, dayFormat) }.getOrNull()
             } ?: continue
             if (day.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() <= cutoff) {
-                if (!file.delete() && file.exists()) throw IOException("journal_prune_failed")
+                deleteExpiredSegment(file)
             } else if (day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() < cutoff) {
-                val original = readBounded(file)
-                val remaining = original.toString(Charsets.UTF_8).lineSequence().mapNotNull(AppJournalCodec::decode)
-                    .filter { retained(it, policy, now) }.joinToString("") { AppJournalCodec.encode(it) }.toByteArray(Charsets.UTF_8)
-                if (remaining.isEmpty()) {
-                    if (!file.delete() && file.exists()) throw IOException("journal_prune_failed")
-                } else if (!original.contentEquals(remaining)) replaceAtomically(file, remaining)
+                prunePartialSegment(file, policy, now)
             }
         }
+    }
+
+    private fun prunePartialSegment(file: File, policy: AppJournalRetention, now: Long) {
+        val original = readBounded(file)
+        val remaining = original.toString(Charsets.UTF_8).lineSequence().mapNotNull(AppJournalCodec::decode)
+            .filter {
+                retained(
+                    it,
+                    policy,
+                    now
+                )
+            }.joinToString("") { AppJournalCodec.encode(it) }.toByteArray(Charsets.UTF_8)
+        if (remaining.isEmpty()) {
+            deleteExpiredSegment(file)
+        } else if (!original.contentEquals(remaining)) replaceAtomically(file, remaining)
+    }
+
+    private fun deleteExpiredSegment(file: File) {
+        if (!file.delete() && file.exists()) throw IOException("journal_prune_failed")
     }
 
     private fun retained(entry: AppJournalEntry, policy: AppJournalRetention, now: Long): Boolean =
@@ -168,8 +206,16 @@ internal class AppJournalStore(private val directory: File, private val clock: (
     private fun replaceAtomically(target: File, bytes: ByteArray) {
         val pending = File(directory, target.name + ".new")
         try {
-            pending.outputStream().use { stream -> stream.write(bytes); stream.fd.sync() }
-            Files.move(pending.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            pending.outputStream().use { stream ->
+                stream.write(bytes)
+                stream.fd.sync()
+            }
+            Files.move(
+                pending.toPath(),
+                target.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING
+            )
         } finally { pending.delete() }
     }
 }

@@ -17,14 +17,19 @@ class DnsContinuationLeaseTest {
         val use = lease.beginStart()
         assertEquals(11, use.token)
         assertTrue(calls.isEmpty())
-        use.finished(); use.finished(); lease.close()
+        use.finished()
+        use.finished()
+        lease.close()
         assertEquals(listOf(11L), calls)
     }
 
     @Test fun captureFinishingAfterStopReleasesWithoutImport() {
         val calls = mutableListOf<Long>()
         val lease = DnsContinuationLease(calls::add)
-        lease.close(); lease.close(); lease.captured(12); lease.captured(12)
+        lease.close()
+        lease.close()
+        lease.captured(12)
+        lease.captured(12)
         assertEquals(listOf(12L), calls)
         expectFailure { lease.oldStoppedCleanly() }
         expectFailure { lease.beginStart() }
@@ -42,7 +47,9 @@ class DnsContinuationLeaseTest {
     @Test fun cancelledQueuedStartDoesNotBorrowReleasedToken() {
         val calls = mutableListOf<Long>()
         val lease = DnsContinuationLease(calls::add)
-        lease.captured(14); lease.oldStoppedCleanly(); lease.close()
+        lease.captured(14)
+        lease.oldStoppedCleanly()
+        lease.close()
         expectFailure { lease.beginStart() }
         assertEquals(listOf(14L), calls)
     }
@@ -50,19 +57,22 @@ class DnsContinuationLeaseTest {
     @Test fun stopDuringNativeStartDefersReleaseUntilLateOwnerStop() {
         val calls = mutableListOf<String>()
         val lease = DnsContinuationLease { calls += "release:$it" }
-        lease.captured(15); lease.oldStoppedCleanly()
+        lease.captured(15)
+        lease.oldStoppedCleanly()
         val use = lease.beginStart()
         lease.close()
         assertTrue(calls.isEmpty())
         calls += "late-owner-stop"
-        use.finished(); lease.close()
+        use.finished()
+        lease.close()
         assertEquals(listOf("late-owner-stop", "release:15"), calls)
     }
 
     @Test fun onlyOneStartCanBorrowTheCapturedToken() {
         val calls = mutableListOf<Long>()
         val lease = DnsContinuationLease(calls::add)
-        lease.captured(16); lease.oldStoppedCleanly()
+        lease.captured(16)
+        lease.oldStoppedCleanly()
         val use = lease.beginStart()
         expectFailure { lease.beginStart() }
         use.finished()
@@ -76,10 +86,17 @@ class DnsContinuationLeaseTest {
         val start = CountDownLatch(1)
         val workers = Executors.newFixedThreadPool(2)
         try {
-            val capture = workers.submit { start.await(); lease.captured(17) }
-            val close = workers.submit { start.await(); lease.close() }
+            val capture = workers.submit {
+                start.await()
+                lease.captured(17)
+            }
+            val close = workers.submit {
+                start.await()
+                lease.close()
+            }
             start.countDown()
-            capture.get(2, TimeUnit.SECONDS); close.get(2, TimeUnit.SECONDS)
+            capture.get(2, TimeUnit.SECONDS)
+            close.get(2, TimeUnit.SECONDS)
             lease.close()
             assertEquals(listOf(17L), calls)
         } finally { workers.shutdownNow() }
@@ -95,7 +112,10 @@ class DnsContinuationLeaseTest {
 
     @Test fun releaseFailureIsNotRetriedAsADuplicateNativeControl() {
         var attempts = 0
-        val lease = DnsContinuationLease { attempts++; throw IllegalStateException("release failed") }
+        val lease = DnsContinuationLease {
+            attempts++
+            error("release failed")
+        }
         lease.captured(18)
         expectFailure { lease.close() }
         lease.close()
@@ -127,14 +147,16 @@ class DnsContinuationLeaseTest {
     }
 
     @Test fun onlyKnownCleanStopCodesCanQualifyTheGracefulFence() {
-        assertTrue(dnsContinuationStopClean(0)); assertTrue(dnsContinuationStopClean(1))
+        assertTrue(dnsContinuationStopClean(0))
+        assertTrue(dnsContinuationStopClean(1))
         for (code in listOf(null, -1, 2, 3)) assertFalse(dnsContinuationStopClean(code))
     }
 
     private fun expectFailure(action: () -> Unit) {
         var failed = false
-        try { action() } catch (_: IllegalStateException) { failed = true }
-        catch (_: IllegalArgumentException) { failed = true }
+        try { action() } catch (
+            _: IllegalStateException
+        ) { failed = true } catch (_: IllegalArgumentException) { failed = true }
         assertTrue(failed)
     }
 }

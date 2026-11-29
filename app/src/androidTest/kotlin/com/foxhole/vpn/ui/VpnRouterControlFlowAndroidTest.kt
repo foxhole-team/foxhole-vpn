@@ -1,5 +1,6 @@
 package com.foxhole.vpn.ui
 
+import com.foxhole.vpn.router.createRemoteClient
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -55,7 +57,7 @@ class VpnRouterControlFlowAndroidTest {
         fixture = value
         compose.setContent { VpnUiTheme(VpnTheme.DARK) { VpnNoticeScope {
             VpnRouterControlSheet(value.control, onPair = {}, onUnpaired = {},
-                requestAccess = { it() }, requestHomeEnable = { it() }, onClose = {}, onAddRouter = { value.added++ })
+                requestAccess = { it() }, requestHomeEnable = { it() }, onAddRouter = { value.added++ })
         } } }
         compose.waitUntil(10_000) { value.control.state.value.stage == RouterControlStage.CONNECTED && !value.control.state.value.busy }
         compose.waitForIdle()
@@ -83,6 +85,7 @@ class VpnRouterControlFlowAndroidTest {
         compose.onNodeWithContentDescription(context.getString(R.string.router_review_add_router)).assertIsEnabled()
         compose.onNodeWithText(context.getString(R.string.router_review_direct_ip)).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.router_review_settings)).performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.router_models_title)).assertDoesNotExist()
         switch(R.string.router_review_direct_ip).performScrollTo().assertIsDisplayed().assertIsOff()
     }
 
@@ -143,7 +146,10 @@ class VpnRouterControlFlowAndroidTest {
         val value = show(true, client = true)
         assertNull(value.control.state.value.snapshot?.desiredServerId)
         compose.onNodeWithText(context.getString(R.string.router_review_vpn_clients)).performClick()
-        compose.waitUntil(10_000) { !value.control.state.value.busy }
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Review client").fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodesWithText(context.getString(R.string.router_review_create_profile)).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText(context.getString(R.string.router_review_create_profile)).assertIsEnabled()
         compose.onNodeWithText("Review client").performClick()
         compose.onNodeWithText(context.getString(R.string.router_control_client_details)).assertIsDisplayed()
@@ -163,13 +169,13 @@ class VpnRouterControlFlowAndroidTest {
     @Test fun theRouterVpnButtonSwitchesTheSelectedProfileThenDisconnectsWithoutASecondToggle() {
         val value = show(false)
         val id = (requireNotNull(value.control.state.value.snapshot).servers.single()["id"] as JsonPrimitive).content
-        compose.runOnIdle { value.control.selectServer(id) }
+        compose.runOnIdle { value.control.tunnel.selectServer(id) }
         compose.onNodeWithText(context.getString(R.string.router_review_start_selected)).performClick()
         compose.waitUntil(10_000) { value.control.state.value.snapshot?.desiredServerId == id && !value.control.state.value.busy }
         compose.onNodeWithText(context.getString(R.string.router_control_vpn)).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.router_review_disconnect)).assertIsDisplayed()
         runBlocking {
-            value.control.sendProfile("Review second", "vless://11111111-1111-4111-8111-111111111111@1.1.1.1:443" +
+            value.control.phoneTransfers.sendProfile("Review second", "vless://11111111-1111-4111-8111-111111111111@1.1.1.1:443" +
                 "?encryption=none&security=tls&sni=1.1.1.1&type=grpc&serviceName=Demo&mode=gun#ReviewSecond")
         }
         val secondId = requireNotNull(value.control.state.value.selectedServerId)
@@ -250,7 +256,7 @@ private class ReviewControlFixture(publicIp: Boolean, routers: Int, client: Bool
         val onImport: suspend (String) -> Boolean = { importedProfile = it; imported++; true }
         control = type.getMethod("controls", suspendFunctionType, suspendFunctionType)
             .invoke(backend, copy, onImport) as RouterControlCoordinator
-        if (client) runBlocking { control.open(); control.createRemoteClient("Review client"); check(control.state.value.error == null) }
+        if (client) runBlocking { control.open(); control.profiles.createRemoteClient("Review client"); check(control.state.value.error == null) }
     }
 
     override fun close() { control.close(); (backend as AutoCloseable).close(); scope.cancel() }

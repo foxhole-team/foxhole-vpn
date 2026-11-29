@@ -265,11 +265,11 @@ private fun translateXhttpTransport(source: JsonObject, path: String): JsonObjec
         rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, "$path.mode")
     }
     val carrierPath = source.optionalString("path", path)?.takeIf(String::isNotEmpty) ?: "/"
-    if (carrierPath.length > 2048 || !carrierPath.startsWith('/') || carrierPath.any { it.code !in 0x21..0x7e || it == '#' }) {
+    if (carrierPath.length > 2048 || !carrierPath.startsWith('/') || !carrierPath.isVisibleHeaderText("#")) {
         rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, "$path.path")
     }
     val host = source.optionalString("host", path)?.takeIf(String::isNotEmpty)
-    if (host != null && (host.length > 255 || host.any { it.code !in 0x21..0x7e || it in "/?#@" })) {
+    if (host != null && !host.isCarrierAuthority(255)) {
         rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, "$path.host")
     }
     return buildJsonObject {
@@ -323,30 +323,20 @@ private fun translateGrpcTransport(
         setOf("type", "service_name", "multi_mode", "authority", "rpc_path", "user_agent", "idle_timeout", "idle_timeout_ms", "health_check_timeout", "ping_timeout", "health_check_timeout_ms", "permit_without_stream", "initial_windows_size"),
         path,
     )
-    val service = source.optionalString("service_name", path) ?: ""
-    if (service.toByteArray(Charsets.UTF_8).size > 2048 || service.any { it.isISOControl() }) rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, "$path.service_name")
-    fun duration(vararg aliases: String): Long? {
-        val values = aliases.mapNotNull { key ->
-            if (key !in source) null else if (key.endsWith("_ms")) {
-                (source.optionalLong(key, path) ?: rejectFoxCoreConfig(FoxCoreConfigRejection.INVALID_SHAPE, "$path.$key")).also {
-                    if (it !in 0..86400000L) rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, "$path.$key")
-                }
-            } else grpcDurationMillis(source.optionalString(key, path) ?: rejectFoxCoreConfig(FoxCoreConfigRejection.INVALID_SHAPE, "$path.$key"), "$path.$key")
-        }
-        if (aliases.any { it.endsWith("_ms") && it in source } && aliases.any { !it.endsWith("_ms") && it in source }) rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, path)
-        if (values.distinct().size > 1) rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, path)
-        return values.firstOrNull()
-    }
-    val idle = duration("idle_timeout", "idle_timeout_ms")
-    val health = duration("health_check_timeout", "ping_timeout", "health_check_timeout_ms")
-    val authority = source.optionalString("authority", path)
-    if (authority != null && authority.isNotEmpty() && (authority.length > 1024 || authority.any { it.code !in 0x21..0x7e || it in "/?#@" })) rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, "$path.authority")
-    val agent = source.optionalString("user_agent", path)
-    if (agent != null && (agent.toByteArray(Charsets.UTF_8).size > 1024 || agent.any { it.code < 0x20 || it.code == 0x7f })) rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, "$path.user_agent")
+    val service = source.grpcServiceName(path)
+    val idle = source.grpcTimeout(path, "idle_timeout", "idle_timeout_ms")
+    val health = source.grpcTimeout(path, "health_check_timeout", "ping_timeout", "health_check_timeout_ms")
+    val authority = source.grpcAuthority(path)
+    val agent = source.grpcUserAgent(path)
     val rpc = source.optionalString("rpc_path", path)
     if (rpc != null) validateGrpcRpcPath(rpc, "$path.rpc_path")
     val window = source.optionalLong("initial_windows_size", path)
-    if (window != null && window !in 0..2147483647L) rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, "$path.initial_windows_size")
+    if (window != null && window !in 0..2147483647L) {
+        rejectFoxCoreConfig(
+            FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT,
+            "$path.initial_windows_size"
+        )
+    }
     return buildJsonObject {
         put("type", "grpc")
         put("service_name", service)
@@ -364,30 +354,28 @@ private fun translateGrpcTransport(
 private fun grpcDurationMillis(value: String, path: String): Long {
     if (value.length > 128) rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, path)
     if (value == "0") return 0L
-    val pattern = Regex("([0-9]+(?:\\.[0-9]+)?)(ns|us|µs|ms|s|m|h)")
     var offset = 0
     var millis = BigDecimal.ZERO
-    for (match in pattern.findAll(value)) {
+    for (match in DURATION_PART.findAll(value)) {
         if (match.range.first != offset) rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, path)
-        val factor = when (match.groupValues[2]) {
-            "ns" -> "0.000001"
-            "us", "µs" -> "0.001"
-            "ms" -> "1"
-            "s" -> "1000"
-            "m" -> "60000"
-            else -> "3600000"
-        }
+        val factor = grpcMillisFactor(match.groupValues[2])
         millis = millis.add(BigDecimal(match.groupValues[1]).multiply(BigDecimal(factor)))
         offset = match.range.last + 1
     }
     if (offset == 0 || offset != value.length) rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, path)
-    val result = try { millis.longValueExact() } catch (_: ArithmeticException) { rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, path) }
+    val result = try { millis.longValueExact() } catch (_: ArithmeticException) {
+        rejectFoxCoreConfig(
+            FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT,
+            path
+        )
+    }
     if (result !in 0..86400000L) rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, path)
     return result
 }
 
 private fun validateGrpcRpcPath(value: String, path: String) {
-    if (!value.startsWith('/') || value.toByteArray(Charsets.UTF_8).size > 8192 || value.any { it.isISOControl() || it == ' ' || it == '?' || it == '#' }) {
+    val validLength = value.startsWith('/') && value.toByteArray(Charsets.UTF_8).size <= 8192
+    if (!validLength || value.any { it.isISOControl() || it in " ?#" }) {
         rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, path)
     }
 }
@@ -473,3 +461,76 @@ private val REALITY_KEYS =
         "short_id",
         "spider_x",
     )
+
+private fun grpcMillisFactor(unit: String): String =
+    when (unit) {
+        "ns" -> "0.000001"
+        "us", "µs" -> "0.001"
+        "ms" -> "1"
+        "s" -> "1000"
+        "m" -> "60000"
+        else -> "3600000"
+    }
+
+private fun String.isVisibleHeaderText(forbidden: String): Boolean = all { it.code in 0x21..0x7e && it !in forbidden }
+
+private fun String.isCarrierAuthority(maximum: Int): Boolean = length <= maximum && isVisibleHeaderText("/?#@")
+
+private val DURATION_PART = Regex("([0-9]+(?:\\.[0-9]+)?)(ns|us|µs|ms|s|m|h)")
+
+private fun String.isValidGrpcAgent(): Boolean =
+    toByteArray(Charsets.UTF_8).size <= 1024 && none { it.code < 0x20 || it.code == 0x7f }
+
+private fun JsonObject.grpcTimeout(path: String, vararg aliases: String): Long? {
+    val values = aliases.mapNotNull { key -> if (key in this) readGrpcTimeout(key, path) else null }
+    val millisPresent = aliases.any { it.endsWith("_ms") && it in this }
+    if (millisPresent && aliases.any { !it.endsWith("_ms") && it in this }) {
+        rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, path)
+    }
+    if (values.distinct().size > 1) rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, path)
+    return values.firstOrNull()
+}
+
+private fun JsonObject.readGrpcTimeout(key: String, path: String): Long {
+    val field = "$path.$key"
+    if (!key.endsWith("_ms")) {
+        val text = optionalString(key, path) ?: rejectFoxCoreConfig(FoxCoreConfigRejection.INVALID_SHAPE, field)
+        return grpcDurationMillis(text, field)
+    }
+    val millis = optionalLong(key, path) ?: rejectFoxCoreConfig(FoxCoreConfigRejection.INVALID_SHAPE, field)
+    if (millis !in 0..86400000L) rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, field)
+    return millis
+}
+
+private fun JsonObject.grpcAuthority(path: String): String? {
+    val authority = optionalString("authority", path)
+    if (authority != null && !authority.isCarrierAuthority(1024)) {
+        rejectFoxCoreConfig(
+            FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT,
+            "$path.authority"
+        )
+    }
+    return authority
+}
+
+private fun JsonObject.grpcUserAgent(path: String): String? {
+    val agent = optionalString("user_agent", path)
+    if (agent != null && !agent.isValidGrpcAgent()) {
+        rejectFoxCoreConfig(
+            FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT,
+            "$path.user_agent"
+        )
+    }
+    return agent
+}
+
+private fun JsonObject.grpcServiceName(path: String): String {
+    val service = optionalString("service_name", path) ?: ""
+    if (service.toByteArray(Charsets.UTF_8).size > 2048 || service.any { it.isISOControl() }) {
+        rejectFoxCoreConfig(
+            FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT,
+            "$path.service_name"
+        )
+    }
+    return service
+}

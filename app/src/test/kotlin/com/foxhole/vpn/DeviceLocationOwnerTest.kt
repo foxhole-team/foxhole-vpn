@@ -17,7 +17,14 @@ class DeviceLocationOwnerTest {
     @Test
     fun backgroundAndTunnelStatesDoNotRequestDeviceGeography() = runTest {
         var requests = 0
-        val owner = DeviceLocationOwner<String>(backgroundScope, { requests++; location }, { 42L })
+        val owner = DeviceLocationOwner<String>(
+            backgroundScope,
+            {
+                requests++
+                location
+            },
+            { 42L }
+        )
         owner.networkChanged("network-a")
         runCurrent()
         assertEquals(0, requests)
@@ -31,7 +38,14 @@ class DeviceLocationOwnerTest {
     @Test
     fun foregroundFetchHasNoPollAndIgnoresDuplicateNetworkCallbacks() = runTest {
         var requests = 0
-        val owner = DeviceLocationOwner<String>(backgroundScope, { requests++; location }, { 42L })
+        val owner = DeviceLocationOwner<String>(
+            backgroundScope,
+            {
+                requests++
+                location
+            },
+            { 42L }
+        )
         owner.networkChanged("network-a")
         owner.setForeground(true)
         runCurrent()
@@ -46,7 +60,14 @@ class DeviceLocationOwnerTest {
     @Test
     fun scheduledRefreshUsesTheSameForegroundAndTunnelFence() = runTest {
         var requests = 0
-        val owner = DeviceLocationOwner<String>(backgroundScope, { requests++; location }, { 42L })
+        val owner = DeviceLocationOwner<String>(
+            backgroundScope,
+            {
+                requests++
+                location
+            },
+            { 42L }
+        )
         owner.networkChanged("network-a")
         owner.refreshNow()
         runCurrent()
@@ -70,7 +91,15 @@ class DeviceLocationOwnerTest {
     @Test
     fun connectKeepsPreviousDevicePlaceAndDisconnectRefreshesIt() = runTest {
         var requests = 0
-        val owner = DeviceLocationOwner<String>(backgroundScope, { requests++; location.copy(city = "Place $requests") }, { 42L })
+        val owner =
+            DeviceLocationOwner<String>(
+                backgroundScope,
+                {
+                    requests++
+                    location.copy(city = "Place $requests")
+                },
+                { 42L }
+            )
         owner.networkChanged("network-a")
         owner.setForeground(true)
         runCurrent()
@@ -91,9 +120,13 @@ class DeviceLocationOwnerTest {
     @Test
     fun lateCancelledNetworkResultCannotReplaceTheCurrentNetwork() = runTest {
         val old = CompletableDeferred<VpnLocation>()
-        val owner = DeviceLocationOwner<String>(backgroundScope, { network ->
-            if (network == "old") withContext(NonCancellable) { old.await() } else location
-        }, { 42L })
+        val owner = DeviceLocationOwner<String>(
+            backgroundScope,
+            { network ->
+                if (network == "old") withContext(NonCancellable) { old.await() } else location
+            },
+            { 42L }
+        )
         owner.networkChanged("old")
         owner.setForeground(true)
         runCurrent()
@@ -110,10 +143,14 @@ class DeviceLocationOwnerTest {
     fun foregroundExitCancelsLookupAndDoesNotAcceptItsLateResult() = runTest {
         val deferred = CompletableDeferred<VpnLocation>()
         var requests = 0
-        val owner = DeviceLocationOwner<String>(backgroundScope, {
-            requests++
-            withContext(NonCancellable) { deferred.await() }
-        }, { 42L })
+        val owner = DeviceLocationOwner<String>(
+            backgroundScope,
+            {
+                requests++
+                withContext(NonCancellable) { deferred.await() }
+            },
+            { 42L }
+        )
         owner.networkChanged("network-a")
         owner.setForeground(true)
         runCurrent()
@@ -129,9 +166,13 @@ class DeviceLocationOwnerTest {
     @Test
     fun failedRefreshKeepsTimestampAndMarksCachedPlaceUnavailable() = runTest {
         var fail = false
-        val owner = DeviceLocationOwner<String>(backgroundScope, {
-            if (fail) error("unavailable") else location
-        }, { 42L })
+        val owner = DeviceLocationOwner<String>(
+            backgroundScope,
+            {
+                if (fail) error("unavailable") else location
+            },
+            { 42L }
+        )
         owner.networkChanged("network-a")
         owner.setForeground(true)
         runCurrent()
@@ -146,7 +187,14 @@ class DeviceLocationOwnerTest {
     @Test
     fun nextForegroundChecksAgainWithoutAnyBackgroundRequests() = runTest {
         var requests = 0
-        val owner = DeviceLocationOwner<String>(backgroundScope, { requests++; location }, { 42L })
+        val owner = DeviceLocationOwner<String>(
+            backgroundScope,
+            {
+                requests++
+                location
+            },
+            { 42L }
+        )
         owner.networkChanged("network-a")
         owner.setForeground(true)
         runCurrent()
@@ -164,7 +212,14 @@ class DeviceLocationOwnerTest {
     @Test
     fun restoringLastKnownHomeDoesNotStartLookupOrClaimCurrentLocation() = runTest {
         var requests = 0
-        val owner = DeviceLocationOwner<String>(backgroundScope, { requests++; location }, { 42L })
+        val owner = DeviceLocationOwner<String>(
+            backgroundScope,
+            {
+                requests++
+                location
+            },
+            { 42L }
+        )
         owner.restoreCached(location.copy(ip = "", latitude = null, longitude = null))
         owner.networkChanged("network-a")
         advanceTimeBy(3_600_000)
@@ -214,9 +269,14 @@ class DeviceLocationOwnerTest {
     fun aLateCancelledHomeLookupCannotPersistVpnOrOldNetworkGeography() = runTest {
         val deferred = CompletableDeferred<VpnLocation>()
         val confirmed = mutableListOf<VpnLocation>()
-        val owner = DeviceLocationOwner<String>(backgroundScope, {
-            withContext(NonCancellable) { deferred.await() }
-        }, { 42L }, { confirmed += it })
+        val owner = DeviceLocationOwner<String>(
+            backgroundScope,
+            {
+                withContext(NonCancellable) { deferred.await() }
+            },
+            { 42L },
+            { confirmed += it }
+        )
         owner.networkChanged("network-a")
         owner.setForeground(true)
         runCurrent()
@@ -232,7 +292,15 @@ class DeviceLocationOwnerTest {
     fun confirmedWidgetHomeIsCurrentWithoutStartingABackgroundLookupOrRepeatingTheCacheWrite() = runTest {
         var lookups = 0
         val saved = mutableListOf<VpnLocation>()
-        val owner = DeviceLocationOwner<String>(backgroundScope, { lookups++; location }, { 42L }, { saved += it })
+        val owner = DeviceLocationOwner<String>(
+            backgroundScope,
+            {
+                lookups++
+                location
+            },
+            { 42L },
+            { saved += it }
+        )
         owner.restoreCached(location.copy(city = "Old city"))
         runCurrent()
         owner.confirmWidgetHome(location, owner.state.value) { true }

@@ -14,20 +14,28 @@ class VpnSystemPresentationTest {
 
     @Test fun validatedAndDisconnectedStatusesUseTheSystemLabels() {
         assertEquals(R.string.vpn_notification_disconnected, vpnSystemPresentation(idle).statusRes)
-        assertEquals(R.string.vpn_notification_connected,
-            vpnSystemPresentation(idle.copy(phase = VpnPhase.CONNECTED, hasOwnedTunnel = true)).statusRes)
-        assertEquals(R.string.vpn_status_validating, vpnSystemPresentation(idle.copy(phase = VpnPhase.VALIDATING)).statusRes)
+        assertEquals(
+            R.string.vpn_notification_connected,
+            vpnSystemPresentation(idle.copy(phase = VpnPhase.CONNECTED, hasOwnedTunnel = true)).statusRes
+        )
+        assertEquals(
+            R.string.vpn_status_validating,
+            vpnSystemPresentation(idle.copy(phase = VpnPhase.VALIDATING)).statusRes
+        )
     }
+
     @Test fun startsAlwaysUseAUserVisibleConsentActivity() {
         assertEquals(VpnTileClick.START_ACTIVITY, vpnTileClick(idle, true, true))
         assertEquals(VpnTileClick.OPEN_APP, vpnTileClick(idle, true, false))
         assertEquals(VpnTileClick.OPEN_APP, vpnTileClick(idle, false, false))
         assertEquals(VpnTileClick.OPEN_APP, vpnTileClick(idle.copy(profiles = emptyList()), true, true))
     }
+
     @Test fun loadingVaultCannotStartOrQueueAConnection() {
         assertEquals(VpnTileClick.NONE, vpnTileClick(VpnUiState(), true, true))
         assertEquals(VpnSystemAction.NONE, vpnSystemPresentation(VpnUiState()).action)
     }
+
     @Test fun activeAndFailClosedOwnedTunnelsKeepAStopWithoutLicenseOrStorage() {
         for (phase in listOf(VpnPhase.CONNECTING, VpnPhase.VALIDATING, VpnPhase.CONNECTED, VpnPhase.ERROR)) {
             val owned = VpnUiState(phase = phase, hasOwnedTunnel = true)
@@ -35,6 +43,7 @@ class VpnSystemPresentationTest {
             assertTrue(vpnSystemPresentation(owned).active)
         }
     }
+
     @Test fun stoppingHasNoSecondStopOrStartAction() {
         val stopping = idle.copy(phase = VpnPhase.STOPPING, hasOwnedTunnel = true, canRestartDuringStop = true)
         assertEquals(VpnTileClick.NONE, vpnTileClick(stopping, true, true))

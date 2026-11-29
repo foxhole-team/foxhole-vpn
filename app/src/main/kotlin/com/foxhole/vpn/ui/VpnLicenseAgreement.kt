@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -24,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,10 +52,17 @@ internal fun VpnLicenseGate(
     when {
         !state.loaded -> Surface(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().systemBarsPadding(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
                     CircularProgressIndicator()
-                    Text(stringResource(R.string.vpn_license_loading), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(
+                            R.string.vpn_license_loading
+                        ).uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
             }
         }
@@ -74,58 +80,97 @@ private fun VpnLicenseAgreement(
 ) {
     var checked by rememberSaveable(VPN_LICENSE_AGREEMENT_VERSION) { mutableStateOf(false) }
     var licensesOpen by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = licensesOpen) { licensesOpen = false }
+    BackHandler(enabled = !licensesOpen) { if (!saving) onClose() }
     Surface(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().padding(20.dp)) {
-            val scrollAgreement = !licensesOpen && maxHeight < 480.dp
-            Column(Modifier.fillMaxSize().then(if (scrollAgreement) Modifier.verticalScroll(rememberScrollState()) else Modifier),
-                verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(stringResource(if (licensesOpen) R.string.vpn_about else R.string.vpn_license_title),
-                    style = MaterialTheme.typography.titleLarge)
-                if (licensesOpen) {
-                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                        VpnAboutContent()
+            val scrollAgreement = maxHeight < 480.dp
+            Column(
+                Modifier.fillMaxSize().then(
+                    if (scrollAgreement) Modifier.verticalScroll(rememberScrollState()) else Modifier
+                ),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    stringResource(R.string.vpn_license_title),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Column(
+                    if (scrollAgreement) {
+                        Modifier.fillMaxWidth()
+                    } else {
+                        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                    },
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Image(
+                        painterResource(vpnFoxArtwork()),
+                        contentDescription = null,
+                        modifier = Modifier.size(64.dp).align(Alignment.CenterHorizontally)
+                    )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.small,
+                        border = BorderStroke(1.dp, LocalVpnColors.current.border),
+                        color = LocalVpnColors.current.panel
+                    ) {
+                        Text(
+                            stringResource(R.string.vpn_license_body),
+                            Modifier.padding(16.dp),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
-                    TextButton(colors = vpnNeutralTextButtonColors(), onClick = { licensesOpen = false }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.vpn_close))
+                    OutlinedButton(
+                        colors = vpnNeutralOutlinedButtonColors(),
+                        onClick = { licensesOpen = true },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.vpn_license_open_licenses))
                     }
-                } else {
-                    Column(if (scrollAgreement) Modifier.fillMaxWidth()
-                        else Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Image(painterResource(R.drawable.ic_launcher_openwrt), contentDescription = null,
-                            modifier = Modifier.size(64.dp).align(Alignment.CenterHorizontally))
-                        Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small,
-                            border = BorderStroke(1.dp, LocalVpnColors.current.border), color = LocalVpnColors.current.panel) {
-                            Text(stringResource(R.string.vpn_license_body), Modifier.padding(16.dp),
-                                style = MaterialTheme.typography.bodyMedium)
-                        }
-                        OutlinedButton(colors = vpnNeutralOutlinedButtonColors(), onClick = { licensesOpen = true },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                            Text(stringResource(R.string.vpn_license_open_licenses))
-                        }
-                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                            .toggleable(checked, enabled = !saving, role = Role.Checkbox, onValueChange = { checked = it })
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .toggleable(
+                                checked,
+                                enabled = !saving,
+                                role = Role.Checkbox,
+                                onValueChange = { checked = it }
+                            )
                             .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Checkbox(checked = checked, onCheckedChange = null, enabled = !saving)
-                            Text(stringResource(R.string.vpn_license_accept), Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyMedium)
-                        }
-                        if (storageError) {
-                            Text(stringResource(R.string.vpn_license_storage_error),
-                                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                        }
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Checkbox(checked = checked, onCheckedChange = null, enabled = !saving)
+                        Text(
+                            stringResource(R.string.vpn_license_accept),
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(colors = vpnNeutralButtonColors(), onClick = { if (checked && !saving) onAccept(true) }, enabled = checked && !saving,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                            Text(stringResource(if (saving) R.string.vpn_working else R.string.vpn_continue))
-                        }
+                    if (storageError) {
+                        Text(
+                            stringResource(R.string.vpn_license_storage_error),
+                            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
                 }
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        colors = vpnNeutralButtonColors(),
+                        onClick = { if (checked && !saving) onAccept(true) },
+                        enabled = checked && !saving,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    ) {
+                        Text(stringResource(if (saving) R.string.vpn_working else R.string.vpn_continue))
+                    }
+                }
+            }
+        }
+    }
+    if (licensesOpen) {
+        VpnBottomSheet(onDismiss = { licensesOpen = false }, gesturesEnabled = !saving) {
+            VpnSheetContent(R.string.vpn_about, R.drawable.lin_info, Modifier.vpnSheetVerticalScroll()) {
+                VpnAboutContent()
             }
         }
     }

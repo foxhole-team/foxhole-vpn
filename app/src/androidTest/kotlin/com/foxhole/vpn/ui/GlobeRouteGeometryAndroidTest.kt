@@ -22,7 +22,7 @@ class GlobeRouteGeometryAndroidTest {
         assertNull(geometry.exitMarker)
     }
 
-    @Test fun revealAndOcclusionKeepTheRouteInsideTheSphere() {
+    @Test fun revealAndOcclusionKeepTheRouteWithinItsLowAltitudeEnvelope() {
         val route = GlobeRoute(GlobeCoordinates.from(25.0, -100.0), GlobeCoordinates.from(-25.0, 45.0))
         val geometry = GlobeRouteGeometry(route)
         var visible = 0
@@ -32,14 +32,27 @@ class GlobeRouteGeometryAndroidTest {
                 if (!geometry.arc.isEmpty) {
                     visible++
                     val bounds = geometry.arc.getBounds()
-                    assertTrue(bounds.left >= 54.99f && bounds.right <= 345.01f)
-                    assertTrue(bounds.top >= 47.99f && bounds.bottom <= 338.01f)
+                    assertTrue(bounds.left >= 48.75f && bounds.right <= 351.25f)
+                    assertTrue(bounds.top >= 41.75f && bounds.bottom <= 344.25f)
                 }
                 geometry.deviceMarker?.let { assertEquals(geometry.device, it.center) }
                 geometry.exitMarker?.let { assertEquals(geometry.exit, it.center) }
             }
         }
         assertTrue(visible >= 5)
+    }
+
+    @Test fun aRaisedArcAppearsJustAboveTheLimbWhileBothRearMarkersDisappear() {
+        val geometry = GlobeRouteGeometry(GlobeRoute(GlobeCoordinates.from(-35.0, 94.0), GlobeCoordinates.from(35.0, 94.0)))
+        geometry.update(GlobeOrientation(0f, 0f))
+        geometry.updateDashes(.25f, 1f)
+        assertNull(geometry.device)
+        assertNull(geometry.exit)
+        assertTrue(geometry.frontDashes.isEmpty)
+        assertTrue(!geometry.rearDashes.isEmpty)
+        assertTrue(geometry.arc.getBounds().right in 348f..351.25f)
+        geometry.update(GlobeOrientation(36f, 0f))
+        assertTrue(geometry.arc.isEmpty)
     }
 
     @Test fun matchingGeoLocationsKeepTwoVisibleMarkersAndARevealedShortConnection() {

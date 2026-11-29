@@ -5,8 +5,8 @@ import android.content.Context
 import android.content.Intent
 
 internal fun shareVpnProfile(context: Context, text: String) {
-    require(text.isNotBlank() && text.length <= MaximumSharedProfileBytes)
-    require(text.toByteArray(Charsets.UTF_8).size <= MaximumSharedProfileBytes)
+    require(text.isNotBlank() && text.length <= MAXIMUM_SHARED_PROFILE_BYTES)
+    require(text.toByteArray(Charsets.UTF_8).size <= MAXIMUM_SHARED_PROFILE_BYTES)
     val content = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, text)
@@ -17,4 +17,4 @@ internal fun shareVpnProfile(context: Context, text: String) {
 }
 
 // Reserve Binder space for chooser metadata.
-private const val MaximumSharedProfileBytes = 256 * 1024
+private const val MAXIMUM_SHARED_PROFILE_BYTES = 256 * 1024

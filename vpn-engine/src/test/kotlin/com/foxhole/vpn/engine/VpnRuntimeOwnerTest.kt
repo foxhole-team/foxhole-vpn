@@ -6,9 +6,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -57,7 +57,10 @@ class VpnRuntimeOwnerTest {
 
     @Test
     fun `replacement cannot start before previous native cleanup settles`() = runTest {
-        val old = FakeSession().apply { validated.complete(location); stopGate = CompletableDeferred() }
+        val old = FakeSession().apply {
+            validated.complete(location)
+            stopGate = CompletableDeferred()
+        }
         val first = FakeDriver().apply { opened.complete(old) }
         val next = FakeDriver()
         val owner = VpnRuntimeOwner(backgroundScope, {}, { error("unexpected poison") })
@@ -288,7 +291,10 @@ class VpnRuntimeOwnerTest {
 
     @Test
     fun `queued replacement cannot relabel old connected owner before actor acknowledgement`() = runTest {
-        val old = FakeSession().apply { validated.complete(location); stopGate = CompletableDeferred() }
+        val old = FakeSession().apply {
+            validated.complete(location)
+            stopGate = CompletableDeferred()
+        }
         val first = FakeDriver().apply { opened.complete(old) }
         val next = FakeDriver()
         val owner = VpnRuntimeOwner(backgroundScope, {}, { error("unexpected poison") })
@@ -321,7 +327,10 @@ class VpnRuntimeOwnerTest {
 
     @Test
     fun `same ticket duplicates deduplicate but a new ticket replaces even the same profile and driver`() = runTest {
-        val old = FakeSession().apply { validated.complete(location); stopGate = CompletableDeferred() }
+        val old = FakeSession().apply {
+            validated.complete(location)
+            stopGate = CompletableDeferred()
+        }
         val replacement = FakeSession().apply { validated.complete(location) }
         val driver = SequenceDriver(old, replacement)
         val owner = VpnRuntimeOwner(backgroundScope, {}, { error("unexpected poison") })
@@ -402,8 +411,11 @@ class VpnRuntimeOwnerTest {
     fun `accepted tickets are idempotent through released and retained errors while legacy retries remain`() = runTest {
         for (retainTunnel in listOf(false, true)) {
             val old = FakeSession().apply {
-                if (retainTunnel) validated.complete(location)
-                else validationError = UnknownHostException("private fixture")
+                if (retainTunnel) {
+                    validated.complete(location)
+                } else {
+                    validationError = UnknownHostException("private fixture")
+                }
             }
             val driver = FakeDriver().apply { opened.complete(old) }
             val duplicate = FakeDriver()
@@ -453,7 +465,10 @@ class VpnRuntimeOwnerTest {
     private fun profile(id: String) = VpnProfile(id, id, "VLESS", "{}")
 
     @Test fun `same-profile start queued during stop keeps the service and waits for the old tunnel release`() = runTest {
-        val old = FakeSession().apply { validated.complete(location); stopGate = CompletableDeferred() }
+        val old = FakeSession().apply {
+            validated.complete(location)
+            stopGate = CompletableDeferred()
+        }
         val next = FakeSession().apply { validated.complete(location) }
         val driver = SequenceDriver(old, next)
         var retired = 0
@@ -479,13 +494,19 @@ class VpnRuntimeOwnerTest {
         val opened = CompletableDeferred<EngineSession>()
         var starts = 0
         var aborts = 0
-        override suspend fun open(profile: VpnProfile): EngineSession { starts++; return opened.await() }
+        override suspend fun open(profile: VpnProfile): EngineSession {
+            starts++
+            return opened.await()
+        }
         override fun abortPendingTun() { aborts++ }
     }
     private class SequenceDriver(vararg sessions: EngineSession) : EngineDriver {
         private val sessions = ArrayDeque(sessions.toList())
         var starts = 0
-        override suspend fun open(profile: VpnProfile): EngineSession { starts++; return sessions.removeFirst() }
+        override suspend fun open(profile: VpnProfile): EngineSession {
+            starts++
+            return sessions.removeFirst()
+        }
         override fun abortPendingTun() = Unit
     }
     private class FakeSession : EngineSession {
@@ -504,8 +525,14 @@ class VpnRuntimeOwnerTest {
         }
         override suspend fun refreshLocation(): EngineLocation = checkNotNull(validated.await())
         override suspend fun networkChanged() = Unit
-        override suspend fun checkHealth(): Boolean { healthError?.let { throw it }; return false }
-        override suspend fun stop(): EngineStopResult { stops++; return stopGate.await() }
+        override suspend fun checkHealth(): Boolean {
+            healthError?.let { throw it }
+            return false
+        }
+        override suspend fun stop(): EngineStopResult {
+            stops++
+            return stopGate.await()
+        }
     }
     private companion object { val location = EngineLocation("US", "Example", "United States", "203.0.113.10") }
 }

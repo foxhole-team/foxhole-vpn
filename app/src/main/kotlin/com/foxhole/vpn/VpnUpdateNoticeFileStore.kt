@@ -3,22 +3,27 @@ package com.foxhole.vpn
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
 internal class VpnUpdateNoticeFileStore(
     private val file: File,
     private val generation: suspend () -> String = { "legacy" },
 ) : VpnUpdateNoticeStore {
-    constructor(context: Context) : this(File(context.noBackupFilesDir, "vpn-update-notice"),
-        { installedVpnUpdateNoticeGeneration(context.applicationContext) })
+    constructor(context: Context) : this(
+        File(context.noBackupFilesDir, "vpn-update-notice"),
+        { installedVpnUpdateNoticeGeneration(context.applicationContext) }
+    )
 
     override suspend fun currentInstallGeneration(): String = generation()
 
     override suspend fun readAcknowledgedRevision(): Int = readAcknowledgedRevision(currentInstallGeneration())
 
-    override suspend fun writeAcknowledgedRevision(revision: Int) = writeAcknowledgedRevision(currentInstallGeneration(), revision)
+    override suspend fun writeAcknowledgedRevision(revision: Int) = writeAcknowledgedRevision(
+        currentInstallGeneration(),
+        revision
+    )
 
     override suspend fun readAcknowledgedRevision(generation: String): Int = record(generation).readVersion()
 
@@ -28,9 +33,13 @@ internal class VpnUpdateNoticeFileStore(
     }
 
     private fun record(generation: String): VpnVersionFileStore {
-        require(generation == "legacy" || generation.matches(Regex("v[0-9]+-u[0-9]+"))) { "notice_install_generation_invalid" }
+        require(
+            generation == "legacy" || generation.matches(Regex("v[0-9]+-u[0-9]+"))
+        ) { "notice_install_generation_invalid" }
         // Keep the old acknowledgement untouched; every committed APK replacement owns a separate slot.
-        return VpnVersionFileStore(if (generation == "legacy") file else File(file.parentFile, "${file.name}-$generation"))
+        return VpnVersionFileStore(
+            if (generation == "legacy") file else File(file.parentFile, "${file.name}-$generation")
+        )
     }
 }
 
@@ -41,7 +50,9 @@ private suspend fun installedVpnUpdateNoticeGeneration(context: Context): String
         @Suppress("DEPRECATION")
         context.packageManager.getPackageInfo(context.packageName, 0)
     }
-    val versionCode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else {
+    val versionCode = if (Build.VERSION.SDK_INT >= 28) {
+        info.longVersionCode
+    } else {
         @Suppress("DEPRECATION")
         info.versionCode.toLong()
     }

@@ -1,7 +1,7 @@
 package com.foxhole.vpn.ui
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.hypot
@@ -14,7 +14,11 @@ class PlanetSurfaceStabilityTest {
             detailed.update(orientation)
             vector.update(orientation)
             assertEquals(detailed.landFloatCount, vector.landFloatCount)
-            assertArrayEquals(detailed.landVertices.copyOf(detailed.landFloatCount), vector.landVertices.copyOf(vector.landFloatCount), 0f)
+            assertArrayEquals(
+                detailed.landVertices.copyOf(detailed.landFloatCount),
+                vector.landVertices.copyOf(vector.landFloatCount),
+                0f
+            )
             assertEquals(0, vector.gridFloatCount)
             assertEquals(0, vector.coastFloatCount)
             assertEquals(0, vector.coastVertexFloatCount)
@@ -30,9 +34,27 @@ class PlanetSurfaceStabilityTest {
                 val orientation = GlobeOrientation(yaw.toFloat(), pitch)
                 settled.update(orientation)
                 interaction.update(orientation)
-                assertBatch("land at $orientation", settled.landVertices, settled.landFloatCount, interaction.landVertices, interaction.landFloatCount)
-                assertBatch("coast at $orientation", settled.coastLines, settled.coastFloatCount, interaction.coastLines, interaction.coastFloatCount)
-                assertBatch("grid at $orientation", settled.gridLines, settled.gridFloatCount, interaction.gridLines, interaction.gridFloatCount)
+                assertBatch(
+                    "land at $orientation",
+                    settled.landVertices,
+                    settled.landFloatCount,
+                    interaction.landVertices,
+                    interaction.landFloatCount
+                )
+                assertBatch(
+                    "coast at $orientation",
+                    settled.coastLines,
+                    settled.coastFloatCount,
+                    interaction.coastLines,
+                    interaction.coastFloatCount
+                )
+                assertBatch(
+                    "grid at $orientation",
+                    settled.gridLines,
+                    settled.gridFloatCount,
+                    interaction.gridLines,
+                    interaction.gridFloatCount
+                )
             }
         }
     }
@@ -52,7 +74,10 @@ class PlanetSurfaceStabilityTest {
                 val x = 200f + 145f * point[0]
                 val y = 193f - 145f * point[1]
                 assertTrue("Fixture has no source coast", hasNearbyCoast(settled, x, y))
-                assertTrue("Island coast vanished during interaction at $longitude,$latitude offset=$offset", hasNearbyCoast(interaction, x, y))
+                assertTrue(
+                    "Island coast vanished during interaction at $longitude,$latitude offset=$offset",
+                    hasNearbyCoast(interaction, x, y)
+                )
             }
         }
     }
@@ -65,8 +90,20 @@ class PlanetSurfaceStabilityTest {
             val orientation = GlobeOrientation(quarterDegree / 4f, 0f)
             settled.update(orientation)
             interaction.update(orientation)
-            assertBatch("limb land", settled.landVertices, settled.landFloatCount, interaction.landVertices, interaction.landFloatCount)
-            assertBatch("limb coast", settled.coastLines, settled.coastFloatCount, interaction.coastLines, interaction.coastFloatCount)
+            assertBatch(
+                "limb land",
+                settled.landVertices,
+                settled.landFloatCount,
+                interaction.landVertices,
+                interaction.landFloatCount
+            )
+            assertBatch(
+                "limb coast",
+                settled.coastLines,
+                settled.coastFloatCount,
+                interaction.coastLines,
+                interaction.coastFloatCount
+            )
         }
     }
 
@@ -78,7 +115,13 @@ class PlanetSurfaceStabilityTest {
             val orientation = GlobeOrientation(yaw.toFloat(), 35f)
             legacy.update(orientation)
             native.update(orientation)
-            assertBatch("legacy coast", native.coastLines, native.coastFloatCount, legacy.coastLines, legacy.coastFloatCount)
+            assertBatch(
+                "legacy coast",
+                native.coastLines,
+                native.coastFloatCount,
+                legacy.coastLines,
+                legacy.coastFloatCount
+            )
             assertEquals(0, legacy.coastVertexFloatCount)
             assertTrue(legacy.coastVertices.isEmpty())
             assertTrue(native.coastVertexFloatCount > 0)

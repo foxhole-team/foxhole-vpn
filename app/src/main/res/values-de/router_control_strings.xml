@@ -22,7 +22,7 @@
     <string name="router_control_client_name">Clientname</string>
     <string name="router_control_client_details">Profil verwalten</string>
     <string name="router_control_import_phone">AUF TELEFON IMPORTIEREN</string>
-    <string name="router_control_imported">Profil importiert</string>
+    <string name="router_control_imported">VPN-Profil erfolgreich importiert</string>
     <string name="router_control_show_qr">QR anzeigen</string>
     <string name="router_control_qr_description">QR-Code des VPN-Profils %1$s</string>
     <string name="router_control_qr_unavailable">QR für dieses Profil nicht verfügbar</string>
@@ -31,7 +31,7 @@
     <string name="router_control_create_help">Hysteria2-Client. Erfordert eine öffentliche Routeradresse und einen eingerichteten eingehenden VPN-Zugang.</string>
     <string name="router_control_enable_help">Die Routerverwaltung aktivieren oder deaktivieren.</string>
     <string name="router_control_country_help">Das Land wird über die Internetverbindung des Routers ermittelt. Tippen Sie auf die Flagge, um es zu ändern.</string>
-    <string name="router_control_home_help">Smart trennt nur das aktive Heim-VPN-Profil dieses gekoppelten Routers, wenn dessen authentifiziertes WLAN-Heimnetz und VPN-Routing bestätigt sind. Beim Wechsel ins Mobilfunknetz wird dasselbe unveränderte Profil wieder verbunden. Heim-VPN-Server und Mobilfunkverwaltung müssen aktiviert sein. Andere Profile, andere WLAN-Netze und manuelle Aktionen werden nicht übersteuert. Smart ist standardmäßig aus und benötigt die Überwachungsbenachrichtigung. Die Wiederverbindung wird bis 90 Sekunden nach Verlust des WLAN-Heimnetzes versucht, nicht nach der VPN-Pause. Manuelle Steuerung oder Profiländerungen beenden den Übergang.</string>
+    <string name="router_control_home_help">Smart pausiert nur das aktive VPN-Profil dieses gekoppelten Routers, nachdem das Heim-WLAN und das Router-VPN geprüft wurden. Im Mobilfunk oder in einem anderen WLAN verbindet Smart dasselbe Profil innerhalb von 90 Sekunden erneut oder bietet die Verbindung in der Benachrichtigung an. Ein manueller Stopp oder Profilwechsel bricht den Vorgang ab. Aktivieren Sie den Heim-VPN-Server, die mobile Verwaltung und die Überwachungsbenachrichtigung.</string>
     <string name="router_control_vpn_help">Das ausgewählte Routerprofil starten oder stoppen. Zum Auswählen auf ein Profil tippen, für Aktionen gedrückt halten.</string>
     <string name="router_control_lan_help">Wählen Sie für jedes Gerät VPN oder „Ohne VPN“. Standardmäßig wird VPN verwendet. Der Start des VPN-Profils wird getrennt gesteuert.</string>
     <string name="router_control_clients_help">Öffnen Sie ein VPN-Profil für QR-Code, Import, Weitergabe oder Löschung.</string>

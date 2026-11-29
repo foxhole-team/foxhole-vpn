@@ -6,24 +6,33 @@ import com.foxhole.vpn.profile.VpnProfileImporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-internal class VpnRouterProfileImports(private val controller: DefaultVpnController,
-    private val pairings: EncryptedRouterPairingStore) {
+internal class VpnRouterProfileImports(
+    private val controller: DefaultVpnController,
+    private val pairings: EncryptedRouterPairingStore
+) {
     suspend fun authenticated(value: RouterAuthenticatedProfileImport): Boolean {
-        val saved = pairings.read() ?: throw RouterApiFailure(RouterApiError.CONFLICT)
+        val saved = pairings.read() ?: conflictingRouterState()
         try {
-            if (saved.id != value.marker.pairingId || saved.identity != value.identity || !saved.active ||
-                !value.marker.matches(value.sourceUri, saved.id)) throw RouterApiFailure(RouterApiError.CONFLICT)
+            if (saved.id != value.marker.pairingId || saved.identity != value.identity) conflictingRouterState()
+            if (!saved.active || !value.marker.matches(value.sourceUri, saved.id)) conflictingRouterState()
         } finally { saved.clear() }
         val digest = withContext(Dispatchers.IO) {
             val profile = VpnProfileImporter().import(value.content, allowInsecureTls = false).profiles.singleOrNull()
-                ?: throw RouterApiFailure(RouterApiError.INVALID_RESPONSE)
+                ?: invalidRouterResponse()
             routerProfileDigest(profile.normalizedConfigJson)
         }
         val result = controller.importProfiles(value.content, allowInsecureTls = false)
         if (result !is VpnImportResult.Success || result.rejected != 0 || result.added + result.updated == 0) return false
-        val reference = controller.routerImportedProfileReference(digest) ?: throw RouterApiFailure(RouterApiError.CONFLICT)
-        pairings.trustProfile(value.identity, RouterTrustedProfile(reference.first, reference.second,
-            value.identity.certificateSha256, value.marker))
-        return controller.routerImportedProfileReference(digest) == reference
+        val reference = controller.routerPhone.importedProfileReference(digest) ?: conflictingRouterState()
+        pairings.trustProfile(
+            value.identity,
+            RouterTrustedProfile(
+                reference.first,
+                reference.second,
+                value.identity.certificateSha256,
+                value.marker
+            )
+        )
+        return controller.routerPhone.importedProfileReference(digest) == reference
     }
 }

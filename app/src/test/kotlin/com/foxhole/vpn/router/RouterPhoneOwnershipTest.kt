@@ -12,9 +12,16 @@ import org.junit.Test
 
 class RouterPhoneOwnershipTest {
     private val owner = RouterPhoneSession("profile", 3, 17)
-    private val ui = VpnUiState(isReady = true, selectedProfileId = "profile", profileRevision = 3,
-        phase = VpnPhase.CONNECTED, hasOwnedTunnel = true, connectionId = 17)
-    private val runtime = EngineSnapshot(phase = EnginePhase.CONNECTED, hasOwnedTunnel = true, profileId = "profile", commandTicket = 17)
+    private val ui = VpnUiState(
+        isReady = true,
+        selectedProfileId = "profile",
+        profileRevision = 3,
+        phase = VpnPhase.CONNECTED,
+        hasOwnedTunnel = true,
+        connectionId = 17
+    )
+    private val runtime =
+        EngineSnapshot(phase = EnginePhase.CONNECTED, hasOwnedTunnel = true, profileId = "profile", commandTicket = 17)
     private val receipt = RouterPausedPhone(RouterAutomaticPause(owner, "paired"), 18, 2)
     private val idleUi = ui.copy(phase = VpnPhase.IDLE, hasOwnedTunnel = false, connectionId = null)
     private val idleRuntime = EngineSnapshot()
@@ -35,8 +42,36 @@ class RouterPhoneOwnershipTest {
         assertTrue(routerResumeOwned(receipt, receipt, idleUi, idleRuntime, 18, 2, false, true, false))
         assertFalse(routerResumeOwned(receipt, receipt, idleUi, idleRuntime, 19, 2, false, true, false))
         assertFalse(routerResumeOwned(receipt, receipt, idleUi, idleRuntime, 18, 3, false, true, false))
-        assertFalse(routerResumeOwned(receipt, receipt, idleUi.copy(profileRevision = 4), idleRuntime, 18, 2, false, true, false))
-        assertFalse(routerResumeOwned(receipt, receipt, idleUi.copy(selectedProfileId = "other"), idleRuntime, 18, 2, false, true, false))
+        assertFalse(
+            routerResumeOwned(
+                receipt,
+                receipt,
+                idleUi.copy(
+                    profileRevision = 4
+                ),
+                idleRuntime,
+                18,
+                2,
+                false,
+                true,
+                false
+            )
+        )
+        assertFalse(
+            routerResumeOwned(
+                receipt,
+                receipt,
+                idleUi.copy(
+                    selectedProfileId = "other"
+                ),
+                idleRuntime,
+                18,
+                2,
+                false,
+                true,
+                false
+            )
+        )
     }
 
     @Test fun resumeCannotReplaceAnotherVpnOrInterruptAPendingTunnel() {
@@ -61,9 +96,10 @@ class RouterPhoneOwnershipTest {
         assertFalse(routerAutomaticLeaseProtected(null, 17, "profile", 3, true))
     }
 
-
     @Test fun reservedPreparedStartProtectsAutomaticRefreshWhileLeaseOwnerRemappingIsSuspended() {
-        val profile = com.foxhole.vpn.profile.VpnProfileImporter().import("vless://00000000-0000-0000-0000-000000000001@1.1.1.1:443?security=tls&sni=example.com#Fixture").profiles.single()
+        val profile = com.foxhole.vpn.profile.VpnProfileImporter().import(
+            "vless://00000000-0000-0000-0000-000000000001@1.1.1.1:443?security=tls&sni=example.com#Fixture"
+        ).profiles.single()
         val oldOwner = RouterPhoneSession(profile.id, 3, 17)
         val plan = prepareRouterDialCandidate(profile, oldOwner) { error("literal") }.leased("a".repeat(32), 60000)
         assertFalse(routerAutomaticLeaseProtected(oldOwner, 19, profile.id, 3, true))
@@ -73,5 +109,4 @@ class RouterPhoneOwnershipTest {
         assertFalse(routerAutomaticPreparedLeaseProtected(19L to plan, 19, profile.id, 3, false, 10000))
         assertFalse(routerAutomaticPreparedLeaseProtected(19L to plan, 19, profile.id, 3, true, 60000))
     }
-
 }

@@ -72,7 +72,15 @@ class EngineNetworkPolicyTest {
     @Test fun freshHandoverNeverBypassesModernOwnerUidOrAcceptsAmbiguity() {
         val foreign = candidate(135, vpn = true, ownerUid = 10111)
         assertNull(ownedVpnNetwork(listOf(foreign), ownUid, 37, setOf(135), freshOwnedTun = true))
-        assertNull(ownedVpnNetwork(listOf(foreign, foreign.copy(handle = 136)), ownUid, 26, setOf(135, 136), freshOwnedTun = true))
+        assertNull(
+            ownedVpnNetwork(
+                listOf(foreign, foreign.copy(handle = 136)),
+                ownUid,
+                26,
+                setOf(135, 136),
+                freshOwnedTun = true
+            )
+        )
     }
 
     private fun candidate(

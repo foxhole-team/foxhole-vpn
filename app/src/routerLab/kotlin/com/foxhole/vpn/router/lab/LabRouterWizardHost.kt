@@ -78,8 +78,8 @@ private fun WizardContent(wizard: RouterWizardCoordinator, controller: DefaultVp
                 RouterWizardActions(
                     inspect = { address -> requestAccess { if (owned(renderedGeneration)) action { wizard.inspectAddress(address) } } },
                     trust = { action { wizard.acceptIdentity() } },
-                    installProtocols = { if (owned(renderedGeneration)) wizard.installProtocols(it) },
-                    confirmInstallProtocols = { action { wizard.confirmInstallProtocols() } },
+                    installProtocols = { if (owned(renderedGeneration)) wizard.installation.installProtocols(it) },
+                    confirmInstallProtocols = { action { wizard.installation.confirmInstallProtocols() } },
                     login = { credential -> if (owned(renderedGeneration)) wizard.login(credential) else credential.fill('\u0000') },
                     newPin = { credential -> action(credential) { wizard.changePin(credential) } },
                     install = { action { wizard.install() } }, options = { if (owned(renderedGeneration)) wizard.options(it) },

@@ -3,14 +3,31 @@ package com.foxhole.vpn.router
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.json.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
 import okhttp3.ConnectionSpec
 import okhttp3.Dns
 import okhttp3.OkHttpClient
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.net.*
+import java.net.ConnectException
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.net.Socket
+import java.net.SocketAddress
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.attribute.PosixFilePermission
@@ -21,7 +38,11 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import javax.net.SocketFactory
-import javax.net.ssl.*
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLException
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.TrustManager
+import javax.net.ssl.X509TrustManager
 
 /** Real SSH install, TLS pairing and authenticated settings on one owned disposable router. */
 class RouterDefaultSetupLabTest {
@@ -113,7 +134,7 @@ class RouterDefaultSetupLabTest {
                         assertEquals(setOf(RouterInstallProtocol.HYSTERIA2), wizard.state.value.installSelection?.protocols)
                         assertFalse(wizard.state.value.installSelection!!.includeServer)
                         if (!fixture.initialAutoUpdate) wizard.options(wizard.state.value.options.copy(autoUpdateEnabled = false))
-                        wizard.confirmInstallProtocols()
+                        wizard.installation.confirmInstallProtocols()
                         val actualKey = network.ssh(fixture.logicalAddress, null).use { client ->
                             try { client.connectForDiscovery(); error("Expected SSH key review") }
                             catch (review: RouterSshTrustRequired) { review.key }

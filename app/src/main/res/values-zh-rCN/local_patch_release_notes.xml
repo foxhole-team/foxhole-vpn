@@ -4,4 +4,15 @@
     <string name="vpn_release_notes_router_cleanup_104">改进了路由器设置过程中的资源释放和错误提示</string>
     <string name="vpn_release_notes_router_setup_106">修复了通过应用首次安装和设置路由器的问题</string>
     <string name="vpn_release_notes_help_106">更新了帮助章节</string>
+    <string name="vpn_release_notes_performance_107">性能改进</string>
+    <string name="vpn_release_notes_home_screen_107">更新了应用主屏幕</string>
+    <string name="vpn_release_notes_night_widgets_107">在夜间主题下，小组件使用深色配色</string>
+    <string name="vpn_release_notes_hide_hints_107">可以在“帮助”中隐藏提示</string>
+    <string name="vpn_release_notes_router_management_107">更新了路由器管理功能</string>
+    <string name="vpn_release_notes_home_vpn_107">回到家庭网络时，家庭 VPN 可以暂停连接，离开后可自动重新连接</string>
+    <string name="vpn_release_notes_interface_107">更新并改进了应用界面</string>
+    <string name="vpn_release_notes_widget_design_107">更新了主屏幕小组件的外观</string>
+    <string name="vpn_release_notes_compact_widget_107">新增紧凑型按钮小组件</string>
+    <string name="vpn_notice_hide_app_hints">隐藏应用内提示</string>
+    <string name="vpn_release_notes_router_wifi_management">连接家庭 Wi-Fi 时，可以在任意 VPN 模式下管理已配对的路由器。</string>
 </resources>

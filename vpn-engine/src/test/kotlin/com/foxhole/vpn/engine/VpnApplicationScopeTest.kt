@@ -1,8 +1,8 @@
 package com.foxhole.vpn.engine
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VpnApplicationScopeTest {

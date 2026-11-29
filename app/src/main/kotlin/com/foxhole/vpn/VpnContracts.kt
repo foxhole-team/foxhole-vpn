@@ -30,6 +30,8 @@ data class VpnSettings(
     val fontStyle: VpnFontStyle = VpnFontStyle.PIXEL,
     val appRouting: VpnAppRouting = VpnAppRouting(),
     val hideRouterManagement: Boolean = false,
+    val hideHints: Boolean = true,
+    val widgetOpacityPercent: Int = 50,
 )
 
 data class VpnProfileSummary(
@@ -82,6 +84,7 @@ data class VpnUiState(
     val connectionId: Long? = null,
     val deviceLocation: VpnDeviceLocation = VpnDeviceLocation(),
     val profileRevision: Long = 0,
+    val startupExpiryOwnerKey: String? = null,
 ) {
     val selectedProfile: VpnProfileSummary?
         get() = profiles.firstOrNull { it.id == selectedProfileId }
@@ -116,7 +119,11 @@ interface VpnController {
     suspend fun removeProfile(id: String)
     suspend fun removeProfile(id: String, expectedProfileRevision: Long) {
         val current = state.value
-        if (current.profileRevision == expectedProfileRevision && !current.canDisconnect && !current.isConnected) removeProfile(id)
+        if (current.profileRevision == expectedProfileRevision && !current.canDisconnect && !current.isConnected) {
+            removeProfile(
+                id
+            )
+        }
     }
     suspend fun updateSettings(settings: VpnSettings)
     suspend fun updateAppRouting(transform: (VpnAppRouting) -> VpnAppRouting) {
@@ -130,3 +137,9 @@ interface VpnController {
         return appLanguageSettingsReady && settings.value.language == language
     }
 }
+
+internal val VpnUiState.showsRuntimeStatus: Boolean
+    get() = isReady || canDisconnect || phase == VpnPhase.ERROR
+
+internal val VpnUiState.disconnectionComplete: Boolean
+    get() = phase == VpnPhase.IDLE && !hasOwnedTunnel && !hasPendingStart

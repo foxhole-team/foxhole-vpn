@@ -24,7 +24,12 @@ class ProfileMutationTransactionTest {
         val candidate = before.copy(config = "v2")
         var disk = before
         var published = before
-        val result = commitProfileMutation(before, candidate, { transform -> transform(disk).also { disk = it } }, { true }) {
+        val result = commitProfileMutation(
+            before,
+            candidate,
+            { transform -> transform(disk).also { disk = it } },
+            { true }
+        ) {
             published = it
             true
         }
@@ -37,7 +42,15 @@ class ProfileMutationTransactionTest {
     fun aRefusedOwnerNeverBeginsAWriteOrClaimsSuccess() = runTest {
         var writes = 0
         var publishes = 0
-        val result = commitProfileMutation(1, 2, { transform -> writes++; transform(1) }, { false }) {
+        val result = commitProfileMutation(
+            1,
+            2,
+            { transform ->
+                writes++
+                transform(1)
+            },
+            { false }
+        ) {
             publishes++
             true
         }
@@ -60,14 +73,26 @@ class ProfileMutationTransactionTest {
         var writes = 0
         var result: ProfileMutationResult? = null
         val job = launch {
-            result = commitProfileMutation(before, candidate, { transform ->
-                disk = transform(disk)
-                if (++writes == 1) { written.complete(Unit); release.await() }
-                disk
-            }, { profileMutationAdmitted(expected, current, true, null) }) {
+            result = commitProfileMutation(
+                before,
+                candidate,
+                { transform ->
+                    disk = transform(disk)
+                    if (++writes == 1) {
+                        written.complete(Unit)
+                        release.await()
+                    }
+                    disk
+                },
+                { profileMutationAdmitted(expected, current, true, null) }
+            ) {
                 synchronized(commands) {
-                    if (!profileMutationAdmitted(expected, current, true, null)) false
-                    else { published += it; true }
+                    if (!profileMutationAdmitted(expected, current, true, null)) {
+                        false
+                    } else {
+                        published += it
+                        true
+                    }
                 }
             }
         }
@@ -99,13 +124,25 @@ class ProfileMutationTransactionTest {
         var reconnects = 0
         var result: ProfileMutationResult? = null
         val job = launch {
-            result = commitProfileMutation(1, 2, { transform ->
-                disk = transform(disk)
-                if (++writes == 1) { written.complete(Unit); release.await() }
-                disk
-            }, { profileMutationAdmitted(expected, current, true, null) }) {
-                if (!profileMutationAdmitted(expected, current, true, null)) false
-                else { reconnects++; true }
+            result = commitProfileMutation(
+                1,
+                2,
+                { transform ->
+                    disk = transform(disk)
+                    if (++writes == 1) {
+                        written.complete(Unit)
+                        release.await()
+                    }
+                    disk
+                },
+                { profileMutationAdmitted(expected, current, true, null) }
+            ) {
+                if (!profileMutationAdmitted(expected, current, true, null)) {
+                    false
+                } else {
+                    reconnects++
+                    true
+                }
             }
         }
         runCurrent()
@@ -129,12 +166,20 @@ class ProfileMutationTransactionTest {
         val written = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
         val job = launch {
-            commitProfileMutation(1, 2, { transform ->
-                disk = transform(disk)
-                written.complete(Unit)
-                release.await()
-                disk
-            }, { true }) { published = it; true }
+            commitProfileMutation(
+                1,
+                2,
+                { transform ->
+                    disk = transform(disk)
+                    written.complete(Unit)
+                    release.await()
+                    disk
+                },
+                { true }
+            ) {
+                published = it
+                true
+            }
         }
         runCurrent()
         written.await()
@@ -151,7 +196,18 @@ class ProfileMutationTransactionTest {
         var publishes = 0
         val job = launch(start = CoroutineStart.UNDISPATCHED) {
             currentCoroutineContext().cancel()
-            commitProfileMutation(1, 2, { transform -> writes++; transform(1) }, { true }) { publishes++; true }
+            commitProfileMutation(
+                1,
+                2,
+                { transform ->
+                    writes++
+                    transform(1)
+                },
+                { true }
+            ) {
+                publishes++
+                true
+            }
         }
         job.join()
         assertTrue(job.isCancelled)
@@ -166,12 +222,20 @@ class ProfileMutationTransactionTest {
         val queued = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
         val job = launch {
-            commitProfileMutation(1, 2, { transform ->
-                queued.complete(Unit)
-                release.await()
-                disk = transform(disk)
-                disk
-            }, { true }) { publishes++; true }
+            commitProfileMutation(
+                1,
+                2,
+                { transform ->
+                    queued.complete(Unit)
+                    release.await()
+                    disk = transform(disk)
+                    disk
+                },
+                { true }
+            ) {
+                publishes++
+                true
+            }
         }
         runCurrent()
         queued.await()
@@ -192,12 +256,25 @@ class ProfileMutationTransactionTest {
         val written = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
         val job = launch {
-            commitProfileMutation(1, 2, { transform ->
-                disk = transform(disk)
-                if (++writes == 1) { written.complete(Unit); release.await() }
-                disk
-            }, { current }) {
-                if (current) { published = it; true } else false
+            commitProfileMutation(
+                1,
+                2,
+                { transform ->
+                    disk = transform(disk)
+                    if (++writes == 1) {
+                        written.complete(Unit)
+                        release.await()
+                    }
+                    disk
+                },
+                { current }
+            ) {
+                if (current) {
+                    published = it
+                    true
+                } else {
+                    false
+                }
             }
         }
         runCurrent()
@@ -222,12 +299,17 @@ class ProfileMutationTransactionTest {
         var published = before
         var current = expected
         var newerStart = -1L
-        val result = commitProfileMutation(before, candidate, { transform ->
-            disk = transform(disk)
-            newerStart = commands.reserveStart()
-            current = owner(commands, VpnPhase.CONNECTING)
-            disk
-        }, { profileMutationAdmitted(expected, current, false, null) }) {
+        val result = commitProfileMutation(
+            before,
+            candidate,
+            { transform ->
+                disk = transform(disk)
+                newerStart = commands.reserveStart()
+                current = owner(commands, VpnPhase.CONNECTING)
+                disk
+            },
+            { profileMutationAdmitted(expected, current, false, null) }
+        ) {
             published = it
             true
         }
@@ -249,12 +331,18 @@ class ProfileMutationTransactionTest {
         var published = 1
         var phaseAtPublication: VpnPhase? = null
         var replacement: Long? = null
-        val result = commitProfileMutation(1, 2, { transform -> transform(disk).also { disk = it } }, {
-            profileMutationAdmitted(expected, current, true, null)
-        }) {
+        val result = commitProfileMutation(
+            1,
+            2,
+            { transform -> transform(disk).also { disk = it } },
+            {
+                profileMutationAdmitted(expected, current, true, null)
+            }
+        ) {
             synchronized(commands) {
-                if (!profileMutationAdmitted(expected, current, true, null)) false
-                else {
+                if (!profileMutationAdmitted(expected, current, true, null)) {
+                    false
+                } else {
                     assertEquals(ProfileMutationAction.RECONNECT, profileMutationAction(expected, false, true, null))
                     replacement = commands.reserveStartIfCurrent(expected.generation)
                     current = owner(commands, VpnPhase.STOPPING, true)
@@ -303,12 +391,18 @@ class ProfileMutationTransactionTest {
         var blocked = false
         var newerStart = -1L
         try {
-            commitProfileMutation(1, 2, { transform ->
-                if (++writes == 2) throw java.io.IOException("Owned write failure")
-                disk = transform(disk)
-                newerStart = commands.reserveStart()
-                disk
-            }, { true }, onRollbackFailure = { blocked = true }) {
+            commitProfileMutation(
+                1,
+                2,
+                { transform ->
+                    if (++writes == 2) throw java.io.IOException("Owned write failure")
+                    disk = transform(disk)
+                    newerStart = commands.reserveStart()
+                    disk
+                },
+                { true },
+                onRollbackFailure = { blocked = true }
+            ) {
                 false
             }
             fail("Rollback failure must be reported")
@@ -329,11 +423,17 @@ class ProfileMutationTransactionTest {
         var disk = 1
         var blocked = false
         try {
-            commitProfileMutation(1, 2, { transform ->
-                if (++writes == 2) throw cancelled
-                disk = transform(disk)
-                disk
-            }, { true }, onRollbackFailure = { blocked = true }) { false }
+            commitProfileMutation(
+                1,
+                2,
+                { transform ->
+                    if (++writes == 2) throw cancelled
+                    disk = transform(disk)
+                    disk
+                },
+                { true },
+                onRollbackFailure = { blocked = true }
+            ) { false }
             fail("Rollback cancellation must propagate")
         } catch (failure: CancellationException) {
             assertTrue(generateSequence<Throwable>(failure) { it.cause }.take(8).any { it === cancelled })
@@ -348,7 +448,10 @@ class ProfileMutationTransactionTest {
         val connected = ProfileMutationOwner(1L, VpnPhase.CONNECTED, true, false)
         assertEquals(ProfileMutationAction.STOP, profileMutationAction(connected, true, true, null))
         assertEquals(ProfileMutationAction.KEEP, profileMutationAction(connected, false, false, null))
-        assertEquals(ProfileMutationAction.KEEP, profileMutationAction(connected.copy(phase = VpnPhase.IDLE), true, true, null))
+        assertEquals(
+            ProfileMutationAction.KEEP,
+            profileMutationAction(connected.copy(phase = VpnPhase.IDLE), true, true, null)
+        )
     }
 
     private fun owner(commands: ConnectionCommandFence, phase: VpnPhase = VpnPhase.IDLE, owned: Boolean = false) =

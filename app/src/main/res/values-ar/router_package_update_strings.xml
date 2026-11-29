@@ -6,7 +6,7 @@
     <string name="router_updates_available_version">الإصدار المتاح: %1$s</string>
     <string name="router_updates_auto">التحديث التلقائي</string>
     <string name="router_updates_auto_help">عند التفعيل، يتحقق الموجّه من تحديثات حزمة FoxHole المتحقق منها ويثبّتها كل 24 ساعة. يمكنك تعطيل ذلك أثناء التثبيت أو لاحقًا في إعدادات الموجّه. تبقى السياسة على الموجّه بعد إلغاء الاقتران.</string>
-    <string name="router_updates_apply">تحديث</string>
+    <string name="router_updates_apply">تنزيل وتطبيق</string>
     <string name="router_updates_check">تحقق</string>
     <string name="router_updates_status">التحقق من الحالة</string>
     <string name="router_updates_waiting">بانتظار حالة الموجّه</string>
@@ -20,8 +20,9 @@
     <string name="router_updates_reconnect_note">ستتم إعادة اتصال VPN أثناء التحديث.</string>
     <string name="router_updates_running">قيد التنفيذ</string>
     <string name="router_updates_unsupported">تحديثات الحزم غير متاحة لهذا الموجّه.</string>
-    <string name="router_updates_current">محدَّث</string>
-    <string name="router_updates_available">يتوفر تحديث</string>
+    <string name="router_updates_current">الإصدار المثبّت محدّث</string>
+    <string name="router_package_update_required">يلزم التحديث</string>
+    <string name="router_updates_available">يتوفر إصدار أحدث من البرنامج</string>
     <string name="router_updates_check_failed">تعذر التحقق من وجود تحديثات</string>
     <string name="router_updates_not_checked">لم يُتحقق بعد</string>
     <string name="router_updates_step_release">جارٍ فحص الإصدار</string>
@@ -45,4 +46,10 @@
     <string name="router_updates_disconnect_before_update">افصل VPN الموجّه قبل التحديث</string>
     <string name="router_updates_checking">جارٍ التحقق من التحديثات</string>
     <string name="router_updates_core_current">وحدات FoxHole Core محدّثة</string>
+    <string name="router_package_update_screen">تحديث FoxHole OpenWRT</string>
+    <string name="router_package_installed_version">الإصدار الحالي</string>
+    <string name="router_package_target_version">الإصدار المتاح للتنزيل</string>
+    <string name="router_package_release_notes">ما الجديد</string>
+    <string name="router_package_notes_loading">جارٍ تحميل التغييرات…</string>
+    <string name="router_package_notes_unavailable">قائمة التغييرات غير متاحة</string>
 </resources>

@@ -17,12 +17,20 @@ internal class RouterPhoneLeaseKeeper(
     private val elapsedMs: () -> Long,
     private val localNetworkAccess: () -> Boolean,
 ) {
-    private class Lease(val link: RouterHomeLink, val owner: RouterPhoneSession, val manualGeneration: Long, val createdAt: Long) {
+    private class Lease(
+        val link: RouterHomeLink,
+        val owner: RouterPhoneSession,
+        val manualGeneration: Long,
+        val createdAt: Long
+    ) {
         var job: Job? = null
+
         @Volatile var transferred = false
+
         @Volatile var pendingSince: Long? = createdAt
     }
     private val ownership = Any()
+
     @Volatile private var lease: Lease? = null
     val owner: RouterPhoneSession? get() = lease?.owner
 
@@ -34,11 +42,14 @@ internal class RouterPhoneLeaseKeeper(
 
     fun retain(link: RouterHomeLink, owner: RouterPhoneSession, manualGeneration: Long): Boolean {
         val accepted = Lease(link, owner, manualGeneration, elapsedMs())
-        if (link.phoneLeaseOwner != owner || !currentPhone(accepted) || !localNetworkAccess() || (link.phoneLeaseDeadline ?: 0) <= elapsedMs()) return false
-        val old = synchronized(ownership) { lease.also {
-            if (it?.link === link) it.transferred = true
-            lease = accepted
-        } }
+        if (link.phoneLeaseOwner != owner || !currentPhone(accepted)) return false
+        if (!localNetworkAccess() || (link.phoneLeaseDeadline ?: 0) <= elapsedMs()) return false
+        val old = synchronized(ownership) {
+            lease.also {
+                if (it?.link === link) it.transferred = true
+                lease = accepted
+            }
+        }
         old?.job?.cancel()
         if (old?.link !== link) old?.link?.close()
         accepted.job = scope.launch { maintain(accepted) }
@@ -47,7 +58,9 @@ internal class RouterPhoneLeaseKeeper(
 
     fun borrow(): RouterHomeLink? {
         val current = lease ?: return null
-        return current.link.takeIf { currentPhone(current) && localNetworkAccess() && pairedWifi(current) && (it.phoneLeaseDeadline ?: 0) > elapsedMs() }
+        return current.link.takeIf {
+            currentPhone(current) && localNetworkAccess() && pairedWifi(current) && (it.phoneLeaseDeadline ?: 0) > elapsedMs()
+        }
     }
 
     fun owns(link: RouterHomeLink): Boolean = lease?.link === link
@@ -55,7 +68,8 @@ internal class RouterPhoneLeaseKeeper(
     fun adopt(link: RouterHomeLink): Boolean {
         val adopted = synchronized(ownership) {
             val current = lease?.takeIf { it.link === link } ?: return false
-            if (!currentPhone(current) || !localNetworkAccess() || !pairedWifi(current) || (link.phoneLeaseDeadline ?: 0) <= elapsedMs()) return false
+            if (!currentPhone(current) || !localNetworkAccess()) return false
+            if (!pairedWifi(current) || (link.phoneLeaseDeadline ?: 0) <= elapsedMs()) return false
             current.transferred = true
             lease = null
             current
@@ -70,19 +84,46 @@ internal class RouterPhoneLeaseKeeper(
         if (state.selectedProfileId != current.owner.profileId || state.profileRevision != current.owner.profileRevision) return false
         val elapsed = elapsedMs()
         return synchronized(current) {
-            if (state.connected == current.owner) { current.pendingSince = null; true }
-            else if (state.connected == null && state.pending == current.owner && !state.idle &&
-                phone.changes.value.phase in setOf(VpnPhase.CONNECTING, VpnPhase.VALIDATING)) {
+            if (state.connected == current.owner) {
+                current.pendingSince = null
+                true
+            } else if (state.connected == null && state.pending == current.owner && pendingTransition(state.idle)) {
                 val since = current.pendingSince ?: elapsed.also { current.pendingSince = it }
                 elapsed >= since && elapsed - since < 30000
-            } else false
+            } else {
+                false
+            }
         }
     }
+
+    private fun pendingTransition(idle: Boolean): Boolean =
+        !idle && phone.changes.value.phase in setOf(VpnPhase.CONNECTING, VpnPhase.VALIDATING)
 
     private fun pairedWifi(current: Lease): Boolean = try { current.link.wifiIsPaired() } catch (_: Exception) { false }
 
     private fun stillOwned(current: Lease): Boolean = lease === current && !current.transferred &&
         currentPhone(current) && localNetworkAccess() && pairedWifi(current)
+
+    private suspend fun renewForNextPoll(current: Lease): Long? {
+        val deadline = current.link.phoneLeaseDeadline ?: return null
+        if (elapsedMs() >= deadline) return null
+        var waitMs = 20000L
+        try {
+            current.link.renewPhoneLease(current.owner) { stillOwned(current) }
+            currentCoroutineContext().ensureActive()
+        } catch (
+            cancelled: CancellationException
+        ) { throw cancelled } catch (
+            _: RouterHomePairingChanged
+        ) { return null } catch (failure: RouterApiFailure) {
+            if (failure.kind != RouterApiError.NETWORK) return null
+            waitMs = 5000
+        } catch (_: Exception) { waitMs = 5000 }
+        val now = elapsedMs()
+        waitMs = minOf(waitMs, ((current.link.phoneLeaseDeadline ?: deadline) - now).coerceAtLeast(1))
+        current.pendingSince?.let { since -> waitMs = minOf(waitMs, (30000 - (now - since)).coerceAtLeast(1)) }
+        return waitMs
+    }
 
     private suspend fun maintain(current: Lease) = coroutineScope {
         val events = Channel<Unit>(Channel.CONFLATED)
@@ -91,26 +132,14 @@ internal class RouterPhoneLeaseKeeper(
         val networks = launch { current.link.changes.collect { events.trySend(Unit) } }
         try {
             while (stillOwned(current)) {
-                val deadline = current.link.phoneLeaseDeadline ?: break
-                if (elapsedMs() >= deadline) break
-                var waitMs = 20000L
-                try {
-                    current.link.renewPhoneLease(current.owner) { stillOwned(current) }
-                    currentCoroutineContext().ensureActive()
-                } catch (cancelled: CancellationException) { throw cancelled }
-                catch (fatal: RouterHomePairingChanged) { break }
-                catch (failure: RouterApiFailure) {
-                    if (failure.kind != RouterApiError.NETWORK) break
-                    waitMs = 5000
-                }
-                catch (_: Exception) { waitMs = 5000 }
-                val now = elapsedMs()
-                waitMs = minOf(waitMs, ((current.link.phoneLeaseDeadline ?: deadline) - now).coerceAtLeast(1))
-                current.pendingSince?.let { since -> waitMs = minOf(waitMs, (30000 - (now - since)).coerceAtLeast(1)) }
+                val waitMs = renewForNextPoll(current) ?: break
                 withTimeoutOrNull(waitMs) { events.receive() }
             }
         } finally {
-            states.cancel(); commands.cancel(); networks.cancel(); events.close()
+            states.cancel()
+            commands.cancel()
+            networks.cancel()
+            events.close()
             synchronized(ownership) { if (lease === current) lease = null }
             if (!current.transferred) current.link.close()
         }

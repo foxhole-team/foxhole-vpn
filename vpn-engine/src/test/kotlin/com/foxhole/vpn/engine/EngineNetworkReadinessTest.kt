@@ -48,7 +48,15 @@ class EngineNetworkReadinessTest {
 
     @Test fun stopCancellationEndsPollingWithoutWaitingForTheDeadline() = runTest {
         var polls = 0
-        val pending = async { awaitAccessibleVpnNetwork({ polls++; 1L }, { false }) }
+        val pending = async {
+            awaitAccessibleVpnNetwork(
+                {
+                    polls++
+                    1L
+                },
+                { false }
+            )
+        }
         runCurrent()
         pending.cancelAndJoin()
         val pollsAtStop = polls
@@ -62,7 +70,13 @@ class EngineNetworkReadinessTest {
     fun revokedTunAbortsReadinessInsteadOfReturningAnEarlierCandidate() = runTest {
         var open = true
         val pending = async {
-            awaitAccessibleVpnNetwork({ if (!open) throw EngineException(EngineFailure.START); 1L }, { false })
+            awaitAccessibleVpnNetwork(
+                {
+                    if (!open) throw EngineException(EngineFailure.START)
+                    1L
+                },
+                { false }
+            )
         }
         runCurrent()
         open = false

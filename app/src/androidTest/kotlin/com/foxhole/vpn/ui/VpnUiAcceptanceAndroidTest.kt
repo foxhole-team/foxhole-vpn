@@ -85,7 +85,7 @@ class VpnUiAcceptanceAndroidTest {
         val globe = compose.onNodeWithContentDescription(text(R.string.vpn_globe))
         globe.assertIsDisplayed().assertHasClickAction()
         globe.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Image))
-        compose.onNodeWithText(text(R.string.vpn_start)).assertIsNotEnabled()
+        compose.onNodeWithContentDescription(text(R.string.vpn_start)).assertIsNotEnabled()
         compose.onNode(isDialog()).assertDoesNotExist()
         assertNoRemovedSurfaces()
 
@@ -237,7 +237,7 @@ class VpnUiAcceptanceAndroidTest {
         }
         compose.onNodeWithText("Owned file error").assertDoesNotExist()
         assertNoticeAtTop("Owned tunnel stop failure")
-        compose.onNodeWithText(text(R.string.vpn_stop)).assertIsEnabled().performClick()
+        compose.onNodeWithContentDescription(text(R.string.vpn_stop)).assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(1, controller.disconnectCalls) }
     }
 
@@ -333,11 +333,11 @@ class VpnUiAcceptanceAndroidTest {
     @Test
     fun hydrationDisablesActionAndReadyProfileCallsOnlyThePermissionBoundary() {
         val controller = show(VpnUiState())
-        compose.onNodeWithText(text(R.string.vpn_start)).assertIsNotEnabled()
+        compose.onNodeWithContentDescription(text(R.string.vpn_start)).assertIsNotEnabled()
         compose.onNodeWithText(text(R.string.vpn_loading)).assertExists()
         compose.runOnIdle { controller.state.value = readyProfile() }
 
-        compose.onNodeWithText(text(R.string.vpn_start))
+        compose.onNodeWithContentDescription(text(R.string.vpn_start))
             .assertIsEnabled().assertHasClickAction().performClick()
 
         compose.runOnIdle {
@@ -358,7 +358,7 @@ class VpnUiAcceptanceAndroidTest {
                 message = "Owned tunnel verification failure",
             ),
         )
-        val stop = compose.onNodeWithText(text(R.string.vpn_stop))
+        val stop = compose.onNodeWithContentDescription(text(R.string.vpn_stop))
         stop.assertIsEnabled().assertHasClickAction()
         stop.assert(
             SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text(R.string.vpn_status_error)),
@@ -395,7 +395,7 @@ class VpnUiAcceptanceAndroidTest {
         compose.onNodeWithText(OwnedLocation.city).assertIsDisplayed()
         compose.runOnIdle { controller.state.value = controller.state.value.copy(phase = VpnPhase.ERROR) }
         compose.onNodeWithText(OwnedLocation.city).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.vpn_stop)).assertIsEnabled()
+        compose.onNodeWithContentDescription(text(R.string.vpn_stop)).assertIsEnabled()
     }
 
     @Test
@@ -460,7 +460,7 @@ class VpnUiAcceptanceAndroidTest {
             compose.onNodeWithText("Owned reset VLESS").assertIsDisplayed()
             compose.onNodeWithText("Owned reset Hysteria").assertIsDisplayed()
             if (openActions) openProfileActionsFromList(profile.name)
-            compose.onNodeWithText(text(R.string.vpn_close)).performClick()
+            compose.swipeVpnSheetHandle()
             compose.onAllNodes(isDialog()).assertCountEquals(0)
             compose.onNodeWithText(profile.name).performClick()
             compose.onNodeWithContentDescription(context.getString(R.string.vpn_profile_expand_named, profile.name)).assertIsDisplayed()
@@ -469,7 +469,7 @@ class VpnUiAcceptanceAndroidTest {
             compose.onNodeWithContentDescription(context.getString(R.string.vpn_profile_expand_named, profile.name)).performClick()
             compose.onNodeWithText("Owned reset VLESS").assertIsDisplayed()
             compose.onNodeWithText("Owned reset Hysteria").assertIsDisplayed()
-            compose.onNodeWithText(text(R.string.vpn_close)).performClick()
+            compose.swipeVpnSheetHandle()
         }
         compose.runOnIdle {
             assertEquals(profile.id, controller.state.value.selectedProfileId)
@@ -500,7 +500,7 @@ class VpnUiAcceptanceAndroidTest {
             openProfileActionsFromList(profile.name)
             compose.onNodeWithText(text(R.string.vpn_profile_copy)).performClick()
             compose.waitForIdle()
-            compose.onNodeWithText(text(R.string.vpn_close)).performClick()
+            compose.swipeVpnSheetHandle()
             compose.onAllNodes(isDialog()).assertCountEquals(0)
         }
         compose.runOnIdle {
@@ -539,7 +539,7 @@ class VpnUiAcceptanceAndroidTest {
 
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
             .performSemanticsAction(SemanticsActions.Dismiss) { it() }
-        compose.onNodeWithText(text(R.string.vpn_start)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(text(R.string.vpn_start)).assertIsDisplayed()
         compose.onNodeWithText(OwnedProfile.name).assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(0, permissionRequests)
@@ -593,7 +593,7 @@ class VpnUiAcceptanceAndroidTest {
 
         compose.onNodeWithContentDescription(text(R.string.vpn_settings)).performClick()
         compose.onNodeWithText(text(R.string.vpn_theme)).performScrollTo().performClick()
-        assertRegularFont(compose.onNodeWithText(text(R.string.vpn_close)))
+        compose.onNodeWithText(text(R.string.vpn_close)).assertDoesNotExist()
         assertRegularFont(compose.onNode(hasTextExactly(text(R.string.vpn_theme_system)) and hasClickAction() and hasAnyAncestor(isDialog())))
     }
 
@@ -658,14 +658,14 @@ class VpnUiAcceptanceAndroidTest {
 
     @Test fun startDuringStoppingIsDispatchedAndAQueuedStartCanBeCancelled() {
         val controller = show(readyProfile().copy(phase = VpnPhase.STOPPING, hasOwnedTunnel = true, canRestartDuringStop = true))
-        compose.onNodeWithText(text(R.string.vpn_start)).assertIsEnabled().performClick()
+        compose.onNodeWithContentDescription(text(R.string.vpn_start)).assertIsEnabled().performClick()
         compose.runOnIdle {
             assertEquals(1, permissionRequests)
             assertEquals(0, controller.connectCalls)
             assertEquals(0, controller.disconnectCalls)
             controller.state.value = controller.state.value.copy(hasPendingStart = true)
         }
-        compose.onNodeWithText(text(R.string.vpn_stop)).assertIsEnabled().performClick()
+        compose.onNodeWithContentDescription(text(R.string.vpn_stop)).assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(1, controller.disconnectCalls) }
     }
 

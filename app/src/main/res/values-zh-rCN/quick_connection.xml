@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_quick_connection">快速连接（测试版）</string>
+    <string name="widget_background_transparency">小组件背景透明度</string>
+    <string name="widget_config_title">小组件设置</string>
+    <string name="widget_monochrome">单色外观</string>
+    <string name="widget_mode_auto">自动</string>
+    <string name="widget_mode_on">开启</string>
+    <string name="widget_mode_off">关闭</string>
+</resources>

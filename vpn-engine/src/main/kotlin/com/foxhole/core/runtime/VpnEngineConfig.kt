@@ -1,8 +1,8 @@
 package com.foxhole.core.runtime
 
-import com.foxhole.core.model.FoxCoreTunPlan
 import com.foxhole.core.importer.normalizeProfileBootstrapDns
 import com.foxhole.core.importer.projectProfileBootstrapDns
+import com.foxhole.core.model.FoxCoreTunPlan
 import com.foxhole.vpn.profile.VpnProfile
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -10,7 +10,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -32,13 +31,14 @@ object VpnEngineConfig {
         require(tun.ipv6Address == null || tun.routes.any { it.address == "::" && it.prefixLength == 0 })
         validateRouting(root)
         val sources = (root["outbounds"] as? JsonArray).orEmpty() + (root["endpoints"] as? JsonArray).orEmpty()
-        val byTag = sources.map { it.asFoxCoreObject("$.outbounds") }.associateBy { it.requiredString("tag", "$.outbounds") }
+        val byTag = sources.map {
+            it.asFoxCoreObject(
+                "$.outbounds"
+            )
+        }.associateBy { it.requiredString("tag", "$.outbounds") }
         require(byTag.size == sources.size)
         val proxy = requireNotNull(byTag["proxy"])
-        val members = if (proxy.requiredString("type", "$.proxy") == "selector") {
-            proxy.requireOnlyKeys(setOf("type", "tag", "outbounds", "default"), "$.proxy")
-            proxy.stringList("outbounds", "$.proxy").also { require(it.isNotEmpty() && it.size <= 64 && it.distinct().size == it.size) }
-        } else listOf("proxy")
+        val members = selectedProxyMembers(proxy)
         val selected = proxy.optionalString("default", "$.proxy") ?: members.first()
         require(selected in members)
         val nodes = members.map { requireNotNull(byTag[it]) }
@@ -51,18 +51,32 @@ object VpnEngineConfig {
             extra.requireOnlyKeys(setOf("tag", "type"), "$.outbounds")
         }
         val converted = nodes.mapIndexed { index, node ->
-            if (packet) translateFoxCoreWireGuard(node, "$.endpoints[$index]")
-            else translateFoxCoreProxyOutbound(node, "$.outbounds[$index]")
+            if (packet) {
+                translateFoxCoreWireGuard(node, "$.endpoints[$index]")
+            } else {
+                translateFoxCoreProxyOutbound(node, "$.outbounds[$index]")
+            }
         }
-        val primary = if (converted.size == 1) converted.single() else buildJsonObject {
-            put("type", "selector")
-            put("members", buildJsonArray {
-                converted.forEachIndexed { index, node -> add(buildJsonObject {
-                    put("id", "member-${index + 1}")
-                    put("outbound", node)
-                }) }
-            })
-            put("default", "member-${members.indexOf(selected) + 1}")
+        val primary = if (converted.size == 1) {
+            converted.single()
+        } else {
+            buildJsonObject {
+                put("type", "selector")
+                put(
+                    "members",
+                    buildJsonArray {
+                        converted.forEachIndexed { index, node ->
+                            add(
+                                buildJsonObject {
+                                    put("id", "member-${index + 1}")
+                                    put("outbound", node)
+                                }
+                            )
+                        }
+                    }
+                )
+                put("default", "member-${members.indexOf(selected) + 1}")
+            }
         }
         val dns = prepareDns(root, packet)
         val preparedTun = tun.copy(advertisedDnsServers = listOf(dns.second))
@@ -70,22 +84,39 @@ object VpnEngineConfig {
             put("schema_version", 1)
             put("outbound", primary)
             projectProfileBootstrapDns(bootstrap, listOf(primary))?.let { put("bootstrap_dns", it) }
-            put("tun", buildJsonObject {
-                put("mtu", preparedTun.mtu)
-                put("ipv4", preparedTun.ipv4Address)
-                preparedTun.ipv6Address?.let { put("ipv6", it) }
-            })
+            put(
+                "tun",
+                buildJsonObject {
+                    put("mtu", preparedTun.mtu)
+                    put("ipv4", preparedTun.ipv4Address)
+                    preparedTun.ipv6Address?.let { put("ipv6", it) }
+                }
+            )
             put("dns", dns.first)
             put("runtime", buildJsonObject { put("worker_threads", 2) })
-            put("traffic", buildJsonObject {
-                put("default_action", "vpn")
-                put("tor_enabled", false)
-                put("i2p_enabled", false)
-                put("quarantine_new_apps", false)
-            })
+            put(
+                "traffic",
+                buildJsonObject {
+                    put("default_action", "vpn")
+                    put("tor_enabled", false)
+                    put("i2p_enabled", false)
+                    put("quarantine_new_apps", false)
+                }
+            )
         }
         return PreparedVpnConfig(engine.toString(), preparedTun, protocols)
     }
+
+    private fun selectedProxyMembers(proxy: JsonObject): List<String> =
+        if (proxy.requiredString("type", "$.proxy") == "selector") {
+            proxy.requireOnlyKeys(setOf("type", "tag", "outbounds", "default"), "$.proxy")
+            proxy.stringList(
+                "outbounds",
+                "$.proxy"
+            ).also { require(it.isNotEmpty() && it.size <= 64 && it.distinct().size == it.size) }
+        } else {
+            listOf("proxy")
+        }
 
     private fun validateRouting(root: JsonObject) {
         val route = root.getValue("route").asFoxCoreObject("$.route")
@@ -98,7 +129,9 @@ object VpnEngineConfig {
                 "sniff" -> require(rule.keys == setOf("action"))
                 "hijack-dns" -> {
                     rule.requireOnlyKeys(setOf("action", "port", "protocol"), "$.route.rules")
-                    require(rule["port"]?.jsonPrimitive?.content == "53" || rule["protocol"]?.jsonPrimitive?.content == "dns")
+                    require(
+                        rule["port"]?.jsonPrimitive?.content == "53" || rule["protocol"]?.jsonPrimitive?.content == "dns"
+                    )
                 }
                 else -> error("unsupported_vpn_route_policy")
             }
@@ -126,7 +159,10 @@ object VpnEngineConfig {
         }
         val finalTag = source.requiredString("final", "$.dns")
         val server = requireNotNull(servers.singleOrNull { it["tag"]?.jsonPrimitive?.content == finalTag })
-        server.requireOnlyKeys(setOf("tag", "type", "server", "server_port", "path", "detour", "server_ip"), "$.dns.servers")
+        server.requireOnlyKeys(
+            setOf("tag", "type", "server", "server_port", "path", "detour", "server_ip"),
+            "$.dns.servers"
+        )
         require(server.optionalString("detour", "$.dns.servers") == "proxy")
         val host = server.requiredString("server", "$.dns.servers")
         val type = server.requiredString("type", "$.dns.servers")
@@ -137,12 +173,25 @@ object VpnEngineConfig {
         }
         val serverIp = server.optionalString("server_ip", "$.dns.servers")?.also { require(it.isFoxCoreIpLiteral()) }
         require(port in 1..65535 && (type != "quic" || port != 53))
-        val upstream = buildJsonObject {
+        val upstream = dnsUpstreamConfig(type, host, port, server, serverIp)
+        return buildJsonObject {
+            put("mode", "real_ip")
+            put("advertise", "1.1.1.1")
+            put("route", "primary")
+            put("upstreams", JsonArray(listOf(upstream)))
+        } to "1.1.1.1"
+    }
+
+    private fun dnsUpstreamConfig(type: String, host: String, port: Int, server: JsonObject, serverIp: String?): JsonObject =
+        buildJsonObject {
             when (type) {
                 "https", "h3" -> {
                     put("type", if (type == "h3") "doh3" else "doh")
                     val escapedHost = if (host.contains(':')) "[$host]" else host
-                    put("url", "https://$escapedHost:$port${server.optionalString("path", "$.dns.servers") ?: "/dns-query"}")
+                    put(
+                        "url",
+                        "https://$escapedHost:$port${server.optionalString("path", "$.dns.servers") ?: "/dns-query"}"
+                    )
                     serverIp?.let { put("server_ip", it) }
                 }
                 "tls", "quic" -> {
@@ -160,13 +209,7 @@ object VpnEngineConfig {
                 else -> error("unsupported_vpn_dns")
             }
         }
-        return buildJsonObject {
-            put("mode", "real_ip")
-            put("advertise", "1.1.1.1")
-            put("route", "primary")
-            put("upstreams", JsonArray(listOf(upstream)))
-        } to "1.1.1.1"
-    }
 
-    private val supported = setOf("vless", "vmess", "trojan", "shadowsocks", "hysteria2", "tuic", "naive", "anytls", "wireguard")
+    private val supported =
+        setOf("vless", "vmess", "trojan", "shadowsocks", "hysteria2", "tuic", "naive", "anytls", "wireguard")
 }

@@ -23,7 +23,8 @@ internal class VpnDataUpdater(
     private val clearTables: () -> Unit,
     private val source: FingerprintUpdateSource = FingerprintHttpSource(),
     private val verifier: FingerprintFeedVerifier = FingerprintFeedVerifier(currentVersion),
-    private val cache: FingerprintUpdateCache = FileFingerprintUpdateCache(File(directory, "core-fingerprint-tables.v1")),
+    private val cache: FingerprintUpdateCache =
+        FileFingerprintUpdateCache(File(directory, "core-fingerprint-tables.v1")),
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val now: () -> Instant = Instant::now,
     private val baselineDigests: Map<String, String> = FingerprintBaseline.digests,
@@ -35,9 +36,13 @@ internal class VpnDataUpdater(
     private var installed: VerifiedFingerprintBundle? = null
     private val checkedCache = checkCache ?: if (cache is FileFingerprintUpdateCache) {
         FileFingerprintUpdateCache(File(directory, "checked-core-fingerprint-tables.v1"))
-    } else MemoryCheckedCache()
+    } else {
+        MemoryCheckedCache()
+    }
+
     @Volatile var hasVerifiedCheckCache = false
         private set
+
     @Volatile private var generation = 0L
 
     suspend fun restore() = operation(VpnDataUpdatePhase.IDLE) {
@@ -59,6 +64,12 @@ internal class VpnDataUpdater(
         restoreCheckedCandidate()
     }
 
+    private var failureSequence = 0L
+
+    private fun publishFailure(error: VpnDataUpdateError) {
+        mutable.value = VpnDataUpdateState(VpnDataUpdatePhase.ERROR, error = error, failureSequence = ++failureSequence)
+    }
+
     private fun restoreCheckedCandidate() {
         hasVerifiedCheckCache = false
         try {
@@ -69,9 +80,10 @@ internal class VpnDataUpdater(
             hasVerifiedCheckCache = true
             mutable.value = VpnDataUpdateState(if (changesEffectiveTables(verified)) VpnDataUpdatePhase.AVAILABLE else VpnDataUpdatePhase.UP_TO_DATE)
         } catch (failure: DataUpdateFailure) {
-            try { stage(VpnDataUpdateError.STORAGE) { checkedCache.remove() } }
-            catch (removal: DataUpdateFailure) { failure.addSuppressed(removal) }
-            mutable.value = VpnDataUpdateState(VpnDataUpdatePhase.ERROR, error = failure.kind)
+            try { stage(VpnDataUpdateError.STORAGE) { checkedCache.remove() } } catch (
+                removal: DataUpdateFailure
+            ) { failure.addSuppressed(removal) }
+            publishFailure(failure.kind)
         }
     }
 
@@ -104,7 +116,9 @@ internal class VpnDataUpdater(
                 mutable.update { current ->
                     if (generation == ticket && context.isActive && current.phase == VpnDataUpdatePhase.DOWNLOADING) {
                         VpnDataUpdateState(VpnDataUpdatePhase.DOWNLOADING, received, manifest.size)
-                    } else current
+                    } else {
+                        current
+                    }
                 }
             }
         }
@@ -132,7 +146,7 @@ internal class VpnDataUpdater(
                 try {
                     if (admitted) rollback(previous, persisted)
                 } catch (failure: DataUpdateFailure) {
-                    mutable.value = VpnDataUpdateState(VpnDataUpdatePhase.ERROR, error = failure.kind)
+                    publishFailure(failure.kind)
                     cancelled.addSuppressed(failure)
                 }
             }
@@ -156,7 +170,9 @@ internal class VpnDataUpdater(
         baselineDigests + installed?.profileDigests.orEmpty() != baselineDigests + candidate.profileDigests
 
     private fun admit(verified: VerifiedFingerprintBundle) {
-        stage(VpnDataUpdateError.NATIVE) { require(installTables(verified.bundle.document) > 0) { "fingerprint native admission refused" } }
+        stage(VpnDataUpdateError.NATIVE) {
+            require(installTables(verified.bundle.document) > 0) { "fingerprint native admission refused" }
+        }
     }
 
     private fun rollback(previous: VerifiedFingerprintBundle?, persisted: Boolean) {
@@ -188,7 +204,7 @@ internal class VpnDataUpdater(
                 if (mutable.value.phase != VpnDataUpdatePhase.ERROR) mutable.value = previousState.copy(downloadedBytes = 0, totalBytes = 0)
                 throw cancelled
             } catch (failure: DataUpdateFailure) {
-                mutable.value = VpnDataUpdateState(VpnDataUpdatePhase.ERROR, error = failure.kind)
+                publishFailure(failure.kind)
             } finally {
                 generation++
             }
@@ -201,8 +217,11 @@ internal class VpnDataUpdater(
         throw cancelled
     } catch (failure: DataUpdateFailure) {
         throw failure
+    } catch (failure: IllegalArgumentException) {
+        val invalid = if (kind == VpnDataUpdateError.NETWORK) VpnDataUpdateError.VERIFICATION else kind
+        throw DataUpdateFailure(invalid, failure)
     } catch (failure: Exception) {
-        throw DataUpdateFailure(if (failure is IllegalArgumentException && kind == VpnDataUpdateError.NETWORK) VpnDataUpdateError.VERIFICATION else kind, failure)
+        throw DataUpdateFailure(kind, failure)
     } catch (failure: LinkageError) {
         if (kind != VpnDataUpdateError.NATIVE) throw failure
         throw DataUpdateFailure(kind, failure)

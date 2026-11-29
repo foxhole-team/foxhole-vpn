@@ -29,8 +29,12 @@ internal class RouterSocketOwnerRegistry<Service : Any, Driver : Any>(
         if (!protect(owner, socket)) return false
         return synchronized(lock) {
             approved.entries.removeAll { it.key.isClosed }
-            if (socket.isClosed || capture()?.let(owner::sameOwner) != true || approved.size >= 128) false
-            else { approved[socket] = owner; true }
+            if (socket.isClosed || capture()?.let(owner::sameOwner) != true || approved.size >= 128) {
+                false
+            } else {
+                approved[socket] = owner
+                true
+            }
         }
     }
 

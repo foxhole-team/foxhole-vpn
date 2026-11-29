@@ -79,7 +79,10 @@ class WidgetActionActivity : ComponentActivity() {
                 permissionPending = true
                 vpnPermission.launch(checkNotNull(prepare))
             }
-            WidgetDecision.NONE -> { requestWidgetRefresh(); finish() }
+            WidgetDecision.NONE -> {
+                requestWidgetRefresh()
+                finish()
+            }
         }
     }
 

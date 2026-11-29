@@ -4,8 +4,8 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import androidx.annotation.Keep
-import androidx.work.CoroutineWorker
 import androidx.work.Constraints
+import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
@@ -21,7 +21,7 @@ class WidgetHomeRefreshWorker(context: Context, parameters: WorkerParameters) : 
         if (!statusWidgetsPresent(applicationContext)) return Result.success()
         try {
             withTimeoutOrNull(12_000L) {
-                (applicationContext as VpnApplication).runtimeController.refreshWidgetHomeLocation()
+                (applicationContext as VpnApplication).runtimeController.widgetHome.refresh()
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -38,7 +38,9 @@ internal object WidgetHomeRefreshWork {
         val work = OneTimeWorkRequestBuilder<WidgetHomeRefreshWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
-        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(WorkName, ExistingWorkPolicy.REPLACE, work)
+        WorkManager.getInstance(
+            context.applicationContext
+        ).enqueueUniqueWork(WorkName, ExistingWorkPolicy.REPLACE, work)
     }
 
     fun cancel(context: Context) {

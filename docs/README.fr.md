@@ -71,14 +71,17 @@ L’import transfère les paramètres de connexion pris en charge. Les règles e
 
 <a id="whats-new"></a>
 
-> **🆕 Nouveautés - 1.0.6 Stable**
+> **🆕 Nouveautés - 1.0.7 Stable**
 >
-> - Correction de l’installation et de la configuration initiale du routeur depuis l’application
-> - Mise à jour des rubriques d’aide
-> - Interface de gestion du routeur mise à jour
-> - Améliorations générales de l’interface
-> - Ajout d’un raccourci aux paramètres rapides Android
-> - Ajout de l’importation des profils VPN enregistrés dans la gestion du routeur
+> - Amélioration des performances
+> - Mise à jour de l’écran d’accueil de l’application
+> - Les widgets utilisent une palette sombre avec le thème Nuit
+> - Vous pouvez masquer les aides contextuelles dans « Aide »
+> - Mise à jour de la gestion du routeur
+> - Le VPN domestique peut se mettre en pause à votre retour sur le réseau domestique et se reconnecter lorsque vous le quittez
+> - Mise à jour et amélioration de l’interface de l’application
+> - L’apparence des widgets de l’écran d’accueil a été mise à jour
+> - Un nouveau widget compact en forme de bouton a été ajouté
 
 [Continuité et limites des mises à jour de l’application](app-update-continuation.md).
 
@@ -95,9 +98,10 @@ Android 7 (API 24) ou ultérieur est requis. Les architectures APK disponibles s
 Obtainium · ARM64. Pour les autres architectures, choisissez l’APK dans [GitHub Releases](https://github.com/foxhole-team/foxhole-vpn/releases).
 
 <p align="center">
-  <img src="../fastlane/metadata/android/fr-FR/images/phoneScreenshots/00_main.png" width="24%" alt="English main screen">
-  <img src="../fastlane/metadata/android/fr-FR/images/phoneScreenshots/01_openwrt.png" width="24%" alt="English router management">
-  <img src="../fastlane/metadata/android/fr-FR/images/phoneScreenshots/02_settings.png" width="24%" alt="English settings">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="Accueil">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="Scénarios de routage">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_openwrt.png" width="24%" alt="OpenWrt">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="Paramètres">
 </p>
 
 ## 🤖 Plateformes prises en charge

@@ -47,32 +47,60 @@ internal fun QrScanContent(
         Modifier.fillMaxSize().background(colors.background).systemBarsPadding().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(stringResource(R.string.vpn_qr_title), style = MaterialTheme.typography.titleLarge,
-            color = colors.foreground, modifier = Modifier.semantics { heading() })
+        Text(
+            stringResource(R.string.vpn_qr_title),
+            style = MaterialTheme.typography.titleLarge,
+            color = colors.foreground,
+            modifier = Modifier.semantics { heading() }
+        )
         Text(stringResource(R.string.vpn_qr_hint), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val token = state.token
             if (token != null) {
                 val description = stringResource(R.string.vpn_qr_preview)
-                Box(Modifier.size(minOf(maxWidth, maxHeight)).clip(MaterialTheme.shapes.large)
-                    .background(colors.panel).semantics { contentDescription = description }) {
+                Box(
+                    Modifier.size(minOf(maxWidth, maxHeight)).clip(MaterialTheme.shapes.large)
+                        .background(colors.panel).semantics { contentDescription = description }
+                ) {
                     preview(token)
                     QrReticle(colors.connected)
                 }
             } else {
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
                     if (!state.permissionGranted) {
-                        Text(stringResource(R.string.vpn_qr_camera_permission_title), style = MaterialTheme.typography.titleMedium, color = colors.foreground)
-                        Text(stringResource(R.string.vpn_qr_camera_permission_body), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
-                        Button(onClick = onPermission, enabled = !state.permissionPending, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(
+                            stringResource(R.string.vpn_qr_camera_permission_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.foreground
+                        )
+                        Text(
+                            stringResource(R.string.vpn_qr_camera_permission_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.muted
+                        )
+                        Button(
+                            onClick = onPermission,
+                            enabled = !state.permissionPending,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        ) {
                             Text(stringResource(R.string.vpn_qr_allow_camera))
                         }
-                        OutlinedButton(onClick = onSettings, enabled = !state.permissionPending, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        OutlinedButton(
+                            onClick = onSettings,
+                            enabled = !state.permissionPending,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        ) {
                             Text(stringResource(R.string.vpn_qr_open_settings))
                         }
                     } else if (state.cameraUnavailable) {
-                        Text(stringResource(R.string.vpn_qr_camera_unavailable), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+                        Text(
+                            stringResource(R.string.vpn_qr_camera_unavailable),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.muted
+                        )
                         Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                             Text(stringResource(R.string.vpn_qr_retry))
                         }

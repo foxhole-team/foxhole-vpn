@@ -1,15 +1,17 @@
 package com.foxhole.vpn.flags
 
-import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 internal class FlagCodesTest {
     @Test fun supportedLanguageFlagsMatchTheExistingGuardMappings() {
-        assertEquals(listOf("gb", "ru", "de", "fr", "es", "jp", "cn"),
-            listOf("en", "ru", "de", "fr", "es", "ja", "zh-CN").map(::languageFlagCountry))
+        assertEquals(
+            listOf("gb", "ru", "de", "fr", "es", "jp", "cn"),
+            listOf("en", "ru", "de", "fr", "es", "ja", "zh-CN").map(::languageFlagCountry)
+        )
         assertNull(languageFlagCountry(""))
         assertNull(languageFlagCountry("it"))
     }

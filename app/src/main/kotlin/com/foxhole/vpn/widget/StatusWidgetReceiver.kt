@@ -1,12 +1,11 @@
 package com.foxhole.vpn.widget
 
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.os.Bundle
 import com.foxhole.vpn.VpnApplication
 
-class StatusWidgetReceiver : AppWidgetProvider() {
+class StatusWidgetReceiver : ConfigurableWidgetReceiver() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val controller = (context.applicationContext as VpnApplication).controller
         renderStatusWidgets(context, controller.state.value, controller.settings.value, appWidgetIds)

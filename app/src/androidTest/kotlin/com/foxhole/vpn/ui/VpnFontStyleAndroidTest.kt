@@ -10,6 +10,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,6 +33,23 @@ import org.junit.runner.RunWith
 class VpnFontStyleAndroidTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun visibleRouterManagementUsesTheInverseOfTheStoredHidePreference() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val initial = VpnSettings(hideRouterManagement = true)
+        val settings = mutableStateOf(initial)
+        compose.setContent {
+            VpnUiTheme(settings.value.theme, settings.value.fontStyle) {
+                VpnSettingsDetailScreen(VpnSettingsDetail.APPEARANCE, settings.value,
+                    onSettings = { settings.value = it })
+            }
+        }
+        val toggle = compose.onNodeWithContentDescription(context.getString(R.string.vpn_router_management_visibility))
+        toggle.assertIsOff().performClick().assertIsOn()
+        compose.runOnIdle { assertEquals(initial.copy(hideRouterManagement = false), settings.value) }
+        toggle.performClick().assertIsOff()
+        compose.runOnIdle { assertEquals(initial, settings.value) }
+    }
+
     @Test fun fontMenuCanExpandBeyondItsCompactAnchorAndBothChoicesRemainInside() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.setContent {
@@ -37,7 +57,7 @@ class VpnFontStyleAndroidTest {
             VpnUiTheme(settings.theme, settings.fontStyle) {
                 Box(Modifier.width(260.dp)) {
                     VpnSettingsDetailScreen(VpnSettingsDetail.APPEARANCE, settings,
-                        onSettings = { settings = it }, onBack = {})
+                        onSettings = { settings = it })
                 }
             }
         }
@@ -57,23 +77,22 @@ class VpnFontStyleAndroidTest {
     @Test fun fontDropdownChangesHeadingsWithinAppearanceOrChangingBodyText() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         var current = VpnSettings()
-        var backCalls = 0
         compose.setContent {
             var settings by remember { mutableStateOf(VpnSettings()) }
             current = settings
             VpnUiTheme(settings.theme, settings.fontStyle) {
                 VpnSettingsDetailScreen(VpnSettingsDetail.APPEARANCE, settings,
-                    onSettings = { settings = it }, onBack = { backCalls++ })
+                    onSettings = { settings = it })
             }
         }
         compose.onNodeWithText(context.getString(R.string.vpn_font_style)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.vpn_font_pixel)).performClick()
         compose.onNodeWithText(context.getString(R.string.vpn_font_standard)).performClick()
         compose.onNodeWithText(context.getString(R.string.vpn_theme)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.vpn_font_style)).assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(VpnFontStyle.STANDARD, current.fontStyle)
             assertEquals(VpnSettings().theme, current.theme)
-            assertEquals(0, backCalls)
             val pixel = vpnTypographyFor(VpnFontStyle.PIXEL)
             val standard = vpnTypographyFor(VpnFontStyle.STANDARD)
             assertNotEquals(pixel.titleLarge.fontFamily, standard.titleLarge.fontFamily)

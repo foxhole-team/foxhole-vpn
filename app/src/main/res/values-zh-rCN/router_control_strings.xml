@@ -22,7 +22,7 @@
     <string name="router_control_client_name">客户端名称</string>
     <string name="router_control_client_details">管理配置</string>
     <string name="router_control_import_phone">导入手机</string>
-    <string name="router_control_imported">已导入配置</string>
+    <string name="router_control_imported">VPN 配置已成功导入</string>
     <string name="router_control_show_qr">显示二维码</string>
     <string name="router_control_qr_description">VPN 配置 %1$s 的二维码</string>
     <string name="router_control_qr_unavailable">此配置的二维码不可用</string>
@@ -31,7 +31,7 @@
     <string name="router_control_create_help">Hysteria2 客户端。需要路由器的公网地址和已配置的入站 VPN。</string>
     <string name="router_control_enable_help">启用或关闭路由器管理。</string>
     <string name="router_control_country_help">根据路由器的互联网连接判断国家。点击国旗可更改。</string>
-    <string name="router_control_home_help">智能连接仅在验证此配对路由器的家庭 Wi-Fi 网络及 VPN 路由后，断开从该路由器导入且正在使用的家庭 VPN 配置。切换到移动网络后，会重新连接同一个未更改的配置。必须开启家庭 VPN 服务器和移动网络管理。不会覆盖其他配置、其他 Wi-Fi 网络或手动操作。智能连接默认关闭，并需要监控通知。 重连仅在家庭 Wi-Fi 网络丢失后的90秒内尝试，而不是从暂停 VPN 时计时。手动操作或配置更改会取消切换。</string>
+    <string name="router_control_home_help">Smart 会先验证家庭 Wi-Fi 和路由器 VPN 路由，然后仅暂停来自该配对路由器的当前 VPN 配置。切换到移动网络或其他 Wi-Fi 后，Smart 会在 90 秒内重新连接同一配置，或在监控通知中提供连接按钮。手动停止或更换配置会取消此次切换。请启用家庭 VPN 服务器、移动网络管理和监控通知。</string>
     <string name="router_control_vpn_help">启动或停止路由器上选中的配置。点击配置进行选择，长按进行操作。</string>
     <string name="router_control_lan_help">为每个设备选择 VPN 或“不经 VPN”。默认使用 VPN。VPN 配置的启动单独控制。</string>
     <string name="router_control_clients_help">打开 VPN 配置可查看二维码、导入、发送或删除。</string>

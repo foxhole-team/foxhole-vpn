@@ -4,12 +4,12 @@
     <string name="widget_status_description">紧凑的 VPN 状态和连接控制。</string>
     <string name="widget_fox_label">FoxHole VPN · 狐狸</string>
     <string name="widget_fox_description">VPN 状态。点击可连接或断开。</string>
-    <string name="widget_connected">已连接 VPN 网络</string>
+    <string name="widget_connected">已连接</string>
     <string name="widget_loading">正在加载</string>
-    <string name="widget_disconnected">已断开 VPN 网络</string>
+    <string name="widget_disconnected">已断开</string>
     <string name="widget_connecting">正在连接</string>
     <string name="widget_validating">正在检查连接</string>
-    <string name="widget_stopping">正在断开连接</string>
+    <string name="widget_stopping">正在断开</string>
     <string name="widget_error">连接错误</string>
     <string name="widget_connect">连接</string>
     <string name="widget_disconnect">断开连接</string>

@@ -44,14 +44,17 @@ FoxHole VPN عميل VPN بسيط لنظام Android 7 أو أحدث. استور
 
 <a id="whats-new"></a>
 
-> **ما الجديد — 1.0.6 Stable**
+> **ما الجديد — 1.0.7 Stable**
 >
-> - تم إصلاح التثبيت والإعداد الأولي للموجّه من التطبيق
-> - تم تحديث أقسام المساعدة
-> - تحديث واجهة إدارة الموجّه
-> - تحسينات عامة في الواجهة
-> - إضافة اختصار إلى الإعدادات السريعة في Android
-> - إضافة استيراد ملفات VPN المحفوظة في إدارة الراوتر
+> - تحسين الأداء
+> - تحديث الشاشة الرئيسية للتطبيق
+> - تستخدم الأدوات المصغّرة ألوانًا داكنة في السمة الليلية
+> - يمكنك إخفاء التلميحات في «المساعدة»
+> - تحديث إدارة جهاز التوجيه
+> - يمكن لشبكة VPN المنزلية أن تتوقف مؤقتًا عند العودة إلى الشبكة المنزلية وتعيد الاتصال عند مغادرتها
+> - تحديث واجهة التطبيق وتحسينها
+> - تحديث تصميم الأدوات المصغّرة على الشاشة الرئيسية
+> - إضافة أداة مصغّرة جديدة على شكل زر مدمج
 
 [استمرارية تحديث التطبيق وحدودها](app-update-continuation.md).
 
@@ -66,9 +69,10 @@ FoxHole VPN عميل VPN بسيط لنظام Android 7 أو أحدث. استور
 يتطلب الإصدار المنشور Android 7 (API 24) أو أحدث. يمكن أن تتضمن إعدادات البناء `arm64-v8a` و`armeabi-v7a` و`x86` و`x86_64`؛ يحدد كل إصدار منشور ملفات APK المتاحة. وجود وصفة مصدر أو خيار بناء لا يثبت توافق الأجهزة أو توفر التطبيق في F-Droid؛ يظل الإدراج خاضعًا لمراجعته.
 
 <p align="center">
-<img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="الشاشة الرئيسية بالإنجليزية">
-<img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_openwrt.png" width="24%" alt="إدارة الموجّه بالإنجليزية">
-<img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_settings.png" width="24%" alt="الإعدادات بالإنجليزية">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="الرئيسية">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="سيناريوهات التوجيه">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_openwrt.png" width="24%" alt="OpenWrt">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="الإعدادات">
 </p>
 
 <a id="features"></a>

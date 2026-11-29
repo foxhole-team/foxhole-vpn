@@ -1,0 +1,3 @@
+<resources>
+    <string name="vpn_background_update_failure">Erreur de mise à jour en arrière-plan\nVérifiez votre connexion réseau.</string>
+</resources>

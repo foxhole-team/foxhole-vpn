@@ -5,8 +5,8 @@ import com.foxhole.vpn.VpnDeviceLocation
 import com.foxhole.vpn.VpnLanguage
 import com.foxhole.vpn.VpnLocation
 import com.foxhole.vpn.VpnPhase
-import com.foxhole.vpn.VpnRoutingMode
 import com.foxhole.vpn.VpnProfileSummary
+import com.foxhole.vpn.VpnRoutingMode
 import com.foxhole.vpn.VpnSettings
 import com.foxhole.vpn.VpnTheme
 import com.foxhole.vpn.VpnUiState
@@ -24,7 +24,9 @@ class WidgetUpdatesTest {
     fun scenarioChangesRefreshWithoutWaitingForAConnectionEvent() = runTest {
         val settings = MutableStateFlow(VpnSettings())
         val updates = mutableListOf<Pair<VpnUiState, VpnSettings>>()
-        backgroundScope.launch { widgetRenderRequests(MutableStateFlow(ready), settings, MutableStateFlow(0L)).collect(updates::add) }
+        backgroundScope.launch {
+            widgetRenderRequests(MutableStateFlow(ready), settings, MutableStateFlow(0L)).collect(updates::add)
+        }
         runCurrent()
         settings.value = settings.value.copy(appRouting = settings.value.appRouting.copy(mode = VpnRoutingMode.SELECTED_APPS))
         runCurrent()
@@ -48,9 +50,11 @@ class WidgetUpdatesTest {
         states.value = states.value.copy(message = "Detailed non-widget error")
         runCurrent()
         assertEquals(2, updates.size)
-        states.value = states.value.copy(deviceLocation = states.value.deviceLocation.copy(
-            location = location.copy(ip = "192.0.2.9", latitude = 40.0), checkedAtElapsedRealtimeMs = 456L,
-        ))
+        states.value = states.value.copy(
+            deviceLocation = states.value.deviceLocation.copy(
+                location = location.copy(ip = "192.0.2.9", latitude = 40.0), checkedAtElapsedRealtimeMs = 456L,
+            )
+        )
         runCurrent()
         assertEquals(2, updates.size)
         states.value = states.value.copy(deviceLocation = states.value.deviceLocation.copy(location = location.copy(city = "New city")))
@@ -66,7 +70,9 @@ class WidgetUpdatesTest {
 
     @Test
     fun connectedCityChangeRendersWithoutIpOrCoordinateUpdates() = runTest {
-        val states = MutableStateFlow(ready.copy(phase = VpnPhase.CONNECTED, hasOwnedTunnel = true, location = location))
+        val states = MutableStateFlow(
+            ready.copy(phase = VpnPhase.CONNECTED, hasOwnedTunnel = true, location = location)
+        )
         val updates = mutableListOf<Pair<VpnUiState, VpnSettings>>()
         backgroundScope.launch {
             widgetRenderRequests(states, MutableStateFlow(VpnSettings()), MutableStateFlow(0L)).collect(updates::add)

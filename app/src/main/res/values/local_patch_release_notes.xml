@@ -4,4 +4,15 @@
     <string name="vpn_release_notes_router_cleanup_104">Improved router setup cleanup and error reporting</string>
     <string name="vpn_release_notes_router_setup_106">Fixed initial router installation and setup through the app</string>
     <string name="vpn_release_notes_help_106">Updated help sections</string>
+    <string name="vpn_release_notes_performance_107">Performance improvements</string>
+    <string name="vpn_release_notes_home_screen_107">Updated the app’s home screen</string>
+    <string name="vpn_release_notes_night_widgets_107">Widgets use a dark palette in the Night theme</string>
+    <string name="vpn_release_notes_hide_hints_107">You can hide hints in Help</string>
+    <string name="vpn_release_notes_router_management_107">Updated router management</string>
+    <string name="vpn_release_notes_home_vpn_107">Home VPN can pause when you return to your home network and reconnect when you leave</string>
+    <string name="vpn_release_notes_interface_107">Updated and improved the app interface</string>
+    <string name="vpn_release_notes_widget_design_107">Updated the appearance of home screen widgets</string>
+    <string name="vpn_release_notes_compact_widget_107">Added a compact button widget</string>
+    <string name="vpn_notice_hide_app_hints">Hide hints in the app</string>
+    <string name="vpn_release_notes_router_wifi_management">Manage your paired router on your home Wi-Fi with any active VPN scenario</string>
 </resources>

@@ -152,7 +152,7 @@ class VpnProtocolChangeAndroidTest {
             assertEquals(0, controller.connects)
         }
         dismissRoot()
-        compose.onNodeWithText(text(R.string.vpn_stop)).assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithContentDescription(text(R.string.vpn_stop)).assertIsDisplayed().assertIsEnabled()
     }
 
     @Test fun profileActionsHaveEqualTopButtonsAndFullWidthDeleteWithOneLowerConfirmation() {
@@ -257,7 +257,7 @@ class VpnProtocolChangeAndroidTest {
         compose.onAllNodes(isDialog()).assertCountEquals(1)
         assertEquals(settingsDialogId, compose.onNode(isDialog()).fetchSemanticsNode().id)
         assertTrue(compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot.height > context.resources.displayMetrics.heightPixels * .8f)
-        compose.onNodeWithText(text(R.string.vpn_close)).performClick()
+        compose.swipeVpnSheetHandle()
         compose.onAllNodes(isDialog()).assertCountEquals(0)
         compose.onNodeWithText(text(R.string.vpn_theme)).assertDoesNotExist()
         compose.onNodeWithContentDescription(text(R.string.vpn_settings)).assertIsDisplayed()
@@ -376,7 +376,7 @@ class VpnProtocolChangeAndroidTest {
         val dismiss = SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)
         if (compose.onAllNodes(dismiss).fetchSemanticsNodes().isNotEmpty()) {
             compose.onNode(dismiss).performSemanticsAction(SemanticsActions.Dismiss) { it() }
-        } else compose.onNodeWithText(text(R.string.vpn_close)).performClick()
+        } else compose.swipeVpnSheetHandle()
     }
 
     private fun show(active: Boolean, phase: VpnPhase = VpnPhase.CONNECTED, importedFile: MutableState<String?>? = null): Fixture {

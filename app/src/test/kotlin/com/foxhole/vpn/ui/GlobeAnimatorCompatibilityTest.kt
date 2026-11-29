@@ -17,15 +17,26 @@ class GlobeAnimatorCompatibilityTest {
             val actual = globeAnimatorDurationScale(24, { scale }, { error("Oreo animator API unavailable") })
             assertFalse(globeMotionAllowed(actual, resumed = true))
         }
-        assertTrue(globeMotionAllowed(globeAnimatorDurationScale(25, { 2f }, { error("Oreo animator API unavailable") }), true))
+        assertTrue(
+            globeMotionAllowed(globeAnimatorDurationScale(25, { 2f }, { error("Oreo animator API unavailable") }), true)
+        )
     }
 
     @Test fun oreoAndLaterKeepTheExistingPlatformAnimatorDecision() {
         for (sdk in listOf(26, 29, 37)) {
             for (enabled in listOf(false, true)) {
                 var reads = 0
-                assertEquals(if (enabled) 1f else 0f, globeAnimatorDurationScale(sdk,
-                    { error("Legacy setting is not authoritative") }, { reads++; enabled }))
+                assertEquals(
+                    if (enabled) 1f else 0f,
+                    globeAnimatorDurationScale(
+                        sdk,
+                        { error("Legacy setting is not authoritative") },
+                        {
+                            reads++
+                            enabled
+                        }
+                    )
+                )
                 assertEquals(1, reads)
             }
         }

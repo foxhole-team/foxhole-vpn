@@ -28,7 +28,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foxhole.vpn.R
 import com.foxhole.vpn.VpnImportResult
-import com.foxhole.vpn.VpnLanguage
+import com.foxhole.vpn.appLanguageTags
 import com.foxhole.vpn.appupdates.VpnAppUpdatePhase
 import com.foxhole.vpn.appupdates.VpnAppUpdateState
 import com.foxhole.vpn.copyProfileClipboard
@@ -76,17 +76,7 @@ class ReviewActivity : AppCompatActivity() {
             val state by controller.state.collectAsStateWithLifecycle()
             val settings by controller.settings.collectAsStateWithLifecycle()
             LaunchedEffect(settings.language) {
-                val tag = when (settings.language) {
-                    VpnLanguage.SYSTEM -> ""
-                    VpnLanguage.EN -> "en"
-                    VpnLanguage.RU -> "ru"
-                    VpnLanguage.JA -> "ja"
-                    VpnLanguage.DE -> "de"
-                    VpnLanguage.FR -> "fr"
-                    VpnLanguage.ES -> "es"
-                    VpnLanguage.ZH -> "zh-CN"
-                }
-                val locales = LocaleListCompat.forLanguageTags(tag)
+                val locales = LocaleListCompat.forLanguageTags(settings.language.appLanguageTags())
                 if (AppCompatDelegate.getApplicationLocales() != locales) {
                     AppCompatDelegate.setApplicationLocales(locales)
                 }
@@ -106,6 +96,9 @@ class ReviewActivity : AppCompatActivity() {
                             state = state,
                             settings = settings,
                             actions = VpnUiActions(
+                                onRouterEntryRequest = { action -> action() },
+                                onRouterHomeEnableRequest = { action -> action() },
+                                openRouterSetup = { explainOfflineAction() },
                                 connect = controller::connectSelected,
                                 chooseFile = ::useDemoImport,
                                 systemSettings = ::explainOfflineAction,
@@ -121,10 +114,7 @@ class ReviewActivity : AppCompatActivity() {
                             appUpdate = VpnAppUpdateState(phase = VpnAppUpdatePhase.DISABLED),
                             routerWizard = wizard,
                             routerControl = controls,
-                            exportRouterProfile = { id -> review.routerBackend.literalDemoSelection(export.selected(id)) },
-                            openRouterSetup = { explainOfflineAction() },
-                            onRouterEntryRequest = { action -> action() },
-                            onRouterHomeEnableRequest = { action -> action() },
+                            exportRouterProfile = { request -> review.routerBackend.literalDemoSelection(export.requested(request)) },
                         )
                     }
                     Text(

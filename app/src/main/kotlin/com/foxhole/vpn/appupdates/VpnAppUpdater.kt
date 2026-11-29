@@ -27,10 +27,13 @@ internal class VpnAppUpdater(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val announce: (VpnAppRelease) -> Unit = {},
 ) {
-    private val mutable = MutableStateFlow(VpnAppUpdateState(if (enabled) VpnAppUpdatePhase.IDLE else VpnAppUpdatePhase.DISABLED))
+    private val mutable = MutableStateFlow(
+        VpnAppUpdateState(if (enabled) VpnAppUpdatePhase.IDLE else VpnAppUpdatePhase.DISABLED)
+    )
     val state: StateFlow<VpnAppUpdateState> = mutable.asStateFlow()
     private val lock = Mutex()
     private val artifact = File(directory, "verified-update.apk")
+
     @Volatile private var generation = 0L
 
     suspend fun restore() = withContext(io) {
@@ -39,9 +42,13 @@ internal class VpnAppUpdater(
             try {
                 File(directory, "download.partial.apk").delete()
                 File(directory, "release.json.part").delete()
-                val release = cache.read() ?: run { artifact.delete(); return@withLock }
+                val release = cache.read() ?: run {
+                    artifact.delete()
+                    if (cache.confirmedCode() == installedCode()) mutable.value = VpnAppUpdateState(VpnAppUpdatePhase.UP_TO_DATE)
+                    return@withLock
+                }
                 if (release.manifest.versionCode <= installedCode()) {
-                    clearArtifacts()
+                    recordCurrentVersion()
                     mutable.value = VpnAppUpdateState(VpnAppUpdatePhase.UP_TO_DATE)
                 } else {
                     val ready = artifact.isFile && try {
@@ -49,7 +56,10 @@ internal class VpnAppUpdater(
                         true
                     } catch (cancelled: CancellationException) {
                         throw cancelled
-                    } catch (_: Exception) { artifact.delete(); false }
+                    } catch (_: Exception) {
+                        artifact.delete()
+                        false
+                    }
                     mutable.value = VpnAppUpdateState(if (ready) VpnAppUpdatePhase.READY else VpnAppUpdatePhase.AVAILABLE, release)
                 }
             } catch (cancelled: CancellationException) {
@@ -69,25 +79,14 @@ internal class VpnAppUpdater(
             try {
                 val result = source.latest(installedCode())
                 currentCoroutineContext().ensureActive()
-                when (result) {
-                    is VpnAppUpdateCheck.Available -> {
-                        storage { cache.write(result.release) }
-                        val ready = previous.phase == VpnAppUpdatePhase.READY && previous.release == result.release && artifact.isFile
-                        mutable.value = VpnAppUpdateState(if (ready) VpnAppUpdatePhase.READY else VpnAppUpdatePhase.AVAILABLE, result.release)
-                        runCatching { announce(result.release) }
-                    }
-                    VpnAppUpdateCheck.NoRelease -> { clearArtifacts(); mutable.value = VpnAppUpdateState(VpnAppUpdatePhase.NO_RELEASE) }
-                    VpnAppUpdateCheck.UpToDate -> { clearArtifacts(); mutable.value = VpnAppUpdateState(VpnAppUpdatePhase.UP_TO_DATE) }
-                    VpnAppUpdateCheck.Disabled -> Unit
-                    is VpnAppUpdateCheck.Failed -> if (manual) mutable.value = previous.copy(phase = VpnAppUpdatePhase.ERROR, error = result.error)
-                }
+                publishCheck(result, previous, manual)
                 result
             } catch (cancelled: CancellationException) {
                 mutable.value = previous
                 throw cancelled
             } catch (failure: Exception) {
                 val kind = failureKind(failure)
-                if (manual) mutable.value = previous.copy(phase = VpnAppUpdatePhase.ERROR, error = kind)
+                if (manual || previous.phase == VpnAppUpdatePhase.IDLE) mutable.value = previous.copy(phase = VpnAppUpdatePhase.ERROR, error = kind)
                 VpnAppUpdateCheck.Failed(kind)
             }
         }
@@ -104,7 +103,10 @@ internal class VpnAppUpdater(
             val context = currentCoroutineContext()
             mutable.value = VpnAppUpdateState(VpnAppUpdatePhase.DOWNLOADING, release, totalBytes = release.sizeBytes)
             try {
-                storage { directory.makePrivateDirectory(); temporary.delete() }
+                storage {
+                    directory.makePrivateDirectory()
+                    temporary.delete()
+                }
                 source.download(release, temporary) { received, total ->
                     if (generation == ticket && context.isActive) mutable.value = VpnAppUpdateState(VpnAppUpdatePhase.DOWNLOADING, release, received, total)
                 }
@@ -112,7 +114,10 @@ internal class VpnAppUpdater(
                 mutable.value = VpnAppUpdateState(VpnAppUpdatePhase.VERIFYING, release)
                 verification { verify(temporary, release.manifest) }
                 context.ensureActive()
-                storage { atomicMove(temporary, artifact); cache.write(release) }
+                storage {
+                    atomicMove(temporary, artifact)
+                    cache.write(release)
+                }
                 context.ensureActive()
                 mutable.value = VpnAppUpdateState(VpnAppUpdatePhase.READY, release, release.sizeBytes, release.sizeBytes)
                 true
@@ -138,16 +143,42 @@ internal class VpnAppUpdater(
                 VpnAppInstaller(context, verify).prepare(artifact, release.manifest)
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (failure: Exception) {
-                val kind = if (failure is VpnAppUpdateFailure) failure.kind else VpnAppUpdateError.INSTALLER
-                mutable.value = current.copy(phase = VpnAppUpdatePhase.ERROR, error = kind)
-                VpnAppInstallAction.Failed(kind)
+            } catch (failure: VpnAppUpdateFailure) {
+                installFailed(current, failure.kind)
+            } catch (_: Exception) {
+                installFailed(current, VpnAppUpdateError.INSTALLER)
             }
         }
     }
 
-    private fun clearArtifacts() = storage {
-        cache.remove()
+    private fun installFailed(current: VpnAppUpdateState, kind: VpnAppUpdateError): VpnAppInstallAction {
+        mutable.value = current.copy(phase = VpnAppUpdatePhase.ERROR, error = kind)
+        return VpnAppInstallAction.Failed(kind)
+    }
+
+    private fun publishCheck(result: VpnAppUpdateCheck, previous: VpnAppUpdateState, manual: Boolean) {
+        when (result) {
+            is VpnAppUpdateCheck.Available -> {
+                storage { cache.write(result.release) }
+                val ready = previous.phase == VpnAppUpdatePhase.READY && previous.release == result.release && artifact.isFile
+                mutable.value = VpnAppUpdateState(if (ready) VpnAppUpdatePhase.READY else VpnAppUpdatePhase.AVAILABLE, result.release)
+                runCatching { announce(result.release) }
+            }
+            VpnAppUpdateCheck.NoRelease -> {
+                recordCurrentVersion()
+                mutable.value = VpnAppUpdateState(VpnAppUpdatePhase.NO_RELEASE)
+            }
+            VpnAppUpdateCheck.UpToDate -> {
+                recordCurrentVersion()
+                mutable.value = VpnAppUpdateState(VpnAppUpdatePhase.UP_TO_DATE)
+            }
+            VpnAppUpdateCheck.Disabled -> Unit
+            is VpnAppUpdateCheck.Failed -> if (manual || previous.phase == VpnAppUpdatePhase.IDLE) mutable.value = previous.copy(phase = VpnAppUpdatePhase.ERROR, error = result.error)
+        }
+    }
+
+    private fun recordCurrentVersion() = storage {
+        cache.confirmCurrent(installedCode())
         if (artifact.exists() && !artifact.delete()) throw IOException("app update cleanup")
         File(directory, "download.partial.apk").delete()
     }
@@ -170,10 +201,14 @@ internal class VpnAppUpdater(
         fun create(context: Context): VpnAppUpdater {
             val app = context.applicationContext
             val verifier = VpnAppApkVerifier(app)
-            return VpnAppUpdater(File(app.noBackupFilesDir, "app-updates"), verifier::installedCode, verifier::verify,
+            return VpnAppUpdater(
+                File(app.noBackupFilesDir, "app-updates"),
+                verifier::installedCode,
+                verifier::verify,
                 VpnAppUpdatePolicy.allowed(app.packageName, BuildConfig.APP_UPDATE_CHANNEL),
                 source = VpnAppUpdateHttpSource(manifestAssetName = BuildConfig.UPDATE_MANIFEST_ASSET),
-                announce = { release -> VpnAppUpdateNotifier(app).notify(release) })
+                announce = { release -> VpnAppUpdateNotifier(app).notify(release) }
+            )
         }
     }
 }

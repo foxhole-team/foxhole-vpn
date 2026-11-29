@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="vpn_background_updates">Mises à jour en arrière-plan</string>
-    <string name="vpn_auto_refresh_subscriptions">Actualiser les abonnements automatiquement</string>
-    <string name="vpn_auto_refresh_subscriptions_help">Si activé, actualiser les abonnements enregistrés du fournisseur toutes les %1$d heures. Android peut retarder la vérification. La désactivation conserve les profils enregistrés.</string>
-    <string name="vpn_auto_check_connection_data">Vérifier les mises à jour des données de connexion</string>
-    <string name="vpn_auto_check_connection_data_help">Si activé, vérifier les données de connexion FoxHole DB signées toutes les %1$d heures. L’installation d’une mise à jour nécessite toujours une action de votre part.</string>
+    <string name="vpn_auto_refresh_subscriptions">Mise à jour de v2raytun</string>
+    <string name="vpn_auto_refresh_subscriptions_help">Toutes les %1$d heures, les profils sont téléchargés depuis les liens de vos abonnements VPN enregistrés.</string>
+    <string name="vpn_auto_check_connection_data">Mise à jour des composants réseau</string>
+    <string name="vpn_auto_check_connection_data_help">Toutes les %1$d heures, les tables signées d’empreintes TLS de FoxHole DB sont vérifiées. Vous choisissez quand appliquer la mise à jour.</string>
 </resources>

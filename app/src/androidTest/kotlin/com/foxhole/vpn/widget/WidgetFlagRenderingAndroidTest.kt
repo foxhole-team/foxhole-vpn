@@ -43,27 +43,29 @@ class WidgetFlagRenderingAndroidTest {
 
     @Test fun bothRemoteViewLayoutsMatchTheActualDetailCapitalAtEveryFontScale() {
         instrumentation.runOnMainSync {
-            for (fontScale in listOf(1f, 1.3f, 2f)) for (compact in listOf(false, true)) {
-                val scaled = context.createConfigurationContext(Configuration(context.resources.configuration).apply {
-                    this.fontScale = fontScale
-                })
-                val state = VpnUiState(isReady = true, deviceLocation = VpnDeviceLocation(
-                    VpnLocation("DE", "Berlin", "Germany", "192.0.2.1"), DeviceLocationStatus.CURRENT, 123L))
-                val view = statusWidgetViews(scaled, state, VpnSettings(language = VpnLanguage.EN), 88_061, compact)
-                    .apply(scaled, FrameLayout(scaled))
-                val density = scaled.resources.displayMetrics.density
-                view.measure(View.MeasureSpec.makeMeasureSpec((280 * density).roundToInt(), View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec((400 * density).roundToInt(), View.MeasureSpec.AT_MOST))
-                view.layout(0, 0, view.measuredWidth, view.measuredHeight)
-                val text = view.findViewById<TextView>(R.id.widget_status_detail)
-                val bounds = Rect()
-                text.paint.getTextBounds("H", 0, 1, bounds)
-                val flag = view.findViewById<ImageView>(R.id.widget_status_flag)
-                assertEquals(View.VISIBLE, flag.visibility)
-                assertTrue(flag.drawable != null)
-                assertEquals(bounds.height(), flag.measuredHeight)
-                assertEquals((bounds.height() * 4f / 3f).roundToInt(), flag.measuredWidth)
-                assertEquals("Berlin", text.text.toString())
+            for (language in listOf(VpnLanguage.EN, VpnLanguage.AR)) {
+                for (fontScale in listOf(1f, 1.3f, 2f)) for (compact in listOf(false, true)) {
+                    val scaled = context.createConfigurationContext(Configuration(context.resources.configuration).apply {
+                        this.fontScale = fontScale
+                    })
+                    val state = VpnUiState(isReady = true, deviceLocation = VpnDeviceLocation(
+                        VpnLocation("DE", "Berlin", "Germany", "192.0.2.1"), DeviceLocationStatus.CURRENT, 123L))
+                    val view = statusWidgetViews(scaled, state, VpnSettings(language = language), 88_061, compact)
+                        .apply(scaled, FrameLayout(scaled))
+                    val density = scaled.resources.displayMetrics.density
+                    view.measure(View.MeasureSpec.makeMeasureSpec((280 * density).roundToInt(), View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec((400 * density).roundToInt(), View.MeasureSpec.AT_MOST))
+                    view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+                    val text = view.findViewById<TextView>(R.id.widget_status_detail)
+                    val bounds = Rect()
+                    text.paint.getTextBounds("H", 0, 1, bounds)
+                    val flag = view.findViewById<ImageView>(R.id.widget_status_flag)
+                    assertEquals(View.VISIBLE, flag.visibility)
+                    assertTrue(flag.drawable != null)
+                    assertEquals(bounds.height(), flag.measuredHeight)
+                    assertEquals((bounds.height() * 4f / 3f).roundToInt(), flag.measuredWidth)
+                    assertEquals("Berlin", text.text.toString())
+                }
             }
         }
     }

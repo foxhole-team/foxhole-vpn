@@ -14,13 +14,18 @@ internal class AppLanguagePolicyTest {
         assertEquals(listOf("SYSTEM", "EN", "RU", "DE", "FR", "ES", "JA", "ZH", "AR"), choices.map { it.name })
         assertEquals(9, choices.distinct().size)
         assertEquals("zh-CN", VpnLanguage.ZH.appLanguageTags())
-        assertEquals(listOf("gb", "ru", "de", "fr", "es", "jp", "cn", "sa"),
-            choices.filter { it != VpnLanguage.SYSTEM }.map(::vpnLanguageFlagCountry))
+        assertEquals(
+            listOf("gb", "ru", "de", "fr", "es", "jp", "cn", "sa"),
+            choices.filter { it != VpnLanguage.SYSTEM }.map(::vpnLanguageFlagCountry)
+        )
         assertNull(vpnLanguageFlagCountry(VpnLanguage.SYSTEM))
     }
 
     @Test fun `stored enum names and legacy order remain unchanged`() {
-        assertEquals(listOf("SYSTEM", "EN", "RU", "JA", "DE", "FR", "ES", "ZH", "AR"), VpnLanguage.entries.map { it.name })
+        assertEquals(
+            listOf("SYSTEM", "EN", "RU", "JA", "DE", "FR", "ES", "ZH", "AR"),
+            VpnLanguage.entries.map { it.name }
+        )
     }
 
     @Test fun `empty OS list does not erase an existing explicit choice on first migration`() {
@@ -42,18 +47,22 @@ internal class AppLanguagePolicyTest {
     }
 
     @Test fun `completed migration honors later OS changes including system reset`() {
-        choices.forEach { saved -> choices.forEach { selected ->
-            assertEquals(AppLanguageDecision(selected, false), decideAppLanguage(saved, selected, saved, system))
-        } }
+        choices.forEach { saved ->
+            choices.forEach { selected ->
+                assertEquals(AppLanguageDecision(selected, false), decideAppLanguage(saved, selected, saved, system))
+            }
+        }
     }
 
     @Test fun `durable app choice is retried after process death or failed platform apply`() {
-        choices.forEach { previous -> choices.filter { it != previous }.forEach { saved ->
-            choices.forEach { os ->
-                assertEquals(AppLanguageDecision(saved, true), decideAppLanguage(saved, os, previous, system))
+        choices.forEach { previous ->
+            choices.filter { it != previous }.forEach { saved ->
+                choices.forEach { os ->
+                    assertEquals(AppLanguageDecision(saved, true), decideAppLanguage(saved, os, previous, system))
+                }
+                assertEquals(AppLanguageDecision(saved, true), decideAppLanguage(saved, null, previous, system))
             }
-            assertEquals(AppLanguageDecision(saved, true), decideAppLanguage(saved, null, previous, system))
-        } }
+        }
     }
 
     @Test fun `unsupported platform locale never silently resets an existing selection`() {
@@ -78,8 +87,12 @@ internal class AppLanguagePolicyTest {
 
     @Test fun `all language selections survive settings serialization without changing other settings`() {
         choices.forEach { language ->
-            val saved = VpnSettings(theme = VpnTheme.NIGHT, language = language,
-                autoRefreshSubscriptions = false, autoCheckConnectionData = false)
+            val saved = VpnSettings(
+                theme = VpnTheme.NIGHT,
+                language = language,
+                autoRefreshSubscriptions = false,
+                autoCheckConnectionData = false
+            )
             val raw = kotlinx.serialization.json.Json.encodeToString(VpnSettings.serializer(), saved)
             assertEquals(saved, kotlinx.serialization.json.Json.decodeFromString(VpnSettings.serializer(), raw))
         }

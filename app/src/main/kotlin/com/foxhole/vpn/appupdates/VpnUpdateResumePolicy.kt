@@ -2,13 +2,6 @@ package com.foxhole.vpn.appupdates
 
 import java.security.MessageDigest
 
-internal data class VpnUpdateResumeTicket(
-    val profileId: String,
-    val configurationDigest: String,
-    val targetVersionCode: Long,
-    val createdAtMillis: Long,
-)
-
 internal fun vpnUpdateResumeAllowed(
     ticket: VpnUpdateResumeTicket,
     installedVersionCode: Long,

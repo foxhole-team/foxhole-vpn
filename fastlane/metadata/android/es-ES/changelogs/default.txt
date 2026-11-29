@@ -1,3 +1,9 @@
-- Se añadió compatibilidad con Android 7
-- Se añadió el enrutamiento de sitios web
-- Mejorado el estilo visual de las notificaciones
+- Mejoras de rendimiento
+- Se ha actualizado la pantalla de inicio de la aplicación
+- Los widgets usan una paleta oscura con el tema Noche
+- Puedes ocultar las sugerencias en Ayuda
+- Se ha actualizado la gestión del rúter
+- La VPN doméstica puede pausarse al volver a la red de casa y volver a conectarse al salir de ella
+- Se ha actualizado y mejorado la interfaz de la aplicación
+- Se ha actualizado el diseño de los widgets de la pantalla de inicio
+- Se ha añadido un widget de botón compacto

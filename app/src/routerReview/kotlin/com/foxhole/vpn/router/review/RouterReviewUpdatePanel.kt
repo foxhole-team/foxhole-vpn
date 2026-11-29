@@ -1,7 +1,16 @@
 package com.foxhole.vpn.router.review
 
 import java.security.MessageDigest
-import kotlinx.serialization.json.*
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
 
 /** Offline UI simulation only. It never downloads, verifies or installs a real package. */
 internal class RouterReviewUpdatePanel(private val installed: () -> Set<String>) {

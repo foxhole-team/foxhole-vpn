@@ -4,8 +4,6 @@ import com.foxhole.vpn.R
 import com.foxhole.vpn.VpnPhase
 import com.foxhole.vpn.VpnUiState
 
-internal enum class VpnPrimaryAction { CONNECT, DISCONNECT }
-
 internal fun primaryAction(state: VpnUiState): VpnPrimaryAction = when {
     state.phase == VpnPhase.STOPPING && state.canRestartDuringStop && !state.hasPendingStart && state.message == null -> VpnPrimaryAction.CONNECT
     state.canDisconnect || state.isConnected -> VpnPrimaryAction.DISCONNECT

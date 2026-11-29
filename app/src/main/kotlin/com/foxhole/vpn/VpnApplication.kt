@@ -1,11 +1,11 @@
 package com.foxhole.vpn
 
 import android.app.Application
-import com.foxhole.vpn.widget.startWidgetUpdates
-import com.foxhole.vpn.appupdates.VpnAppUpdater
 import com.foxhole.vpn.appupdates.VpnAppUpdateWork
-import com.foxhole.vpn.router.createRouterRuntime
+import com.foxhole.vpn.appupdates.VpnAppUpdater
 import com.foxhole.vpn.journal.AppJournal
+import com.foxhole.vpn.router.createRouterRuntime
+import com.foxhole.vpn.widget.startWidgetUpdates
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,9 +22,21 @@ class VpnApplication : Application() {
     internal lateinit var appUpdater: VpnAppUpdater
         private set
 
+    private var checkedOnLaunch = false
+
+    @androidx.annotation.MainThread
+    internal fun checkAppUpdateOnLaunch() {
+        if (checkedOnLaunch) return
+        checkedOnLaunch = true
+        applicationScope.launch {
+            appUpdater.restore()
+            appUpdater.check(manual = false)
+        }
+    }
+
     internal suspend fun resumeConnectionAfterUpdate() {
         if (!licenseConsent.state.value.loaded) licenseConsent.load()
-        runtimeController.resumeAfterAppUpdate()
+        runtimeController.updateReconnect.resume()
     }
 
     override fun onCreate() {
@@ -36,6 +48,7 @@ class VpnApplication : Application() {
         appUpdater = VpnAppUpdater.create(this)
         applicationScope.launch { appUpdater.restore() }
         VpnAppUpdateWork.schedule(this)
+        com.foxhole.vpn.router.RouterUpdateNoticeWorker.schedule(this)
         startWidgetUpdates(this, applicationScope)
         com.foxhole.vpn.runtime.startVpnQuickSettingsTileUpdates(this, applicationScope)
     }

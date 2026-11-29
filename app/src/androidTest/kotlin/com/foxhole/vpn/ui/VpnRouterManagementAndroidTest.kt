@@ -28,19 +28,20 @@ class VpnRouterManagementAndroidTest {
     @get:Rule val compose = createComposeRule()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
-    @Test fun entryExplainsLanUseAndRestoresTheApprovedPlatformsBeforeCatalogLoading() {
+    @Test fun entryKeepsOnlyGuidanceAndSupportedVersionsBeforeCatalogLoading() {
         var findRequests = 0
         compose.setContent { VpnUiTheme(VpnTheme.DARK) {
             VpnRouterEntrySheet(onSetup = {}, onPair = {}, onFind = { findRequests++ }, wifiConnected = true)
         } }
-        compose.onNodeWithText(context.getString(R.string.vpn_router_local_network_purpose)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.router_review_supported_platforms)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.router_review_catalog_pending)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.vpn_router_local_network_purpose)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.router_review_catalog_pending)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.router_review_compatibility)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("25.12.5, 25.12.6", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.router_review_find_router)).performClick()
         compose.runOnIdle { assertEquals(1, findRequests) }
     }
 
-    @Test fun notFoundOffersRetryWithoutManualEntryOrCompatibilityClaims() {
+    @Test fun notFoundOffersBothRetryAndManualAddressEntryWithoutCompatibilityClaims() {
         var retries = 0
         var manual = 0
         compose.setContent { VpnUiTheme(VpnTheme.DARK) {
@@ -49,12 +50,13 @@ class VpnRouterManagementAndroidTest {
                 wifiConnected = true)
         } }
         compose.onNodeWithText(context.getString(R.string.router_review_compatibility)).assertDoesNotExist()
-        compose.onNodeWithText(context.getString(R.string.router_review_supported_platforms)).assertDoesNotExist()
-        compose.onNodeWithContentDescription(context.getString(R.string.router_review_wifi_connected)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(context.getString(R.string.router_review_wifi_connected)).assertDoesNotExist()
         val retry = compose.onNodeWithText(context.getString(R.string.router_review_retry_search))
-        compose.onNodeWithText(context.getString(R.string.router_review_enter_manually)).assertDoesNotExist()
+        val manualLabel = context.getString(R.string.router_review_enter_manually)
+        compose.onNodeWithText(manualLabel).assertDoesNotExist()
+        compose.onNodeWithContentDescription(manualLabel).assertIsEnabled().performClick()
         retry.performClick()
-        compose.runOnIdle { assertEquals(1, retries); assertEquals(0, manual) }
+        compose.runOnIdle { assertEquals(1, retries); assertEquals(1, manual) }
     }
 
     @Test fun reachableUnknownPackageRetainsCompatibilityAndAnHonestStatus() {
@@ -64,17 +66,18 @@ class VpnRouterManagementAndroidTest {
                 wifiConnected = true)
         } }
         compose.onNodeWithText(context.getString(R.string.router_review_package_unknown)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.router_review_supported_platforms)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.router_review_compatibility)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("25.12.5, 25.12.6", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.router_review_not_found)).assertDoesNotExist()
-        compose.onNodeWithContentDescription(context.getString(R.string.router_review_wifi_connected)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(context.getString(R.string.router_review_wifi_connected)).assertDoesNotExist()
     }
 
-    @Test fun noPhysicalWifiShowsTheBlockedIndicatorAndDisablesSearch() {
+    @Test fun noPhysicalWifiDisablesSearchWithoutShowingAWifiIndicator() {
         var requests = 0
         compose.setContent { VpnUiTheme(VpnTheme.DARK) {
             VpnRouterEntrySheet(onSetup = {}, onPair = {}, onFind = { requests++ }, wifiConnected = false)
         } }
-        compose.onNodeWithContentDescription(context.getString(R.string.vpn_router_error_wifi)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(context.getString(R.string.vpn_router_error_wifi)).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.router_review_find_router)).assertIsNotEnabled()
         compose.runOnIdle { assertEquals(0, requests) }
     }

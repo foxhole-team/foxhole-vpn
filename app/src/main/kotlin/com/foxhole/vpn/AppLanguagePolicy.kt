@@ -1,7 +1,7 @@
 package com.foxhole.vpn
 
-
-internal val VPN_APP_LANGUAGE_CHOICES = listOf(VpnLanguage.SYSTEM, VpnLanguage.EN, VpnLanguage.RU, VpnLanguage.DE, VpnLanguage.FR, VpnLanguage.ES, VpnLanguage.JA, VpnLanguage.ZH, VpnLanguage.AR)
+internal val VPN_APP_LANGUAGE_CHOICES =
+    listOf(VpnLanguage.SYSTEM, VpnLanguage.EN, VpnLanguage.RU, VpnLanguage.DE, VpnLanguage.FR, VpnLanguage.ES, VpnLanguage.JA, VpnLanguage.ZH, VpnLanguage.AR)
 
 internal data class AppLanguageDecision<T>(val language: T, val applyStored: Boolean)
 

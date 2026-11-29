@@ -66,7 +66,11 @@ internal class GrpcImportInteropTest {
 
     @Test
     fun `Xray grpc authority mode and effectful tuning survive portable copy`() {
-        val root = parse(xray("""{"serviceName":"GunService","authority":"rpc.example:8443","multiMode":true,"user_agent":"grpc-fixture/1","idle_timeout":23,"health_check_timeout":7,"permit_without_stream":true,"initial_windows_size":131072}"""))
+        val root = parse(
+            xray(
+                """{"serviceName":"GunService","authority":"rpc.example:8443","multiMode":true,"user_agent":"grpc-fixture/1","idle_timeout":23,"health_check_timeout":7,"permit_without_stream":true,"initial_windows_size":131072}"""
+            )
+        )
         val expected = tuned()
         assertEquals(expected, transport(root))
         assertEquals(expected, transport(roundTrip(root)))
@@ -83,7 +87,9 @@ internal class GrpcImportInteropTest {
     fun `sing box grpc options survive selected clipboard export without policy changes`() {
         val root = parse("$base&serviceName=GunService#Fixture")
         val nodes = root.getValue("outbounds").jsonArray
-        val original = JsonObject(root + ("outbounds" to JsonArray(listOf(JsonObject(nodes.first().jsonObject + ("transport" to tuned()))) + nodes.drop(1))))
+        val original = JsonObject(
+            root + ("outbounds" to JsonArray(listOf(JsonObject(nodes.first().jsonObject + ("transport" to tuned()))) + nodes.drop(1)))
+        )
         val imported = parse(original.toString())
         assertEquals(tuned(), transport(imported))
         assertEquals(tuned(), transport(roundTrip(imported)))
@@ -92,8 +98,14 @@ internal class GrpcImportInteropTest {
 
     @Test
     fun `Clash grpc service name imports for every compatible protocol`() {
-        for ((protocol, credentials) in listOf("vless" to "uuid: $uuid", "vmess" to "uuid: $uuid, alterId: 0, cipher: auto", "trojan" to "password: synthetic")) {
-            val root = parse("proxies:\n - {name: Fixture, type: $protocol, server: 1.1.1.1, port: 443, $credentials, tls: true, servername: tls.example, network: grpc, grpc-opts: {grpc-service-name: GunService}}")
+        for ((protocol, credentials) in listOf(
+            "vless" to "uuid: $uuid",
+            "vmess" to "uuid: $uuid, alterId: 0, cipher: auto",
+            "trojan" to "password: synthetic"
+        )) {
+            val root = parse(
+                "proxies:\n - {name: Fixture, type: $protocol, server: 1.1.1.1, port: 443, $credentials, tls: true, servername: tls.example, network: grpc, grpc-opts: {grpc-service-name: GunService}}"
+            )
             assertEquals(JsonPrimitive("grpc"), transport(root)["type"])
             assertEquals(JsonPrimitive("GunService"), transport(root)["service_name"])
             assertEquals(transport(root), transport(roundTrip(root)))
@@ -102,7 +114,11 @@ internal class GrpcImportInteropTest {
 
     @Test
     fun `unknown grpc settings and invalid mode cannot silently disappear`() {
-        for (settings in listOf("""{"serviceName":"svc","not_supported":true}""", """{"serviceName":"svc","multiMode":"maybe"}""", """{"serviceName":"svc","initial_windows_size":2147483648}""")) {
+        for (settings in listOf(
+            """{"serviceName":"svc","not_supported":true}""",
+            """{"serviceName":"svc","multiMode":"maybe"}""",
+            """{"serviceName":"svc","initial_windows_size":2147483648}"""
+        )) {
             assertThrows(IllegalArgumentException::class.java) { parse(xray(settings)) }
         }
         assertThrows(IllegalArgumentException::class.java) { parse("$base&serviceName=svc&mode=unrecognized") }
@@ -110,7 +126,9 @@ internal class GrpcImportInteropTest {
 
     @Test
     fun `URI effectful grpc tuning survives copy rather than being ignored`() {
-        val root = parse("$base&serviceName=GunService&authority=rpc.example%3A8443&mode=multi&user_agent=grpc-fixture%2F1&idle_timeout=23&health_check_timeout=7&permit_without_stream=true&initial_windows_size=131072#Fixture")
+        val root = parse(
+            "$base&serviceName=GunService&authority=rpc.example%3A8443&mode=multi&user_agent=grpc-fixture%2F1&idle_timeout=23&health_check_timeout=7&permit_without_stream=true&initial_windows_size=131072#Fixture"
+        )
         assertEquals(tuned(), transport(root))
         assertEquals(tuned(), transport(roundTrip(root)))
     }
@@ -126,7 +144,9 @@ internal class GrpcImportInteropTest {
             put("ping_timeout", "2.5s")
             put("permit_without_stream", false)
         }
-        val original = JsonObject(root + ("outbounds" to JsonArray(listOf(JsonObject(nodes.first().jsonObject + ("transport" to options))) + nodes.drop(1))))
+        val original = JsonObject(
+            root + ("outbounds" to JsonArray(listOf(JsonObject(nodes.first().jsonObject + ("transport" to options))) + nodes.drop(1)))
+        )
         val imported = parse(original.toString())
         val value = transport(imported)
         assertEquals(JsonPrimitive("1500ms"), value["idle_timeout"])
@@ -142,7 +162,9 @@ internal class GrpcImportInteropTest {
             put("type", "grpc")
             put("service_name", "svc/name%2Ftail")
         }
-        val original = JsonObject(root + ("outbounds" to JsonArray(listOf(JsonObject(nodes.first().jsonObject + ("transport" to options))) + nodes.drop(1))))
+        val original = JsonObject(
+            root + ("outbounds" to JsonArray(listOf(JsonObject(nodes.first().jsonObject + ("transport" to options))) + nodes.drop(1)))
+        )
         val imported = parse(original.toString())
         assertEquals(JsonPrimitive("svc/name%2Ftail"), transport(imported)["service_name"])
         assertEquals(JsonPrimitive("/svc%2Fname%252Ftail/Tun"), transport(imported)["rpc_path"])
@@ -151,9 +173,19 @@ internal class GrpcImportInteropTest {
 
     @Test
     fun `Xray health only enables minimum keepalive but nonpositive idle stays disabled`() {
-        assertEquals(JsonPrimitive("10s"), transport(parse(xray("""{"serviceName":"svc","health_check_timeout":7}""")))["idle_timeout"])
-        assertEquals(JsonPrimitive("10s"), transport(parse(xray("""{"serviceName":"svc","idle_timeout":1}""")))["idle_timeout"])
-        val disabled = transport(parse(xray("""{"serviceName":"svc","idle_timeout":-1,"health_check_timeout":0,"initial_windows_size":-1}""")))
+        assertEquals(
+            JsonPrimitive("10s"),
+            transport(parse(xray("""{"serviceName":"svc","health_check_timeout":7}""")))["idle_timeout"]
+        )
+        assertEquals(
+            JsonPrimitive("10s"),
+            transport(parse(xray("""{"serviceName":"svc","idle_timeout":1}""")))["idle_timeout"]
+        )
+        val disabled = transport(
+            parse(
+                xray("""{"serviceName":"svc","idle_timeout":-1,"health_check_timeout":0,"initial_windows_size":-1}""")
+            )
+        )
         assertEquals(JsonPrimitive("0s"), disabled["idle_timeout"])
         assertEquals(JsonPrimitive("20s"), disabled["health_check_timeout"])
         assertEquals(JsonPrimitive(0), disabled["initial_windows_size"])
@@ -161,14 +193,20 @@ internal class GrpcImportInteropTest {
 
     @Test
     fun `Clash user agent and ping import while unsupported pooling is refused`() {
-        for ((protocol, credentials) in listOf("vless" to "uuid: $uuid", "vmess" to "uuid: $uuid, alterId: 0, cipher: auto", "trojan" to "password: synthetic")) {
+        for ((protocol, credentials) in listOf(
+            "vless" to "uuid: $uuid",
+            "vmess" to "uuid: $uuid, alterId: 0, cipher: auto",
+            "trojan" to "password: synthetic"
+        )) {
             for (seconds in listOf(1, 15)) {
                 val yaml = "proxies:\n - {name: Fixture, type: $protocol, server: 1.1.1.1, port: 443, $credentials, tls: true, network: grpc, grpc-opts: {grpc-service-name: svc, grpc-user-agent: fixture, ping-interval: $seconds}}"
                 val root = parse(yaml)
                 assertEquals(JsonPrimitive("fixture"), transport(root)["user_agent"])
                 assertEquals(JsonPrimitive(seconds * 1000), transport(root)["idle_timeout_ms"])
                 assertEquals(transport(root), transport(roundTrip(root)))
-                assertThrows(IllegalArgumentException::class.java) { parse(yaml.replace("ping-interval: $seconds", "max-connections: 3")) }
+                assertThrows(
+                    IllegalArgumentException::class.java
+                ) { parse(yaml.replace("ping-interval: $seconds", "max-connections: 3")) }
             }
         }
     }
@@ -186,19 +224,27 @@ internal class GrpcImportInteropTest {
 
     @Test
     fun `URI and VMess integer seconds match native Xray normalization`() {
-        val value = transport(parse("$base&serviceName=svc&idle_timeout=1&health_check_timeout=-1&initial_windows_size=-1"))
+        val value = transport(
+            parse("$base&serviceName=svc&idle_timeout=1&health_check_timeout=-1&initial_windows_size=-1")
+        )
         assertEquals(JsonPrimitive("10s"), value["idle_timeout"])
         assertEquals(JsonPrimitive("20s"), value["health_check_timeout"])
         assertEquals(JsonPrimitive(0), value["initial_windows_size"])
-        val link = vmess(buildJsonObject {
-            put("type", "gun")
-            put("path", "svc")
-            put("idle_timeout", 1)
-            put("health_check_timeout", -1)
-            put("initial_windows_size", -1)
-        })
+        val link = vmess(
+            buildJsonObject {
+                put("type", "gun")
+                put("path", "svc")
+                put("idle_timeout", 1)
+                put("health_check_timeout", -1)
+                put("initial_windows_size", -1)
+            }
+        )
         assertEquals(value, transport(parse(link)))
-        for (suffix in listOf("&idle_timeout_ms=1500&health_check_timeout=1", "&health_check_timeout_ms=1&idle_timeout=2", "&ping_timeout=1s")) {
+        for (suffix in listOf(
+            "&idle_timeout_ms=1500&health_check_timeout=1",
+            "&health_check_timeout_ms=1&idle_timeout=2",
+            "&ping_timeout=1s"
+        )) {
             assertThrows(IllegalArgumentException::class.java) { parse("$base&serviceName=svc$suffix") }
         }
     }
@@ -211,7 +257,9 @@ internal class GrpcImportInteropTest {
             assertEquals(transport(root), transport(roundTrip(root)))
         }
         for (control in listOf('\n', '\u007f', '\u0085', '\u009f')) {
-            assertThrows(IllegalArgumentException::class.java) { parse("$base&serviceName=${encode("bad${control}service")}") }
+            assertThrows(
+                IllegalArgumentException::class.java
+            ) { parse("$base&serviceName=${encode("bad${control}service")}") }
         }
     }
 
@@ -234,7 +282,11 @@ internal class GrpcImportInteropTest {
 
     @Test
     fun `Mihomo defaults and raw paths remain distinct from Xray and Lite`() {
-        for ((service, expected) in listOf("" to "/GunService/Tun", "svc/a%raw" to "/svc/a%raw/Tun", "/名字%raw%2Fservice/Tun" to "/名字%raw%2Fservice/Tun")) {
+        for ((service, expected) in listOf(
+            "" to "/GunService/Tun",
+            "svc/a%raw" to "/svc/a%raw/Tun",
+            "/名字%raw%2Fservice/Tun" to "/名字%raw%2Fservice/Tun"
+        )) {
             val yaml = "proxies:\n - {name: Fixture, type: vless, server: 1.1.1.1, port: 443, uuid: $uuid, tls: true, network: grpc, grpc-opts: {grpc-service-name: '$service'}}"
             val root = parse(yaml)
             assertEquals(JsonPrimitive(expected), transport(root)["rpc_path"])
@@ -245,13 +297,19 @@ internal class GrpcImportInteropTest {
     @Test
     fun `Xray user agent aliases expand only at the Xray source boundary`() {
         val expanded = transport(parse(xray("""{"serviceName":"svc","user_agent":"firefox"}""")))["user_agent"]
-        assertEquals(JsonPrimitive("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"), expanded)
+        assertEquals(
+            JsonPrimitive("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"),
+            expanded
+        )
         val raw = parse("$base&serviceName=svc&user_agent=firefox#Fixture")
         assertEquals(JsonPrimitive("firefox"), transport(raw)["user_agent"])
         assertEquals(transport(raw), transport(roundTrip(raw)))
         val yaml = "proxies:\n - {name: Fixture, type: vless, server: 1.1.1.1, port: 443, uuid: $uuid, tls: true, network: grpc, grpc-opts: {grpc-service-name: svc, grpc-user-agent: firefox}}"
         assertEquals(JsonPrimitive("firefox"), transport(parse(yaml))["user_agent"])
-        assertEquals(JsonPrimitive("grpc-go/1.36.0"), transport(parse(yaml.replace(", grpc-user-agent: firefox", "")))["user_agent"])
+        assertEquals(
+            JsonPrimitive("grpc-go/1.36.0"),
+            transport(parse(yaml.replace(", grpc-user-agent: firefox", "")))["user_agent"]
+        )
     }
 
     private fun basic(service: String, multi: Boolean, authority: String) = buildJsonObject {
@@ -261,15 +319,19 @@ internal class GrpcImportInteropTest {
         put("authority", authority)
     }
 
-    private fun tuned() = JsonObject(basic("GunService", true, "rpc.example:8443") + buildJsonObject {
-        put("user_agent", "grpc-fixture/1")
-        put("idle_timeout", "23s")
-        put("health_check_timeout", "7s")
-        put("permit_without_stream", true)
-        put("initial_windows_size", 131072)
-    })
+    private fun tuned() = JsonObject(
+        basic("GunService", true, "rpc.example:8443") + buildJsonObject {
+            put("user_agent", "grpc-fixture/1")
+            put("idle_timeout", "23s")
+            put("health_check_timeout", "7s")
+            put("permit_without_stream", true)
+            put("initial_windows_size", 131072)
+        }
+    )
 
-    private fun parse(value: String) = Json.parseToJsonElement(requireNotNull(parser.parseUserInput(value).normalizedConfigJson)).jsonObject
+    private fun parse(value: String) = Json.parseToJsonElement(
+        requireNotNull(parser.parseUserInput(value).normalizedConfigJson)
+    ).jsonObject
 
     private fun node(root: JsonObject): JsonObject = root.getValue("outbounds").jsonArray.first {
         it.jsonObject["type"]?.jsonPrimitive?.content in setOf("vless", "vmess", "trojan")
@@ -282,18 +344,20 @@ internal class GrpcImportInteropTest {
     private fun encode(value: String) = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 
     private fun vmess(extra: JsonObject): String {
-        val value = JsonObject(buildJsonObject {
-            put("v", "2")
-            put("ps", "Fixture")
-            put("add", "1.1.1.1")
-            put("port", "443")
-            put("id", uuid)
-            put("aid", "0")
-            put("scy", "auto")
-            put("tls", "tls")
-            put("sni", "tls.example")
-            put("net", "grpc")
-        } + extra)
+        val value = JsonObject(
+            buildJsonObject {
+                put("v", "2")
+                put("ps", "Fixture")
+                put("add", "1.1.1.1")
+                put("port", "443")
+                put("id", uuid)
+                put("aid", "0")
+                put("scy", "auto")
+                put("tls", "tls")
+                put("sni", "tls.example")
+                put("net", "grpc")
+            } + extra
+        )
         return "vmess://" + Base64.getEncoder().encodeToString(value.toString().toByteArray())
     }
 

@@ -6,7 +6,7 @@
     <string name="router_updates_available_version">Доступная версия: %1$s</string>
     <string name="router_updates_auto">Автообновление</string>
     <string name="router_updates_auto_help">Если включено, роутер раз в 24 часа проверяет и устанавливает проверенные обновления пакетов FoxHole. Отключить можно при установке или позже в настройках роутера. После снятия сопряжения политика остаётся на роутере.</string>
-    <string name="router_updates_apply">ОБНОВИТЬ</string>
+    <string name="router_updates_apply">Загрузить и применить</string>
     <string name="router_updates_check">ПРОВЕРИТЬ</string>
     <string name="router_updates_status">ПРОВЕРИТЬ СТАТУС</string>
     <string name="router_updates_waiting">Ожидание статуса роутера</string>
@@ -20,8 +20,9 @@
     <string name="router_updates_reconnect_note">VPN переподключится во время обновления.</string>
     <string name="router_updates_running">Выполняется</string>
     <string name="router_updates_unsupported">Обновление пакетов недоступно для этого роутера.</string>
-    <string name="router_updates_current">Установлены актуальные версии</string>
-    <string name="router_updates_available">Доступно обновление</string>
+    <string name="router_updates_current">Установлена актуальная версия</string>
+    <string name="router_package_update_required">Требуется обновление</string>
+    <string name="router_updates_available">Обнаружена более новая версия программного обеспечения</string>
     <string name="router_updates_check_failed">Не удалось проверить обновления</string>
     <string name="router_updates_not_checked">Ещё не проверено</string>
     <string name="router_updates_step_release">Проверка выпуска</string>
@@ -45,4 +46,10 @@
     <string name="router_updates_disconnect_before_update">Отключите VPN на роутере перед обновлением</string>
     <string name="router_updates_core_current">Модули FoxHole Core актуальны</string>
     <string name="router_updates_checking">Проверка обновлений</string>
+    <string name="router_package_update_screen">Обновление FoxHole OpenWRT</string>
+    <string name="router_package_installed_version">Текущая версия</string>
+    <string name="router_package_target_version">Версия для загрузки</string>
+    <string name="router_package_release_notes">Что нового</string>
+    <string name="router_package_notes_loading">Загрузка списка изменений…</string>
+    <string name="router_package_notes_unavailable">Список изменений недоступен</string>
 </resources>

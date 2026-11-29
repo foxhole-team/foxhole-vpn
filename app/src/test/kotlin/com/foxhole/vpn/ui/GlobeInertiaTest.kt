@@ -22,9 +22,9 @@ class GlobeInertiaTest {
 
     @Test fun aFastFlickSettlesOnceAndDoesNotContinueRequestingMotion() {
         val duration = GlobeInertia.durationNanos(GlobeInertia.maximumSpeed)
-        assertTrue(duration in 950_000_000L..1_050_000_000L)
+        assertTrue(duration in 1_075_000_000L..1_100_000_000L)
         val target = GlobeInertia.target(GlobeInertia.maximumSpeed)
-        assertTrue(target in 45f..GlobeInertia.maximumTravel)
+        assertTrue(target in 55f..GlobeInertia.maximumTravel)
         for (time in listOf(duration, duration + 1_000_000L, 60_000_000_000L)) {
             assertEquals(target, GlobeInertia.distance(GlobeInertia.maximumSpeed, time), .0001f)
             assertEquals(0f, GlobeInertia.velocity(GlobeInertia.maximumSpeed, time), 0f)

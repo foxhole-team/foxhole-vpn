@@ -24,8 +24,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 class VpnQuickSettingsTileService : TileService() {
@@ -47,7 +47,8 @@ class VpnQuickSettingsTileService : TileService() {
     }
 
     override fun onStopListening() {
-        listening?.cancel(); listening = null
+        listening?.cancel()
+        listening = null
         super.onStopListening()
     }
 
@@ -62,9 +63,20 @@ class VpnQuickSettingsTileService : TileService() {
         if (clicking?.isActive == true || unlockGate.pending) return
         clicking = scope.launch {
             // A delayed vault read must not turn into an unbounded background start.
-            if (withTimeoutOrNull(2_000L) { owner.controller.awaitReady(); true } != true) return@launch
-            when (vpnTileClick(owner.controller.state.value, owner.licenseConsent.state.value.loaded,
-                owner.licenseConsent.state.value.accepted)) {
+            if (withTimeoutOrNull(2_000L) {
+                    owner.controller.awaitReady()
+                    true
+                } != true
+            ) {
+                return@launch
+            }
+            when (
+                vpnTileClick(
+                    owner.controller.state.value,
+                    owner.licenseConsent.state.value.loaded,
+                    owner.licenseConsent.state.value.accepted
+                )
+            ) {
                 VpnTileClick.STOP -> owner.controller.disconnect()
                 VpnTileClick.NONE -> Unit
                 else -> if (isLocked) {
@@ -72,7 +84,9 @@ class VpnQuickSettingsTileService : TileService() {
                     unlockAndRun {
                         if (scope.isActive && unlockGate.consume(ticket)) openStartFlow()
                     }
-                } else openStartFlow()
+                } else {
+                    openStartFlow()
+                }
             }
         }
     }
@@ -81,17 +95,32 @@ class VpnQuickSettingsTileService : TileService() {
         val current = owner.controller.state.value
         val license = owner.licenseConsent.state.value
         val intent = when (vpnTileClick(current, license.loaded, license.accepted)) {
-            VpnTileClick.START_ACTIVITY -> widgetPermissionIntent(this, TILE_REQUEST, WidgetAction.START, current.selectedProfileId)
+            VpnTileClick.START_ACTIVITY -> widgetPermissionIntent(
+                this,
+                TILE_REQUEST,
+                WidgetAction.START,
+                current.selectedProfileId
+            )
             VpnTileClick.OPEN_APP -> widgetOpenAppIntent(this)
             else -> return
         }
         // This user-visible activity owns both license and Android VPN consent checks.
         try {
-            if (Build.VERSION.SDK_INT >= 34) startActivityAndCollapse(PendingIntent.getActivity(this, TILE_REQUEST,
-                intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-            else collapseOnLegacyAndroid(intent)
-        } catch (_: IllegalStateException) { requestVpnTileRefresh(this) }
-        catch (_: SecurityException) { requestVpnTileRefresh(this) }
+            if (Build.VERSION.SDK_INT >= 34) {
+                startActivityAndCollapse(
+                    PendingIntent.getActivity(
+                        this,
+                        TILE_REQUEST,
+                        intent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
+            } else {
+                collapseOnLegacyAndroid(intent)
+            }
+        } catch (_: IllegalStateException) {
+            requestVpnTileRefresh(this)
+        } catch (_: SecurityException) { requestVpnTileRefresh(this) }
     }
 
     // API 24-33 has only the Intent overload; API 34+ uses PendingIntent above.
@@ -124,9 +153,11 @@ class VpnQuickSettingsTileService : TileService() {
 }
 
 internal fun requestVpnTileRefresh(context: Context) {
-    try { TileService.requestListeningState(context, ComponentName(context, VpnQuickSettingsTileService::class.java)) }
-    catch (_: IllegalArgumentException) { /* Tile has not been added. */ }
-    catch (_: SecurityException) { /* System owns tile availability. */ }
+    try {
+        TileService.requestListeningState(context, ComponentName(context, VpnQuickSettingsTileService::class.java))
+    } catch (_: IllegalArgumentException) {
+        /* Tile has not been added. */
+    } catch (_: SecurityException) { /* System owns tile availability. */ }
 }
 
 internal fun startVpnQuickSettingsTileUpdates(context: Context, scope: CoroutineScope) {

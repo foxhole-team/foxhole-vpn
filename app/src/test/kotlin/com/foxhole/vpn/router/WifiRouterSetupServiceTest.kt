@@ -1,18 +1,16 @@
 package com.foxhole.vpn.router
 
-import java.io.IOException
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -22,6 +20,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WifiRouterSetupServiceTest {
@@ -34,6 +35,7 @@ class WifiRouterSetupServiceTest {
         val connectCalls = AtomicInteger()
         val publicKeyCalls = AtomicInteger()
         val boardReads = AtomicInteger()
+
         @Volatile var currentTransport = true
         var kernelVersion = "6.12.75~fixture-r1"
         override fun requireCurrent() { if (!currentTransport || closed.get()) throw RouterSshFailure() }
@@ -47,22 +49,38 @@ class WifiRouterSetupServiceTest {
         override fun connect(password: CharArray?) {
             connectCalls.incrementAndGet()
             connectFailure?.let { throw it }
-            if (password == null) { connectedWithoutPassword = true; throw RouterSshTrustRequired(byteArrayOf(1, 2, 3)) }
+            if (password == null) {
+                connectedWithoutPassword = true
+                throw RouterSshTrustRequired(byteArrayOf(1, 2, 3))
+            }
         }
         override fun connectWithKey(privateKey: ByteArray, passphrase: CharArray) {
-            connectCalls.incrementAndGet(); publicKeyCalls.incrementAndGet()
-            try { connectFailure?.let { throw it } }
-            finally { privateKey.fill(0); passphrase.fill('\u0000') }
+            connectCalls.incrementAndGet()
+            publicKeyCalls.incrementAndGet()
+            try { connectFailure?.let { throw it } } finally {
+                privateKey.fill(0)
+                passphrase.fill('\u0000')
+            }
         }
         override fun read(command: RouterReadCommand): ByteArray = when (command) {
-            RouterReadCommand.BOARD -> { boardReads.incrementAndGet(); """{"release":{"distribution":"OpenWrt","version":"$boardVersion","target":"x86/64"}}""" }
+            RouterReadCommand.BOARD -> {
+                boardReads.incrementAndGet()
+                """{"release":{"distribution":"OpenWrt","version":"$boardVersion","target":"x86/64"}}"""
+            }
             RouterReadCommand.ARCHITECTURE -> "x86_64\n"
             RouterReadCommand.FLASH -> "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/root 10000 2000 $availableFlashKiB 20% /overlay\n"
             RouterReadCommand.MEMORY -> "MemAvailable: 400000 kB\n"
             RouterReadCommand.CONFIGURATION -> ""
-            RouterReadCommand.KERNEL_PACKAGE -> { kernelQueried = true; """[{"name":"kernel","version":"$kernelVersion"}]""" }
+            RouterReadCommand.KERNEL_PACKAGE -> {
+                kernelQueried = true
+                """[{"name":"kernel","version":"$kernelVersion"}]"""
+            }
             RouterReadCommand.PACKAGE_MANIFEST -> packageReceipt
-            RouterReadCommand.MOBILE_CERTIFICATE -> requireNotNull(javaClass.getResourceAsStream("/router-fixture.crt")).use { it.readBytes() }.toString(Charsets.US_ASCII)
+            RouterReadCommand.MOBILE_CERTIFICATE -> requireNotNull(
+                javaClass.getResourceAsStream("/router-fixture.crt")
+            ).use {
+                it.readBytes()
+            }.toString(Charsets.US_ASCII)
             else -> error("unexpected read")
         }.toByteArray()
         override fun install(script: RouterVerifiedInstallScript, command: RouterInstallCommand) { installed = true }
@@ -89,29 +107,50 @@ class WifiRouterSetupServiceTest {
             compatibilityCalls++
             compatibilityStarted.complete(Unit)
             compatibilityGate?.await()
-            require(system.openWrtVersion == "25.12.5" && system.platform.target == "x86/64" &&
-                system.platform.architecture == "x86_64" && system.kernelVersion == "6.12.75~fixture-r1")
+            require(
+                system.openWrtVersion == "25.12.5" && system.platform.target == "x86/64" &&
+                    system.platform.architecture == "x86_64" && system.kernelVersion == "6.12.75~fixture-r1"
+            )
         }
         var gate: CompletableDeferred<Unit>? = null
         val preparationStarted = CompletableDeferred<Unit>()
         var failInitialize = false
-        override suspend fun initialize() { if (failInitialize) throw IllegalArgumentException("fixture"); initialized = true }
-        override suspend fun payload(system: RouterSystemInspection, selection: RouterInstallProtocolSelection): RouterSetupPayload {
+        override suspend fun initialize() {
+            require(!failInitialize) { "fixture" }
+            initialized = true
+        }
+        override suspend fun payload(
+            system: RouterSystemInspection,
+            selection: RouterInstallProtocolSelection
+        ): RouterSetupPayload {
             payloadCalls++
             preparationStarted.complete(Unit)
             gate?.await()
             val bytes = "#!/bin/sh\nexit 0\n".toByteArray()
-            return RouterSetupPayload(catalog.variants.single(), mapOf(RouterStorageMode.FLASH to RouterInstallBudget(1048576, 1048576, 1048576, 1048576)),
+            return RouterSetupPayload(
+                catalog.variants.single(),
+                mapOf(RouterStorageMode.FLASH to RouterInstallBudget(1048576, 1048576, 1048576, 1048576)),
                 RouterVerifiedInstallScript(bytes, routerReleaseSha256(bytes)),
                 "https://github.com/foxhole-team/foxhole-openwrt-client/releases/download/v1.0.0",
-                mapOf(RouterStorageMode.FLASH to listOf(RouterPackageIdentity("foxcore-cli", "1.0.0", "core.apk", "a".repeat(64)))))
+                mapOf(
+                    RouterStorageMode.FLASH to listOf(RouterPackageIdentity("foxcore-cli", "1.0.0", "core.apk", "a".repeat(64)))
+                )
+            )
         }
     }
 
     @Test fun initialSshProbeCannotCarryAPasswordAndLoadsOnlyVerifiedReleaseMetadata() = runBlocking {
         val client = Client()
         val release = Release()
-        val service = WifiRouterSetupService(release, { _, key -> assertEquals(null, key); client }, {}, Dispatchers.IO)
+        val service = WifiRouterSetupService(
+            release,
+            { _, key ->
+                assertEquals(null, key)
+                client
+            },
+            {},
+            Dispatchers.IO
+        )
         val request = async { service.inspectSshIdentity("192.168.1.1") }
         assertArrayEquals(byteArrayOf(1, 2, 3), request.await())
         withTimeout(5000) { client.closeCompleted.await() }
@@ -122,8 +161,24 @@ class WifiRouterSetupServiceTest {
         val client = Client()
         val release = Release()
         val password = "synthetic-password".toCharArray()
-        val service = WifiRouterSetupService(release, { _, key -> assertArrayEquals(byteArrayOf(1, 2, 3), key); client }, {}, Dispatchers.IO)
-        val request = async { service.inspect("192.168.1.1", byteArrayOf(1, 2, 3), password, requireNotNull(release.catalog.defaultSelection), licenseAccepted = true) }
+        val service = WifiRouterSetupService(
+            release,
+            { _, key ->
+                assertArrayEquals(byteArrayOf(1, 2, 3), key)
+                client
+            },
+            {},
+            Dispatchers.IO
+        )
+        val request = async {
+            service.inspect(
+                "192.168.1.1",
+                byteArrayOf(1, 2, 3),
+                password,
+                requireNotNull(release.catalog.defaultSelection),
+                licenseAccepted = true
+            )
+        }
         val proposal = request.await()
         assertFalse(client.closed.get())
         assertEquals(RouterStorageMode.FLASH, proposal.storageMode)
@@ -138,7 +193,15 @@ class WifiRouterSetupServiceTest {
         val release = Release().apply { gate = CompletableDeferred() }
         val password = "synthetic-password".toCharArray()
         val service = WifiRouterSetupService(release, { _, _ -> client }, {}, Dispatchers.IO)
-        val request = async { service.inspect("192.168.1.1", byteArrayOf(1, 2, 3), password, requireNotNull(release.catalog.defaultSelection), licenseAccepted = true) }
+        val request = async {
+            service.inspect(
+                "192.168.1.1",
+                byteArrayOf(1, 2, 3),
+                password,
+                requireNotNull(release.catalog.defaultSelection),
+                licenseAccepted = true
+            )
+        }
         withTimeout(5000) { release.preparationStarted.await() }
         request.cancelAndJoin()
         withTimeout(5000) { client.closeCompleted.await() }
@@ -152,10 +215,24 @@ class WifiRouterSetupServiceTest {
         val client = Client().apply { availableFlashKiB = 1 }
         val release = Release()
         val service = WifiRouterSetupService(release, { _, _ -> client }, {}, StandardTestDispatcher(testScheduler))
-        val request = async { runCatching { service.inspect("192.168.1.1", byteArrayOf(1, 2, 3), "fixture".toCharArray(), requireNotNull(release.catalog.defaultSelection), licenseAccepted = true) } }
+        val request = async {
+            runCatching {
+                service.inspect(
+                    "192.168.1.1",
+                    byteArrayOf(1, 2, 3),
+                    "fixture".toCharArray(),
+                    requireNotNull(release.catalog.defaultSelection),
+                    licenseAccepted = true
+                )
+            }
+        }
         runCurrent()
         assertEquals(RouterWizardError.STORAGE, (request.await().exceptionOrNull() as RouterSetupFailure).kind)
+        withContext(Dispatchers.Default) {
+            withTimeout(5000) { client.closeCompleted.await() }
+        }
         assertTrue(client.closed.get())
+        assertEquals(1, client.closeCalls.get())
         assertFalse(client.installed)
     }
 
@@ -163,7 +240,15 @@ class WifiRouterSetupServiceTest {
         val client = Client()
         val release = Release()
         val service = WifiRouterSetupService(release, { _, _ -> client }, {}, Dispatchers.IO)
-        val inspection = async { service.inspect("192.168.1.1", byteArrayOf(1, 2, 3), "fixture".toCharArray(), requireNotNull(release.catalog.defaultSelection), licenseAccepted = true) }
+        val inspection = async {
+            service.inspect(
+                "192.168.1.1",
+                byteArrayOf(1, 2, 3),
+                "fixture".toCharArray(),
+                requireNotNull(release.catalog.defaultSelection),
+                licenseAccepted = true
+            )
+        }
         val proposal = inspection.await()
         client.availableFlashKiB = 1
         val install = async { runCatching { service.install(proposal, licenseAccepted = true) } }
@@ -176,8 +261,15 @@ class WifiRouterSetupServiceTest {
     @Test fun missingLocalNetworkPermissionPreventsSshOrReleaseRequests() = runTest {
         val release = Release()
         var opened = false
-        val service = WifiRouterSetupService(release, { _, _ -> opened = true; Client() }, { throw RouterLocalNetworkPermissionRequired() },
-            StandardTestDispatcher(testScheduler))
+        val service = WifiRouterSetupService(
+            release,
+            { _, _ ->
+                opened = true
+                Client()
+            },
+            { throw RouterLocalNetworkPermissionRequired() },
+            StandardTestDispatcher(testScheduler)
+        )
         val failure = runCatching { service.inspectSshIdentity("192.168.1.1") }.exceptionOrNull()
         assertTrue(failure is RouterLocalNetworkPermissionRequired)
         assertFalse(opened || release.initialized)
@@ -187,7 +279,17 @@ class WifiRouterSetupServiceTest {
         val client = Client().apply { boardVersion = "24.10.6" }
         val release = Release()
         val service = WifiRouterSetupService(release, { _, _ -> client }, {}, Dispatchers.IO)
-        val inspection = async { runCatching { service.inspect("192.168.1.1", byteArrayOf(1, 2, 3), "fixture".toCharArray(), requireNotNull(release.catalog.defaultSelection), licenseAccepted = true) } }
+        val inspection = async {
+            runCatching {
+                service.inspect(
+                    "192.168.1.1",
+                    byteArrayOf(1, 2, 3),
+                    "fixture".toCharArray(),
+                    requireNotNull(release.catalog.defaultSelection),
+                    licenseAccepted = true
+                )
+            }
+        }
         assertEquals(RouterWizardError.UNSUPPORTED, (inspection.await().exceptionOrNull() as RouterSetupFailure).kind)
         withTimeout(5000) { client.closeCompleted.await() }
         assertTrue(client.closed.get())
@@ -198,7 +300,15 @@ class WifiRouterSetupServiceTest {
         val client = Client()
         val release = Release()
         val service = WifiRouterSetupService(release, { _, _ -> client }, {}, Dispatchers.IO)
-        val inspection = async { service.inspect("192.168.1.1", byteArrayOf(1, 2, 3), "fixture".toCharArray(), requireNotNull(release.catalog.defaultSelection), licenseAccepted = true) }
+        val inspection = async {
+            service.inspect(
+                "192.168.1.1",
+                byteArrayOf(1, 2, 3),
+                "fixture".toCharArray(),
+                requireNotNull(release.catalog.defaultSelection),
+                licenseAccepted = true
+            )
+        }
         val proposal = inspection.await()
         client.packageReceipt = receipt(proposal.binding)
         val installation = async { service.install(proposal, licenseAccepted = true) }
@@ -216,13 +326,23 @@ class WifiRouterSetupServiceTest {
         val client = Client()
         val release = Release()
         val service = WifiRouterSetupService(release, { _, _ -> client }, {}, StandardTestDispatcher(testScheduler))
-        val inspection = async { service.inspect("192.168.1.1", byteArrayOf(1, 2, 3), "fixture".toCharArray(), requireNotNull(release.catalog.defaultSelection), licenseAccepted = true) }
+        val inspection = async {
+            service.inspect(
+                "192.168.1.1",
+                byteArrayOf(1, 2, 3),
+                "fixture".toCharArray(),
+                requireNotNull(release.catalog.defaultSelection),
+                licenseAccepted = true
+            )
+        }
         runCurrent()
         val proposal = inspection.await()
         client.packageReceipt = receipt(proposal.binding.copy(coreBinarySha256 = "f".repeat(64)))
         val failure = async { runCatching { service.install(proposal, licenseAccepted = true) } }
         runCurrent()
-        assertTrue(failure.await().isFailure && client.closed.get())
+        assertTrue(failure.await().isFailure)
+        withContext(Dispatchers.Default) { withTimeout(5000) { client.closeCompleted.await() } }
+        assertTrue(client.closed.get())
         assertFalse(client.enrollmentRequested)
     }
 
@@ -231,8 +351,13 @@ class WifiRouterSetupServiceTest {
         val release = Release()
         val password = "synthetic-password".toCharArray()
         val service = WifiRouterSetupService(release, { _, _ -> client }, {}, Dispatchers.IO)
-        val proposal = service.inspect("192.168.1.1", byteArrayOf(1, 2, 3), password,
-            requireNotNull(release.catalog.defaultSelection), licenseAccepted = true)
+        val proposal = service.inspect(
+            "192.168.1.1",
+            byteArrayOf(1, 2, 3),
+            password,
+            requireNotNull(release.catalog.defaultSelection),
+            licenseAccepted = true
+        )
         client.availableFlashKiB = 1
         client.closeFailure = IOException("synthetic storage cleanup failure")
 
@@ -253,8 +378,13 @@ class WifiRouterSetupServiceTest {
         val release = Release()
         val password = "synthetic-password".toCharArray()
         val service = WifiRouterSetupService(release, { _, _ -> client }, {}, Dispatchers.IO)
-        val proposal = service.inspect("192.168.1.1", byteArrayOf(1, 2, 3), password,
-            requireNotNull(release.catalog.defaultSelection), licenseAccepted = true)
+        val proposal = service.inspect(
+            "192.168.1.1",
+            byteArrayOf(1, 2, 3),
+            password,
+            requireNotNull(release.catalog.defaultSelection),
+            licenseAccepted = true
+        )
         client.packageReceipt = receipt(proposal.binding)
         client.closeFailure = IOException("synthetic successful-install cleanup failure")
 
@@ -269,20 +399,46 @@ class WifiRouterSetupServiceTest {
     }
 
     private fun receipt(binding: RouterInstallBinding): String = buildJsonObject {
-        put("schema", 1); put("variantId", binding.variantId); put("architecture", binding.architecture)
-        put("catalogSha256", binding.selection.catalogSha256); put("mode", binding.storageMode.name.lowercase())
-        put("coreProducerSha256", binding.coreProducerSha256); put("coreSourceSha256", binding.coreSourceSha256)
-        put("coreBinarySha256", binding.coreBinarySha256); put("capabilitiesSha256", binding.capabilitiesSha256)
+        put("schema", 1)
+        put("variantId", binding.variantId)
+        put("architecture", binding.architecture)
+        put("catalogSha256", binding.selection.catalogSha256)
+        put("mode", binding.storageMode.name.lowercase())
+        put("coreProducerSha256", binding.coreProducerSha256)
+        put("coreSourceSha256", binding.coreSourceSha256)
+        put("coreBinarySha256", binding.coreBinarySha256)
+        put("capabilitiesSha256", binding.capabilitiesSha256)
         put("supportedTargets", JsonArray(listOf(JsonPrimitive("x86/64"))))
         put("supportedOpenWrt", JsonArray(listOf(JsonPrimitive("25.12.5"))))
         put("protocols", JsonArray(listOf(JsonPrimitive("hysteria2"))))
-        put("packages", JsonArray(listOf(buildJsonObject {
-            put("name", "foxcore-cli"); put("version", "1.0.0"); put("file", "core.apk"); put("sha256", "a".repeat(64))
-        })))
+        put(
+            "packages",
+            JsonArray(
+                listOf(
+                    buildJsonObject {
+                        put("name", "foxcore-cli")
+                        put("version", "1.0.0")
+                        put("file", "core.apk")
+                        put("sha256", "a".repeat(64))
+                    }
+                )
+            )
+        )
     }.toString()
+
     @Test fun compatibilityKeepsOneAuthenticatedSessionAndDoesNotPlanUntilSelection() = runBlocking {
-        val client = Client(); val release = Release(); var connections = 0
-        val service = WifiRouterSetupService(release, { _, _ -> connections++; client }, {}, Dispatchers.IO)
+        val client = Client()
+        val release = Release()
+        var connections = 0
+        val service = WifiRouterSetupService(
+            release,
+            { _, _ ->
+                connections++
+                client
+            },
+            {},
+            Dispatchers.IO
+        )
         val empty = charArrayOf()
         val inspected = service.precheck("192.168.1.1", byteArrayOf(1, 2, 3), empty)
         assertEquals(0, release.payloadCalls)
@@ -302,11 +458,14 @@ class WifiRouterSetupServiceTest {
     }
 
     @Test fun finalPlanningRechecksResourcesInsteadOfReusingCompatibilityFacts() = runBlocking {
-        val client = Client(); val release = Release()
+        val client = Client()
+        val release = Release()
         val service = WifiRouterSetupService(release, { _, _ -> client }, {}, Dispatchers.IO)
         val inspected = service.precheck("192.168.1.1", byteArrayOf(1, 2, 3), "fixture".toCharArray())
         client.availableFlashKiB = 0
-        val failure = runCatching { service.planInspection(inspected, requireNotNull(release.catalog.defaultSelection)) {} }.exceptionOrNull()
+        val failure = runCatching {
+            service.planInspection(inspected, requireNotNull(release.catalog.defaultSelection)) {}
+        }.exceptionOrNull()
         assertTrue(failure is RouterSetupFailure && failure.kind == RouterWizardError.STORAGE)
         withTimeout(5000) { client.closeCompleted.await() }
         assertEquals(2, client.boardReads.get())
@@ -315,18 +474,24 @@ class WifiRouterSetupServiceTest {
     }
 
     @Test fun changedKernelAfterCompatibilityCannotBecomeAnInstallPlan() = runBlocking {
-        val client = Client(); val release = Release()
+        val client = Client()
+        val release = Release()
         val service = WifiRouterSetupService(release, { _, _ -> client }, {}, Dispatchers.IO)
         val inspected = service.precheck("192.168.1.1", byteArrayOf(1, 2, 3), "fixture".toCharArray())
         client.kernelVersion = "6.12.99~different-r1"
-        assertTrue(runCatching { service.planInspection(inspected, requireNotNull(release.catalog.defaultSelection)) {} }.isFailure)
+        assertTrue(
+            runCatching {
+                service.planInspection(inspected, requireNotNull(release.catalog.defaultSelection)) {}
+            }.isFailure
+        )
         withTimeout(5000) { client.closeCompleted.await() }
         assertEquals(0, release.payloadCalls)
         assertFalse(client.installed)
     }
 
     @Test fun cancelDuringCompatibilityVerificationClosesAndWipesTheSecret() = runBlocking {
-        val client = Client(); val release = Release().apply { compatibilityGate = CompletableDeferred() }
+        val client = Client()
+        val release = Release().apply { compatibilityGate = CompletableDeferred() }
         val service = WifiRouterSetupService(release, { _, _ -> client }, {}, Dispatchers.IO)
         val secret = "fixture".toCharArray()
         val request = async { service.precheck("192.168.1.1", byteArrayOf(1, 2, 3), secret) }
@@ -339,7 +504,8 @@ class WifiRouterSetupServiceTest {
     }
 
     @Test fun abandonedCompatibilitySessionExpiresAndCannotBeClaimed() = runBlocking {
-        val client = Client(); val release = Release()
+        val client = Client()
+        val release = Release()
         val service = WifiRouterSetupService(release, { _, _ -> client }, {}, Dispatchers.IO, inspectionLifetimeMs = 40)
         val inspected = service.precheck("192.168.1.1", byteArrayOf(1, 2, 3), "fixture".toCharArray())
         withTimeout(5000) { client.closeCompleted.await() }
@@ -350,9 +516,16 @@ class WifiRouterSetupServiceTest {
     }
 
     @Test fun networkLossClosesAnIdleCompatibilitySession() = runBlocking {
-        val client = Client(); val release = Release()
-        val service = WifiRouterSetupService(release, { _, _ -> client }, {}, Dispatchers.IO,
-            inspectionLifetimeMs = 50, elapsedMs = { 0L })
+        val client = Client()
+        val release = Release()
+        val service = WifiRouterSetupService(
+            release,
+            { _, _ -> client },
+            {},
+            Dispatchers.IO,
+            inspectionLifetimeMs = 50,
+            elapsedMs = { 0L }
+        )
         val inspected = service.precheck("192.168.1.1", byteArrayOf(1, 2, 3), "fixture".toCharArray())
         client.currentTransport = false
         withTimeout(5000) { client.closeCompleted.await() }
@@ -362,9 +535,11 @@ class WifiRouterSetupServiceTest {
     }
 
     @Test fun keyPrecheckWipesInputsAndTransfersTheSameSessionToFinalPlanning() = runBlocking {
-        val client = Client(); val release = Release()
+        val client = Client()
+        val release = Release()
         val service = WifiRouterSetupService(release, { _, _ -> client }, {}, Dispatchers.IO)
-        val key = ByteArray(32) { 7 }; val passphrase = "synthetic".toCharArray()
+        val key = ByteArray(32) { 7 }
+        val passphrase = "synthetic".toCharArray()
         val inspected = service.precheckWithKey("192.168.1.1", byteArrayOf(1, 2, 3), key, passphrase)
         assertArrayEquals(ByteArray(key.size), key)
         assertArrayEquals(CharArray(passphrase.size), passphrase)
@@ -375,5 +550,4 @@ class WifiRouterSetupServiceTest {
         withTimeout(5000) { client.closeCompleted.await() }
         assertEquals(1, client.closeCalls.get())
     }
-
 }

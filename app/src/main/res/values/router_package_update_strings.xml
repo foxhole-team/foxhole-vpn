@@ -6,7 +6,7 @@
     <string name="router_updates_available_version">Available version: %1$s</string>
     <string name="router_updates_auto">Auto update</string>
     <string name="router_updates_auto_help">When enabled, the router checks for and installs verified FoxHole package updates every 24 hours. You can turn this off during installation or later in router settings. The policy remains on the router after unpairing.</string>
-    <string name="router_updates_apply">UPDATE</string>
+    <string name="router_updates_apply">Download and apply</string>
     <string name="router_updates_check">CHECK</string>
     <string name="router_updates_status">CHECK STATUS</string>
     <string name="router_updates_waiting">Waiting for router status</string>
@@ -20,8 +20,9 @@
     <string name="router_updates_reconnect_note">VPN will reconnect during the update.</string>
     <string name="router_updates_running">In progress</string>
     <string name="router_updates_unsupported">Package updates are unavailable for this router.</string>
-    <string name="router_updates_current">Up to date</string>
-    <string name="router_updates_available">Update available</string>
+    <string name="router_updates_current">The installed version is up to date</string>
+    <string name="router_package_update_required">Update required</string>
+    <string name="router_updates_available">A newer software version is available</string>
     <string name="router_updates_check_failed">Could not check for updates</string>
     <string name="router_updates_not_checked">Not checked yet</string>
     <string name="router_updates_step_release">Checking the release</string>
@@ -45,4 +46,10 @@
     <string name="router_updates_disconnect_before_update">Disconnect the router VPN before updating</string>
     <string name="router_updates_core_current">FoxHole Core modules are up to date</string>
     <string name="router_updates_checking">Checking for updates</string>
+    <string name="router_package_update_screen">FoxHole OpenWRT update</string>
+    <string name="router_package_installed_version">Current version</string>
+    <string name="router_package_target_version">Version to download</string>
+    <string name="router_package_release_notes">Release notes</string>
+    <string name="router_package_notes_loading">Loading release notes…</string>
+    <string name="router_package_notes_unavailable">Release notes unavailable</string>
 </resources>

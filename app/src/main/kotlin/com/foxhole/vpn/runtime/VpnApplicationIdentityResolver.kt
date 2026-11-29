@@ -9,7 +9,9 @@ internal class VpnApplicationIdentityResolver(context: Context) {
     private val manager = context.applicationContext.packageManager
 
     fun signingCertificateSha256(packageName: String): String? = runCatching {
-        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else {
+        val flags = if (Build.VERSION.SDK_INT >= 28) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
             @Suppress("DEPRECATION")
             PackageManager.GET_SIGNATURES
         }
@@ -19,7 +21,9 @@ internal class VpnApplicationIdentityResolver(context: Context) {
             @Suppress("DEPRECATION")
             manager.getPackageInfo(packageName, flags)
         }
-        val signatures = if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else {
+        val signatures = if (Build.VERSION.SDK_INT >= 28) {
+            info.signingInfo?.apkContentsSigners
+        } else {
             @Suppress("DEPRECATION")
             info.signatures
         }
@@ -31,7 +35,9 @@ internal class VpnApplicationIdentityResolver(context: Context) {
                 if (comparison != 0) break
             }
             if (comparison == 0) left.size.compareTo(right.size) else comparison
-        }?.let { certificate -> MessageDigest.getInstance("SHA-256").digest(certificate)
-            .joinToString("") { byte -> "%02x".format(byte) } }
+        }?.let { certificate ->
+            MessageDigest.getInstance("SHA-256").digest(certificate)
+                .joinToString("") { byte -> "%02x".format(byte) }
+        }
     }.getOrNull()
 }

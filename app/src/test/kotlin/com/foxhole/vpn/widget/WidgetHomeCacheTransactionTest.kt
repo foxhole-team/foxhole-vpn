@@ -27,8 +27,11 @@ class WidgetHomeCacheTransactionTest {
         val generation = commands.currentGeneration()
         val old = StoredDevicePlace("DE", "Old", "Germany")
         val new = old.copy(city = "New")
-        val before = ProfileStoreState(selectedProfileId = "Preserved selection",
-            settings = VpnSettings(theme = VpnTheme.DARK), lastKnownDevicePlace = old)
+        val before = ProfileStoreState(
+            selectedProfileId = "Preserved selection",
+            settings = VpnSettings(theme = VpnTheme.DARK),
+            lastKnownDevicePlace = old
+        )
         var disk = before
         val written = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
@@ -36,11 +39,19 @@ class WidgetHomeCacheTransactionTest {
         var published = false
         var result: ProfileMutationResult? = null
         val request = launch {
-            result = commitProfileMutation<StoredDevicePlace?>(old, new, { transform ->
-                disk = disk.copy(lastKnownDevicePlace = transform(disk.lastKnownDevicePlace))
-                if (++writes == 1) { written.complete(Unit); release.await() }
-                disk.lastKnownDevicePlace
-            }, { commands.isCurrentWithoutPendingStart(generation) }) {
+            result = commitProfileMutation<StoredDevicePlace?>(
+                old,
+                new,
+                { transform ->
+                    disk = disk.copy(lastKnownDevicePlace = transform(disk.lastKnownDevicePlace))
+                    if (++writes == 1) {
+                        written.complete(Unit)
+                        release.await()
+                    }
+                    disk.lastKnownDevicePlace
+                },
+                { commands.isCurrentWithoutPendingStart(generation) }
+            ) {
                 published = commands.isCurrentWithoutPendingStart(generation)
                 published
             }
@@ -68,11 +79,19 @@ class WidgetHomeCacheTransactionTest {
         var published = false
         val request = launch {
             val caller = currentCoroutineContext()
-            commitProfileMutation(disk, old.copy(city = "New"), { transform ->
-                disk = transform(disk)
-                if (++writes == 1) { written.complete(Unit); release.await() }
-                disk
-            }, { caller.isActive }) {
+            commitProfileMutation(
+                disk,
+                old.copy(city = "New"),
+                { transform ->
+                    disk = transform(disk)
+                    if (++writes == 1) {
+                        written.complete(Unit)
+                        release.await()
+                    }
+                    disk
+                },
+                { caller.isActive }
+            ) {
                 published = caller.isActive
                 published
             }

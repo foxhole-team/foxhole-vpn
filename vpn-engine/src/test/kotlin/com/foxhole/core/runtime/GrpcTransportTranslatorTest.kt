@@ -16,13 +16,17 @@ internal class GrpcTransportTranslatorTest {
 
     @Test
     fun `grpc authority mode and full service path stay independent`() {
-        val source = Json.parseToJsonElement("""{"type":"grpc","service_name":"/package.Service/Call","multi_mode":true,"authority":"rpc.example:8443"}""").jsonObject
+        val source = Json.parseToJsonElement(
+            """{"type":"grpc","service_name":"/package.Service/Call","multi_mode":true,"authority":"rpc.example:8443"}"""
+        ).jsonObject
         assertEquals(source, translateFoxCoreTransport(source, "transport"))
     }
 
     @Test
     fun `subsecond sing box durations become exact milliseconds without truncation`() {
-        val source = Json.parseToJsonElement("""{"type":"grpc","service_name":"svc","idle_timeout":"1.5s","ping_timeout":"2500ms","permit_without_stream":false}""").jsonObject
+        val source = Json.parseToJsonElement(
+            """{"type":"grpc","service_name":"svc","idle_timeout":"1.5s","ping_timeout":"2500ms","permit_without_stream":false}"""
+        ).jsonObject
         val value = translateFoxCoreTransport(source, "transport")
         assertEquals(JsonPrimitive(1500), value["idle_timeout_ms"])
         assertEquals(JsonPrimitive(2500), value["health_check_timeout_ms"])
@@ -31,7 +35,9 @@ internal class GrpcTransportTranslatorTest {
 
     @Test
     fun `unknown effectful grpc field is refused`() {
-        val source = Json.parseToJsonElement("""{"type":"grpc","service_name":"svc","unknown_grpc_field":true}""").jsonObject
+        val source = Json.parseToJsonElement(
+            """{"type":"grpc","service_name":"svc","unknown_grpc_field":true}"""
+        ).jsonObject
         assertThrows(RuntimeException::class.java) { translateFoxCoreTransport(source, "transport") }
     }
 
@@ -40,17 +46,26 @@ internal class GrpcTransportTranslatorTest {
         val source = Json.parseToJsonElement("""{"type":"grpc","service_name":"svc","multi_mode":"maybe"}""").jsonObject
         assertThrows(RuntimeException::class.java) { translateFoxCoreTransport(source, "transport") }
     }
+
     @Test
     fun `complete grpc tuning translates to typed canonical milliseconds`() {
-        val source = Json.parseToJsonElement("""{"type":"grpc","service_name":"svc","rpc_path":"/svc%2Fname/Tun","multi_mode":true,"authority":"rpc.example:8443","user_agent":"chrome","idle_timeout":"1m30.5s","health_check_timeout":"1000us","permit_without_stream":true,"initial_windows_size":131072}""").jsonObject
+        val source = Json.parseToJsonElement(
+            """{"type":"grpc","service_name":"svc","rpc_path":"/svc%2Fname/Tun","multi_mode":true,"authority":"rpc.example:8443","user_agent":"chrome","idle_timeout":"1m30.5s","health_check_timeout":"1000us","permit_without_stream":true,"initial_windows_size":131072}"""
+        ).jsonObject
         val result = translateFoxCoreTransport(source, "transport")
-        val expected = Json.parseToJsonElement("""{"type":"grpc","service_name":"svc","rpc_path":"/svc%2Fname/Tun","multi_mode":true,"authority":"rpc.example:8443","user_agent":"chrome","idle_timeout_ms":90500,"health_check_timeout_ms":1,"permit_without_stream":true,"initial_windows_size":131072}""").jsonObject
+        val expected = Json.parseToJsonElement(
+            """{"type":"grpc","service_name":"svc","rpc_path":"/svc%2Fname/Tun","multi_mode":true,"authority":"rpc.example:8443","user_agent":"chrome","idle_timeout_ms":90500,"health_check_timeout_ms":1,"permit_without_stream":true,"initial_windows_size":131072}"""
+        ).jsonObject
         assertEquals(expected, result)
     }
 
     @Test
     fun `timeout aliases and unsupported precision cannot hide effectful differences`() {
-        for (fields in listOf("\"idle_timeout\":\"1s\",\"idle_timeout_ms\":1000", "\"health_check_timeout\":\"1s\",\"ping_timeout\":\"2s\"", "\"idle_timeout\":\"1ns\"")) {
+        for (fields in listOf(
+            "\"idle_timeout\":\"1s\",\"idle_timeout_ms\":1000",
+            "\"health_check_timeout\":\"1s\",\"ping_timeout\":\"2s\"",
+            "\"idle_timeout\":\"1ns\""
+        )) {
             val source = Json.parseToJsonElement("{\"type\":\"grpc\",\"service_name\":\"svc\",$fields}").jsonObject
             assertThrows(RuntimeException::class.java) { translateFoxCoreTransport(source, "transport") }
         }
@@ -70,7 +85,9 @@ internal class GrpcTransportTranslatorTest {
 
     @Test
     fun `user agent UTF8 is retained but controls and byte overflow are refused`() {
-        val source = Json.parseToJsonElement("""{"type":"grpc","service_name":"svc","user_agent":"Пример/1"}""").jsonObject
+        val source = Json.parseToJsonElement(
+            """{"type":"grpc","service_name":"svc","user_agent":"Пример/1"}"""
+        ).jsonObject
         assertEquals(source, translateFoxCoreTransport(source, "transport"))
         for (agent in listOf("bad\nagent", "x".repeat(1025))) {
             val bad = kotlinx.serialization.json.JsonObject(source + ("user_agent" to JsonPrimitive(agent)))
@@ -93,14 +110,17 @@ internal class GrpcTransportTranslatorTest {
             }
             assertThrows(RuntimeException::class.java) { translateFoxCoreTransport(bad, "transport") }
         }
-        val agent = Json.parseToJsonElement("""{"type":"grpc","service_name":"svc","user_agent":"opaque\u0085value"}""").jsonObject
+        val agent = Json.parseToJsonElement(
+            """{"type":"grpc","service_name":"svc","user_agent":"opaque\u0085value"}"""
+        ).jsonObject
         assertEquals(agent, translateFoxCoreTransport(agent, "transport"))
     }
 
     @Test
     fun `raw UTF8 and percent RPC path bytes are retained literally`() {
-        val source = Json.parseToJsonElement("""{"type":"grpc","service_name":"original","rpc_path":"/名字%raw%2Fservice/Tun"}""").jsonObject
+        val source = Json.parseToJsonElement(
+            """{"type":"grpc","service_name":"original","rpc_path":"/名字%raw%2Fservice/Tun"}"""
+        ).jsonObject
         assertEquals(source, translateFoxCoreTransport(source, "transport"))
     }
-
 }

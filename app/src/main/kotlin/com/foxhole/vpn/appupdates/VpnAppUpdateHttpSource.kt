@@ -52,29 +52,17 @@ internal class VpnAppUpdateHttpSource(
         if (!VpnAppUpdatePolicy.releasePageUrl(release.htmlUrl)) {
             throw VpnAppUpdateFailure(VpnAppUpdateError.METADATA)
         }
-        val manifests = release.assets.filter { it.name == manifestAssetName }
-        if (manifests.size != 1) throw VpnAppUpdateFailure(VpnAppUpdateError.METADATA)
-        val manifestAsset = manifests.single()
-        requireAsset(manifestAsset)
+        val manifestAsset = release.verifiedAsset(manifestAssetName)
         val manifest = json.decodeFromString<VpnAppUpdateManifest>(text(manifestAsset.browserDownloadUrl))
         if (!manifest.isValid || release.tagName != "v${manifest.versionName}" ||
-            release.htmlUrl.toHttpUrl().pathSegments.last() != release.tagName) {
+            release.htmlUrl.toHttpUrl().pathSegments.last() != release.tagName
+        ) {
             throw VpnAppUpdateFailure(VpnAppUpdateError.METADATA)
         }
-        if (manifest.versionCode <= installedCode) VpnAppUpdateCheck.UpToDate else {
-            val checksumAssets = release.assets.filter { it.name == "SHA256SUMS" }
-            if (checksumAssets.size != 1) throw VpnAppUpdateFailure(VpnAppUpdateError.METADATA)
-            val checksumAsset = checksumAssets.single()
-            requireAsset(checksumAsset)
-            if (!vpnAppUpdateChecksumMatches(text(checksumAsset.browserDownloadUrl), manifest.apkName, manifest.apkSha256)) {
-                throw VpnAppUpdateFailure(VpnAppUpdateError.VERIFICATION)
-            }
-            val assets = release.assets.filter { it.name == manifest.apkName }
-            if (assets.size != 1) throw VpnAppUpdateFailure(VpnAppUpdateError.METADATA)
-            val apk = assets.single()
-            requireAsset(apk)
-            if (apk.size !in 1..VpnAppUpdatePolicy.MAX_APK_BYTES) throw VpnAppUpdateFailure(VpnAppUpdateError.METADATA)
-            VpnAppUpdateCheck.Available(VpnAppRelease(manifest, apk.browserDownloadUrl, apk.size, release.htmlUrl))
+        if (manifest.versionCode <= installedCode) {
+            VpnAppUpdateCheck.UpToDate
+        } else {
+            availableRelease(release, manifest)
         }
     } catch (cancelled: CancellationException) {
         throw cancelled
@@ -91,48 +79,121 @@ internal class VpnAppUpdateHttpSource(
     }
 
     override suspend fun download(release: VpnAppRelease, target: File, progress: (Long, Long) -> Unit) {
-        val completed = withTimeoutOrNull(360_000) { downloadFile(release, target, progress); true }
+        val completed = withTimeoutOrNull(360_000) {
+            downloadFile(release, target, progress)
+            true
+        }
         if (completed != true) throw VpnAppUpdateFailure(VpnAppUpdateError.NETWORK)
     }
 
     private suspend fun downloadFile(release: VpnAppRelease, target: File, progress: (Long, Long) -> Unit) {
         if (!release.manifest.isValid || release.sizeBytes !in 1..VpnAppUpdatePolicy.MAX_APK_BYTES ||
-            !VpnAppUpdatePolicy.releaseAssetUrl(release.downloadUrl)) throw VpnAppUpdateFailure(VpnAppUpdateError.METADATA)
-        try { fetch(release.downloadUrl, api = false, timeoutSeconds = 300) { response, active ->
-            if (!active()) throw CancellationException()
-            val length = response.body.contentLength()
-            if (length >= 0 && length != release.sizeBytes) throw VpnAppUpdateFailure(VpnAppUpdateError.VERIFICATION)
-            val digest = MessageDigest.getInstance("SHA-256")
-            var count = 0L
-            try { FileOutputStream(target).use { output ->
-                target.makePrivateFile()
-                response.body.byteStream().use { input ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (active()) {
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        if (count + read > release.sizeBytes) throw VpnAppUpdateFailure(VpnAppUpdateError.VERIFICATION)
-                        output.write(buffer, 0, read)
-                        digest.update(buffer, 0, read)
-                        count += read
-                        progress(count, release.sizeBytes)
-                    }
-                }
-                if (!active()) throw CancellationException()
-                if (count != release.sizeBytes || digest.digest().hexDigest() != release.manifest.apkSha256.lowercase()) {
-                    throw VpnAppUpdateFailure(VpnAppUpdateError.VERIFICATION)
-                }
-                output.fd.sync()
-            } } finally {
-                // Cancellation may finish the caller before this callback has opened its file.
-                if (!active()) target.delete()
+            !VpnAppUpdatePolicy.releaseAssetUrl(release.downloadUrl)
+        ) {
+            throw VpnAppUpdateFailure(VpnAppUpdateError.METADATA)
+        }
+        try {
+            fetch(release.downloadUrl, api = false, timeoutSeconds = 300) { response, active ->
+                writeVerifiedApk(release, target, response, active, progress)
             }
-        } } catch (failure: Exception) { target.delete(); throw failure }
+        } catch (failure: Exception) {
+            target.delete()
+            throw failure
+        }
+    }
+
+    private fun writeVerifiedApk(
+        release: VpnAppRelease,
+        target: File,
+        response: Response,
+        active: () -> Boolean,
+        progress: (Long, Long) -> Unit,
+    ) {
+        if (!active()) throw CancellationException()
+        verifyDownloadLength(response, release)
+        val digest = MessageDigest.getInstance("SHA-256")
+        try {
+            FileOutputStream(target).use { output ->
+                target.makePrivateFile()
+                val count = copyApkBytes(response, output, release, active, digest, progress)
+                verifyDownloadedBytes(release, active, count, digest)
+                output.fd.sync()
+            }
+        } finally {
+            // Cancellation may finish the caller before this callback has opened its file.
+            if (!active()) target.delete()
+        }
+    }
+
+    private fun verifyDownloadLength(response: Response, release: VpnAppRelease) {
+        val length = response.body.contentLength()
+        if (length >= 0 && length != release.sizeBytes) {
+            throw VpnAppUpdateFailure(
+                VpnAppUpdateError.VERIFICATION
+            )
+        }
+    }
+
+    private fun verifyDownloadedBytes(release: VpnAppRelease, active: () -> Boolean, count: Long, digest: MessageDigest) {
+        if (!active()) throw CancellationException()
+        if (count != release.sizeBytes || digest.digest().hexDigest() != release.manifest.apkSha256.lowercase()) {
+            throw VpnAppUpdateFailure(VpnAppUpdateError.VERIFICATION)
+        }
+    }
+
+    private fun copyApkBytes(
+        response: Response,
+        output: FileOutputStream,
+        release: VpnAppRelease,
+        active: () -> Boolean,
+        digest: MessageDigest,
+        progress: (Long, Long) -> Unit,
+    ): Long {
+        var count = 0L
+        response.body.byteStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (active()) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                if (count + read > release.sizeBytes) {
+                    throw VpnAppUpdateFailure(
+                        VpnAppUpdateError.VERIFICATION
+                    )
+                }
+                output.write(buffer, 0, read)
+                digest.update(buffer, 0, read)
+                count += read
+                progress(count, release.sizeBytes)
+            }
+        }
+        return count
+    }
+
+    private fun GithubRelease.verifiedAsset(name: String): GithubAsset {
+        val asset = assets.singleOrNull { it.name == name } ?: throw VpnAppUpdateFailure(VpnAppUpdateError.METADATA)
+        requireAsset(asset)
+        return asset
+    }
+
+    private suspend fun availableRelease(release: GithubRelease, manifest: VpnAppUpdateManifest): VpnAppUpdateCheck.Available {
+        val checksumAsset = release.verifiedAsset("SHA256SUMS")
+        if (!vpnAppUpdateChecksumMatches(
+                text(checksumAsset.browserDownloadUrl),
+                manifest.apkName,
+                manifest.apkSha256
+            )
+        ) {
+            throw VpnAppUpdateFailure(VpnAppUpdateError.VERIFICATION)
+        }
+        val apk = release.verifiedAsset(manifest.apkName)
+        if (apk.size !in 1..VpnAppUpdatePolicy.MAX_APK_BYTES) throw VpnAppUpdateFailure(VpnAppUpdateError.METADATA)
+        return VpnAppUpdateCheck.Available(VpnAppRelease(manifest, apk.browserDownloadUrl, apk.size, release.htmlUrl))
     }
 
     private fun requireAsset(asset: GithubAsset) {
         if (!VpnAppUpdatePolicy.releaseAssetUrl(asset.browserDownloadUrl) ||
-            asset.browserDownloadUrl.toHttpUrl().pathSegments.last() != asset.name) {
+            asset.browserDownloadUrl.toHttpUrl().pathSegments.last() != asset.name
+        ) {
             throw VpnAppUpdateFailure(VpnAppUpdateError.METADATA)
         }
     }
@@ -156,8 +217,14 @@ internal class VpnAppUpdateHttpSource(
     private suspend fun <T> fetch(initialUrl: String, api: Boolean, timeoutSeconds: Long = 45, read: (Response, () -> Boolean) -> T): T {
         var url = initialUrl.toHttpUrl()
         repeat(MAX_REDIRECTS + 1) {
-            if (api && url.toString() != VpnAppUpdatePolicy.RELEASES_API ||
-                !api && !VpnAppUpdatePolicy.downloadHopAllowed(url.toString())) throw VpnAppUpdateFailure(VpnAppUpdateError.METADATA)
+            val allowed = if (api) {
+                url.toString() == VpnAppUpdatePolicy.RELEASES_API
+            } else {
+                VpnAppUpdatePolicy.downloadHopAllowed(
+                    url.toString()
+                )
+            }
+            if (!allowed) throw VpnAppUpdateFailure(VpnAppUpdateError.METADATA)
             when (val fetched = request(url, api, timeoutSeconds, read)) {
                 is Fetched.Value -> return fetched.value
                 is Fetched.Redirect -> url = fetched.url
@@ -168,35 +235,43 @@ internal class VpnAppUpdateHttpSource(
 
     private suspend fun <T> request(url: HttpUrl, api: Boolean, timeoutSeconds: Long, read: (Response, () -> Boolean) -> T): Fetched<T> =
         suspendCancellableCoroutine { continuation ->
-            val call = calls.newCall(Request.Builder().url(url).get().header("Accept", if (api) "application/vnd.github+json" else "application/octet-stream").build())
+            val call = calls.newCall(
+                Request.Builder().url(
+                    url
+                ).get().header("Accept", if (api) "application/vnd.github+json" else "application/octet-stream").build()
+            )
             call.timeout().timeout(timeoutSeconds, TimeUnit.SECONDS)
             continuation.invokeOnCancellation { call.cancel() }
-            call.enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    if (continuation.isActive) continuation.resumeWithException(e)
-                }
+            call.enqueue(
+                object : Callback {
+                    override fun onFailure(call: Call, e: IOException) {
+                        if (continuation.isActive) continuation.resumeWithException(e)
+                    }
 
-                override fun onResponse(call: Call, response: Response) {
-                    try {
-                        val result = response.use {
-                            if (!continuation.isActive) throw CancellationException()
-                            when {
-                                response.isRedirect -> Fetched.Redirect(url.resolve(response.header("Location").orEmpty())
-                                    ?: throw VpnAppUpdateFailure(VpnAppUpdateError.METADATA))
-                                api && response.code == 404 -> throw NoPublishedRelease()
-                                response.code == 429 || response.code == 403 && response.header("x-ratelimit-remaining") == "0" ->
-                                    throw VpnAppUpdateFailure(VpnAppUpdateError.RATE_LIMITED)
-                                response.code >= 500 -> throw VpnAppUpdateFailure(VpnAppUpdateError.NETWORK)
-                                response.code != 200 -> throw VpnAppUpdateFailure(VpnAppUpdateError.METADATA)
-                                else -> Fetched.Value(read(response) { continuation.isActive })
+                    override fun onResponse(call: Call, response: Response) {
+                        try {
+                            val result = response.use {
+                                if (!continuation.isActive) throw CancellationException()
+                                when {
+                                    response.isRedirect -> Fetched.Redirect(
+                                        url.resolve(response.header("Location").orEmpty())
+                                            ?: throw VpnAppUpdateFailure(VpnAppUpdateError.METADATA)
+                                    )
+                                    api && response.code == 404 -> throw NoPublishedRelease()
+                                    response.code == 429 || response.code == 403 && response.header("x-ratelimit-remaining") == "0" ->
+                                        throw VpnAppUpdateFailure(VpnAppUpdateError.RATE_LIMITED)
+                                    response.code >= 500 -> throw VpnAppUpdateFailure(VpnAppUpdateError.NETWORK)
+                                    response.code != 200 -> throw VpnAppUpdateFailure(VpnAppUpdateError.METADATA)
+                                    else -> Fetched.Value(read(response) { continuation.isActive })
+                                }
                             }
+                            if (continuation.isActive) continuation.resume(result)
+                        } catch (failure: Exception) {
+                            if (continuation.isActive) continuation.resumeWithException(failure)
                         }
-                        if (continuation.isActive) continuation.resume(result)
-                    } catch (failure: Exception) {
-                        if (continuation.isActive) continuation.resumeWithException(failure)
                     }
                 }
-            })
+            )
         }
 
     @Serializable private data class GithubRelease(
@@ -241,7 +316,10 @@ internal fun appUpdateDns(delegate: Dns): Dns = Dns { host ->
 internal fun ByteArray.hexDigest(): String = joinToString("") { "%02x".format(it) }
 
 internal fun File.makePrivateFile() {
-    if (!setReadable(false, false) || !setWritable(false, false) || !setReadable(true, true) || !setWritable(true, true)) {
-        throw VpnAppUpdateFailure(VpnAppUpdateError.STORAGE)
+    val reset = setReadable(false, false) && setWritable(false, false)
+    if (!reset || !setReadable(true, true) || !setWritable(true, true)) {
+        throw VpnAppUpdateFailure(
+            VpnAppUpdateError.STORAGE
+        )
     }
 }

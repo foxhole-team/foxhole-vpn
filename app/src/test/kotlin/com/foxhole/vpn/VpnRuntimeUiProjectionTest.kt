@@ -18,7 +18,10 @@ class VpnRuntimeUiProjectionTest {
 
     @Test
     fun aMatchingAcceptedOwnerAloneCanShowConnectedGeography() {
-        val state = project(EngineSnapshot(EnginePhase.CONNECTED, location = location, hasOwnedTunnel = true, commandTicket = 4L))
+        val state =
+            project(
+                EngineSnapshot(EnginePhase.CONNECTED, location = location, hasOwnedTunnel = true, commandTicket = 4L)
+            )
         assertTrue(state.isConnected)
         assertEquals(4L, state.connectionId)
         assertEquals("Owned city", state.location?.city)
@@ -26,7 +29,10 @@ class VpnRuntimeUiProjectionTest {
 
     @Test
     fun oldConnectedSnapshotsNeverPaintTheReplacementAsConnected() {
-        val state = project(EngineSnapshot(EnginePhase.CONNECTED, location = location, hasOwnedTunnel = true, commandTicket = 3L))
+        val state =
+            project(
+                EngineSnapshot(EnginePhase.CONNECTED, location = location, hasOwnedTunnel = true, commandTicket = 3L)
+            )
         assertEquals(VpnPhase.STOPPING, state.phase)
         assertFalse(state.isConnected)
         assertTrue(state.canDisconnect)
@@ -57,7 +63,11 @@ class VpnRuntimeUiProjectionTest {
         assertEquals(VpnPhase.ERROR, released.phase)
         assertFalse(released.canDisconnect)
         assertEquals("fixed-1", released.message)
-        val releasedError = project(EngineSnapshot(EnginePhase.ERROR, failure = EngineFailure.START, commandTicket = 3L), failure = failure)
+        val releasedError =
+            project(
+                EngineSnapshot(EnginePhase.ERROR, failure = EngineFailure.START, commandTicket = 3L),
+                failure = failure
+            )
         assertEquals(VpnPhase.ERROR, releasedError.phase)
         assertFalse(releasedError.canDisconnect)
         assertEquals("fixed-1", releasedError.message)
@@ -74,7 +84,9 @@ class VpnRuntimeUiProjectionTest {
     fun aRealStopFailureAlwaysRemainsVisibleAndActionable() {
         val state = project(
             EngineSnapshot(EnginePhase.ERROR, failure = EngineFailure.STOP, hasOwnedTunnel = true, commandTicket = 3L),
-            pending = true, failure = PendingRuntimeUiFailure(4L, 1), fault = "storage-fault",
+            pending = true,
+            failure = PendingRuntimeUiFailure(4L, 1),
+            fault = "storage-fault",
         )
         assertEquals(VpnPhase.ERROR, state.phase)
         assertEquals("runtime-STOP", state.message)
@@ -84,7 +96,11 @@ class VpnRuntimeUiProjectionTest {
 
     @Test
     fun aStoreFaultDoesNotFreezeTheActualTunnelCleanupState() {
-        val stopping = project(EngineSnapshot(EnginePhase.STOPPING, hasOwnedTunnel = true, commandTicket = 4L), fault = "storage-fault")
+        val stopping =
+            project(
+                EngineSnapshot(EnginePhase.STOPPING, hasOwnedTunnel = true, commandTicket = 4L),
+                fault = "storage-fault"
+            )
         val released = project(EngineSnapshot(), fault = "storage-fault")
         assertEquals(VpnPhase.STOPPING, stopping.phase)
         assertTrue(stopping.canDisconnect)
@@ -107,7 +123,8 @@ class VpnRuntimeUiProjectionTest {
         assertFalse(primaryActionEnabled(idle))
         val retained = project(
             EngineSnapshot(EnginePhase.CONNECTED, hasOwnedTunnel = true, commandTicket = 4L),
-            fault = "storage-fault", current = current,
+            fault = "storage-fault",
+            current = current,
         )
         assertFalse(retained.isReady)
         assertEquals(VpnPrimaryAction.DISCONNECT, primaryAction(retained))
@@ -123,7 +140,8 @@ class VpnRuntimeUiProjectionTest {
         assertFalse(idle.isReady)
         assertFalse(primaryActionEnabled(idle))
         val owned = project(
-            EngineSnapshot(EnginePhase.CONNECTED, hasOwnedTunnel = true, commandTicket = 4L), current = loading,
+            EngineSnapshot(EnginePhase.CONNECTED, hasOwnedTunnel = true, commandTicket = 4L),
+            current = loading,
         )
         assertFalse(owned.isReady)
         assertTrue(primaryActionEnabled(owned))

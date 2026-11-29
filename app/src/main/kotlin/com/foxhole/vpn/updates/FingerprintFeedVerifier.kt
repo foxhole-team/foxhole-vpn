@@ -38,15 +38,25 @@ internal class FingerprintFeedVerifier(
     private val knownProfiles: Set<String> = FingerprintBaseline.digests.keys,
 ) {
     fun manifest(raw: ByteArray, signature: ByteArray, now: Instant, fresh: Boolean = true): FingerprintManifest {
-        require(raw.size in 1..MAX_MANIFEST_BYTES && signature.size in 1..MAX_SIGNATURE_BYTES) { "fingerprint metadata bounds" }
+        require(
+            raw.size in 1..MAX_MANIFEST_BYTES && signature.size in 1..MAX_SIGNATURE_BYTES
+        ) { "fingerprint metadata bounds" }
         val key = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(publicKeyDer))
-        require(Signature.getInstance("SHA256withECDSA").run { initVerify(key); update(raw); verify(signature) }) {
+        require(
+            Signature.getInstance("SHA256withECDSA").run {
+                initVerify(key)
+                update(raw)
+                verify(signature)
+            }
+        ) {
             "fingerprint signature refused"
         }
         val root = objectFrom(raw)
         root.requireFields(setOf("schema", "name", "format", "generated_at", "source", "artifact", "compatibility"))
-        require(root.integer("schema") == 1 && root.text("name") == "foxhole-tls-fingerprints" &&
-            root.text("format") == "tls-fingerprint-tables-json") { "fingerprint manifest identity" }
+        require(
+            root.integer("schema") == 1 && root.text("name") == "foxhole-tls-fingerprints" &&
+                root.text("format") == "tls-fingerprint-tables-json"
+        ) { "fingerprint manifest identity" }
         val generated = Instant.parse(root.text("generated_at"))
         if (fresh) {
             require(!generated.isAfter(now.plusSeconds(86400)) && !generated.isBefore(now.minusSeconds(45L * 86400))) {
@@ -55,8 +65,10 @@ internal class FingerprintFeedVerifier(
         }
         val source = root.obj("source")
         source.requireFields(setOf("repo", "dataset", "license", "profile_count"), setOf("upstream_reference"))
-        require(source.text("repo") == "https://github.com/foxhole-team/foxhole-core" && source.text("dataset") == "fingerprints" &&
-            source.text("license") == "GPL-3.0-or-later") { "fingerprint provenance" }
+        require(
+            source.text("repo") == "https://github.com/foxhole-team/foxhole-core" && source.text("dataset") == "fingerprints" &&
+                source.text("license") == "GPL-3.0-or-later"
+        ) { "fingerprint provenance" }
         val count = source.integer("profile_count")
         require(count in 4..128) { "fingerprint profile count" }
         val artifact = root.obj("artifact")
@@ -68,7 +80,9 @@ internal class FingerprintFeedVerifier(
         require(digest.matches(SHA256)) { "fingerprint artifact digest" }
         val compatibility = root.obj("compatibility")
         compatibility.requireFields(setOf("min_app_version"))
-        require(compareVersions(currentVersion, compatibility.text("min_app_version")) >= 0) { "fingerprint app version" }
+        require(
+            compareVersions(currentVersion, compatibility.text("min_app_version")) >= 0
+        ) { "fingerprint app version" }
         return FingerprintManifest(generated, digest, size, count)
     }
 
@@ -89,7 +103,9 @@ internal class FingerprintFeedVerifier(
             val profile = element as? JsonObject ?: error("fingerprint profile invalid")
             val name = profile.text("name")
             require(name in knownProfiles && name !in digests) { "fingerprint profile unsupported or duplicate" }
-            require(profile.integer("schema") == 1 && profile.text("describes").length in 1..512) { "fingerprint profile identity" }
+            require(
+                profile.integer("schema") == 1 && profile.text("describes").length in 1..512
+            ) { "fingerprint profile identity" }
             val fingerprint = profile.obj("fingerprint")
             val digest = profile.text("fingerprint_sha256")
             require(digest.matches(SHA256) && sha256(canonical(fingerprint).toByteArray(Charsets.US_ASCII)) == digest) {
@@ -109,10 +125,15 @@ internal class FingerprintFeedVerifier(
         for (character in text) {
             if (quoted) {
                 if (escaped) escaped = false else if (character == '\\') escaped = true else if (character == '"') quoted = false
-            } else when (character) {
-                '"' -> quoted = true
-                '{', '[' -> { depth++; require(depth <= 64) { "fingerprint JSON depth" } }
-                '}', ']' -> depth--
+            } else {
+                when (character) {
+                    '"' -> quoted = true
+                    '{', '[' -> {
+                        depth++
+                        require(depth <= 64) { "fingerprint JSON depth" }
+                    }
+                    '}', ']' -> depth--
+                }
             }
         }
         return Json.parseToJsonElement(text) as? JsonObject ?: error("fingerprint JSON object required")
@@ -135,7 +156,9 @@ internal class FingerprintFeedVerifier(
         return requireNotNull(value.longOrNull) { "fingerprint number invalid" }
     }
     private fun JsonObject.requireFields(required: Set<String>, optional: Set<String> = emptySet()) {
-        require(keys.containsAll(required) && keys.all { it in required || it in optional }) { "fingerprint fields unsupported" }
+        require(
+            keys.containsAll(required) && keys.all { it in required || it in optional }
+        ) { "fingerprint fields unsupported" }
     }
 
     private fun compareVersions(left: String, right: String): Int {
@@ -162,10 +185,16 @@ internal const val MAX_DOCUMENT_BYTES = 4 * 1024 * 1024
 internal const val MAX_MANIFEST_BYTES = 64 * 1024
 internal const val MAX_SIGNATURE_BYTES = 72
 
-private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance(
+    "SHA-256"
+).digest(bytes).joinToString("") { "%02x".format(it) }
 
 private fun canonical(value: JsonElement): String = when (value) {
-    is JsonObject -> value.entries.sortedBy { it.key }.joinToString(",", "{", "}") { "${quoted(it.key)}:${canonical(it.value)}" }
+    is JsonObject -> value.entries.sortedBy { it.key }.joinToString(
+        ",",
+        "{",
+        "}"
+    ) { "${quoted(it.key)}:${canonical(it.value)}" }
     is JsonArray -> value.joinToString(",", "[", "]") { canonical(it) }
     is JsonPrimitive -> if (value.isString) quoted(value.content) else value.content
 }

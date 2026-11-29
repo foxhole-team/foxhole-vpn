@@ -10,7 +10,10 @@ import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 
 @Keep
-class AppJournalMaintenanceWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
+class AppJournalMaintenanceWorker(
+    context: Context,
+    parameters: WorkerParameters
+) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result =
         if (AppJournal.shared(applicationContext).load()) Result.success() else Result.retry()
 }
@@ -19,6 +22,9 @@ internal object AppJournalWork {
     fun schedule(context: Context) {
         val request = PeriodicWorkRequestBuilder<AppJournalMaintenanceWorker>(1, TimeUnit.HOURS).build()
         WorkManager.getInstance(context.applicationContext).enqueueUniquePeriodicWork(
-            "vpn-app-journal-retention", ExistingPeriodicWorkPolicy.KEEP, request)
+            "vpn-app-journal-retention",
+            ExistingPeriodicWorkPolicy.KEEP,
+            request
+        )
     }
 }

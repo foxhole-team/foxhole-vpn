@@ -4,9 +4,9 @@
     <string name="widget_status_description">簡潔な VPN 状態表示と接続操作。</string>
     <string name="widget_fox_label">FoxHole VPN · キツネ</string>
     <string name="widget_fox_description">VPN の状態です。押すと接続または切断します。</string>
-    <string name="widget_connected">VPNネットワークに接続済み</string>
+    <string name="widget_connected">接続済み</string>
     <string name="widget_loading">読み込み中</string>
-    <string name="widget_disconnected">VPNネットワークから切断済み</string>
+    <string name="widget_disconnected">未接続</string>
     <string name="widget_connecting">接続中</string>
     <string name="widget_validating">接続を確認中</string>
     <string name="widget_stopping">切断中</string>

@@ -5,9 +5,9 @@ import com.foxhole.core.model.ParsedSubscriptionImport
 import com.foxhole.core.model.ParsedSubscriptionProfile
 import com.foxhole.core.model.ProfileSourceType
 import com.foxhole.core.model.ProtocolHint
+import com.foxhole.core.model.StoredProfileProtocolOption
 import com.foxhole.core.model.SubscriptionEntryReport
 import com.foxhole.core.model.SubscriptionEntryStatus
-import com.foxhole.core.model.StoredProfileProtocolOption
 import com.foxhole.core.network.RemoteHostResolver
 import com.foxhole.core.network.ensurePublicSubscriptionUrl
 import kotlinx.serialization.json.Json
@@ -216,12 +216,19 @@ internal class ProfileImportEngine(
                 ),
                 nodesCount = 1,
                 subscriptionExpiresAt = node.subscriptionExpiresAt,
-                entryReports = if (node.compatibilityWarning) listOf(
-                    SubscriptionEntryReport(
-                        protocolDisplayLabel(node.protocolHint), node.protocolHint, SubscriptionEntryStatus.ACCEPTED, 1,
-                        compatibilityWarning = true,
-                    ),
-                ) else emptyList(),
+                entryReports = if (node.compatibilityWarning) {
+                    listOf(
+                        SubscriptionEntryReport(
+                            protocolDisplayLabel(node.protocolHint),
+                            node.protocolHint,
+                            SubscriptionEntryStatus.ACCEPTED,
+                            1,
+                            compatibilityWarning = true,
+                        ),
+                    )
+                } else {
+                    emptyList()
+                },
             )
         }
     }
@@ -613,9 +620,14 @@ internal class ProfileImportEngine(
         )
         val outbounds = objectValue["outbounds"]?.jsonArray ?: error("resolved config must define outbounds")
         val scopedNames = (bootstrap?.get("domains") as? JsonArray).orEmpty().map { it.jsonPrimitive.content }.toSet()
-        requireAllowedOutboundHosts(JsonArray(outbounds.filterNot {
-            it.jsonObject.string("server")?.lowercase()?.removeSuffix(".") in scopedNames
-        }), allowPrivateOutboundHosts)
+        requireAllowedOutboundHosts(
+            JsonArray(
+                outbounds.filterNot {
+                    it.jsonObject.string("server")?.lowercase()?.removeSuffix(".") in scopedNames
+                }
+            ),
+            allowPrivateOutboundHosts
+        )
         val experimental = objectValue["experimental"]?.jsonObject
         require(experimental?.containsKey("clash_api") != true) { "clash api is not allowed" }
         require(experimental?.containsKey("v2ray_api") != true) { "v2ray api is not allowed" }

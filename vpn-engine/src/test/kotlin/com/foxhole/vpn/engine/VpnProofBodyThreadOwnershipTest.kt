@@ -29,16 +29,20 @@ import kotlin.concurrent.thread
 class VpnProofBodyThreadOwnershipTest {
     @Test fun cancellingReaderNeverClosesResponseOnTheCancellingThreadOrLeaksAHandlerException() = runBlocking {
         val errors = Collections.synchronizedList(mutableListOf<Throwable>())
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, failure -> errors += failure })
+        val scope = CoroutineScope(
+            SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, failure -> errors += failure }
+        )
         val call = OwnedReadCall()
-        val operation = scope.launch { call.consumeProofResponse { response, active ->
-            call.reading.set(true)
-            call.entered.countDown()
-            check(call.aborted.await(2, TimeUnit.SECONDS))
-            call.reading.set(false)
-            ensureProofConsumerActive(active)
-            response.code
-        } }
+        val operation = scope.launch {
+            call.consumeProofResponse { response, active ->
+                call.reading.set(true)
+                call.entered.countDown()
+                check(call.aborted.await(2, TimeUnit.SECONDS))
+                call.reading.set(false)
+                ensureProofConsumerActive(active)
+                response.code
+            }
+        }
         try {
             assertTrue(call.entered.await(2, TimeUnit.SECONDS))
             operation.cancel()
@@ -59,7 +63,11 @@ class VpnProofBodyThreadOwnershipTest {
         }
     }
 
-    private class OwnedReadCall(private val requestValue: Request = Request.Builder().url("http://127.0.0.1/fixture").build()) :
+    private class OwnedReadCall(
+        private val requestValue: Request = Request.Builder().url(
+            "http://127.0.0.1/fixture"
+        ).build()
+    ) :
         Call by OkHttpClient().newCall(requestValue) {
         val entered = CountDownLatch(1)
         val aborted = CountDownLatch(1)
@@ -67,9 +75,14 @@ class VpnProofBodyThreadOwnershipTest {
         val allowCallbackClose = CountDownLatch(1)
         val reading = AtomicBoolean(false)
         val cancelled = AtomicBoolean(false)
+
         @Volatile var callbackThread: Thread? = null
+
         @Volatile var foreignCloses = 0
-        override fun cancel() { cancelled.set(true); aborted.countDown() }
+        override fun cancel() {
+            cancelled.set(true)
+            aborted.countDown()
+        }
         override fun isCanceled() = cancelled.get()
         override fun enqueue(callback: Callback) {
             callbackThread = thread(name = "owned-proof-callback") {
@@ -81,15 +94,18 @@ class VpnProofBodyThreadOwnershipTest {
                     override fun close() {
                         if (Thread.currentThread() !== callbackThread) {
                             foreignCloses++
-                            throw IllegalStateException("fixture_concurrent_read_close")
+                            error("fixture_concurrent_read_close")
                         }
                         check(allowCallbackClose.await(2, TimeUnit.SECONDS))
                         closed.countDown()
                         super.close()
                     }
                 }
-                callback.onResponse(this, Response.Builder().request(requestValue).protocol(Protocol.HTTP_1_1)
-                    .code(200).message("OK").body(body).build())
+                callback.onResponse(
+                    this,
+                    Response.Builder().request(requestValue).protocol(Protocol.HTTP_1_1)
+                        .code(200).message("OK").body(body).build()
+                )
             }
         }
     }

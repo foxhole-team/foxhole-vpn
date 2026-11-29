@@ -18,7 +18,10 @@ class QrDecoderTest {
             val decoder = qrOnlyDecoderFactory().createDecoder(emptyMap<DecodeHintType, Any>())
             val result = decoder.decode(RGBLuminanceSource(256, 256, pixels))
             assertEquals(payload, result?.text)
-            val session = QrScanSession().apply { setPermission(true); setResumed(true) }
+            val session = QrScanSession().apply {
+                setPermission(true)
+                setResumed(true)
+            }
             assertEquals(payload, session.claim(requireNotNull(session.token), result?.text))
             val previous = pixels
             pixels = IntArray(256 * 256) { index -> previous[(255 - index % 256) * 256 + index / 256] }
@@ -32,5 +35,7 @@ class QrDecoderTest {
         assertNull(decoder.decode(RGBLuminanceSource(barcode.width, barcode.height, barcode.pixels())))
     }
 
-    private fun BitMatrix.pixels(): IntArray = IntArray(width * height) { index -> if (get(index % width, index / width)) -16777216 else -1 }
+    private fun BitMatrix.pixels(): IntArray = IntArray(
+        width * height
+    ) { index -> if (get(index % width, index / width)) -16777216 else -1 }
 }

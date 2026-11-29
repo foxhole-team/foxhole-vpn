@@ -28,12 +28,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foxhole.vpn.R
 import com.foxhole.vpn.VpnApplication
 import com.foxhole.vpn.ui.LocalVpnColors
+import com.foxhole.vpn.ui.LocalVpnNotices
 import com.foxhole.vpn.ui.VpnModalTheme
-import com.foxhole.vpn.ui.VpnUiTheme
 import com.foxhole.vpn.ui.VpnNoticeScope
 import com.foxhole.vpn.ui.VpnNoticeState
 import com.foxhole.vpn.ui.VpnNoticeWindow
-import com.foxhole.vpn.ui.LocalVpnNotices
+import com.foxhole.vpn.ui.VpnUiTheme
 import com.google.zxing.BarcodeFormat
 import com.journeyapps.barcodescanner.BarcodeCallback
 import com.journeyapps.barcodescanner.BarcodeResult
@@ -57,12 +57,15 @@ class QrScanActivity : AppCompatActivity() {
         // Camera QR contents must not become a recents snapshot.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = cancelScan()
-        })
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() = cancelScan()
+            }
+        )
         setContent {
             val settings by (application as VpnApplication).controller.settings.collectAsStateWithLifecycle()
-            VpnUiTheme(settings.theme, settings.fontStyle) {
+            VpnUiTheme(settings.theme, settings.fontStyle, hideHints = settings.hideHints) {
                 val colors = LocalVpnColors.current
                 SideEffect {
                     WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -75,7 +78,13 @@ class QrScanActivity : AppCompatActivity() {
                     SideEffect { notices = noticeState }
                     VpnNoticeWindow()
                     VpnModalTheme {
-                        QrScanContent(scanState, ::requestCameraPermission, ::openAppSettings, ::retryCamera, ::cancelScan) { token ->
+                        QrScanContent(
+                            scanState,
+                            ::requestCameraPermission,
+                            ::openAppSettings,
+                            ::retryCamera,
+                            ::cancelScan
+                        ) { token ->
                             key(token) {
                                 AndroidView(
                                     factory = { context -> BarcodeView(context).also { attachPreview(it, token) } },
@@ -127,9 +136,13 @@ class QrScanActivity : AppCompatActivity() {
         session.setPermission(hasCameraPermission())
         if (session.requestPermission()) {
             publishState()
-            try { cameraPermission.launch(Manifest.permission.CAMERA) }
-            catch (_: RuntimeException) { session.permissionResult(false); publishState() }
-        } else publishState()
+            try { cameraPermission.launch(Manifest.permission.CAMERA) } catch (_: RuntimeException) {
+                session.permissionResult(false)
+                publishState()
+            }
+        } else {
+            publishState()
+        }
     }
 
     private fun retryCamera() {
@@ -143,28 +156,32 @@ class QrScanActivity : AppCompatActivity() {
         view.keepScreenOn = true
         view.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         view.decoderFactory = qrOnlyDecoderFactory()
-        view.addStateListener(object : CameraPreview.StateListener {
-            override fun previewSized() = Unit
-            override fun previewStarted() = Unit
-            override fun previewStopped() = Unit
-            override fun cameraClosed() = Unit
-            override fun cameraError(error: Exception) { failCamera(view, token) }
-        })
-        view.decodeContinuous(object : BarcodeCallback {
-            override fun barcodeResult(result: BarcodeResult?) {
-                if (result?.barcodeFormat != BarcodeFormat.QR_CODE || isFinishing) return
-                if (!hasCameraPermission()) {
-                    session.setPermission(false)
-                    pausePreview()
-                    publishState()
-                    return
-                }
-                val text = session.claim(token, result.text) ?: return
-                pausePreview()
-                setResult(Activity.RESULT_OK, Intent().putExtra(EXTRA_PROFILE_TEXT, text))
-                finish()
+        view.addStateListener(
+            object : CameraPreview.StateListener {
+                override fun previewSized() = Unit
+                override fun previewStarted() = Unit
+                override fun previewStopped() = Unit
+                override fun cameraClosed() = Unit
+                override fun cameraError(error: Exception) { failCamera(view, token) }
             }
-        })
+        )
+        view.decodeContinuous(
+            object : BarcodeCallback {
+                override fun barcodeResult(result: BarcodeResult?) {
+                    if (result?.barcodeFormat != BarcodeFormat.QR_CODE || isFinishing) return
+                    if (!hasCameraPermission()) {
+                        session.setPermission(false)
+                        pausePreview()
+                        publishState()
+                        return
+                    }
+                    val text = session.claim(token, result.text) ?: return
+                    pausePreview()
+                    setResult(Activity.RESULT_OK, Intent().putExtra(EXTRA_PROFILE_TEXT, text))
+                    finish()
+                }
+            }
+        )
         preview = view
         view.post {
             if (preview === view && session.isCurrent(token) && !isFinishing) {
@@ -198,8 +215,13 @@ class QrScanActivity : AppCompatActivity() {
     private fun hasCameraPermission(): Boolean = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
     private fun openAppSettings() {
-        try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) }
-        catch (_: RuntimeException) { notices?.show(getString(R.string.vpn_qr_settings_unavailable), error = true) }
+        try {
+            startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+            )
+        } catch (
+            _: RuntimeException
+        ) { notices?.show(getString(R.string.vpn_qr_settings_unavailable), error = true) }
     }
 
     private fun cancelScan() {

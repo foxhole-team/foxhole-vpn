@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_quick_connection">Quick connection (Beta)</string>
+    <string name="widget_vpn_off" translatable="false">OFF</string>
+    <string name="widget_vpn_on" translatable="false">ON</string>
+    <string name="widget_vpn_pending" translatable="false">…</string>
+    <string name="widget_background_transparency">Widget background transparency</string>
+    <string name="widget_config_title">Widget settings</string>
+    <string name="widget_monochrome">Monochrome appearance</string>
+    <string name="widget_mode_auto">Auto</string>
+    <string name="widget_mode_on">On</string>
+    <string name="widget_mode_off">Off</string>
+</resources>

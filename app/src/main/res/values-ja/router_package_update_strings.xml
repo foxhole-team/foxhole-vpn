@@ -6,7 +6,7 @@
     <string name="router_updates_available_version">利用可能なバージョン：%1$s</string>
     <string name="router_updates_auto">自動更新</string>
     <string name="router_updates_auto_help">オンの場合、ルーターは 24 時間ごとに FoxHole パッケージの検証済み更新を確認し、インストールします。インストール時または後からルーター設定で無効にできます。ペアリングを解除しても、このポリシーはルーターに残ります。</string>
-    <string name="router_updates_apply">更新</string>
+    <string name="router_updates_apply">ダウンロードして適用</string>
     <string name="router_updates_check">確認</string>
     <string name="router_updates_status">状態を確認</string>
     <string name="router_updates_waiting">ルーターの状態を待機中</string>
@@ -20,8 +20,9 @@
     <string name="router_updates_reconnect_note">更新中に VPN が再接続されます。</string>
     <string name="router_updates_running">実行中</string>
     <string name="router_updates_unsupported">このルーターではパッケージ更新を利用できません。</string>
-    <string name="router_updates_current">最新です</string>
-    <string name="router_updates_available">更新があります</string>
+    <string name="router_updates_current">最新バージョンがインストールされています</string>
+    <string name="router_package_update_required">更新が必要です</string>
+    <string name="router_updates_available">新しいバージョンが見つかりました</string>
     <string name="router_updates_check_failed">更新を確認できませんでした</string>
     <string name="router_updates_not_checked">未確認</string>
     <string name="router_updates_step_release">リリースを確認中</string>
@@ -45,4 +46,10 @@
     <string name="router_updates_disconnect_before_update">まずルーターVPNを切断してください</string>
     <string name="router_updates_checking">更新を確認中</string>
     <string name="router_updates_core_current">FoxHole Core モジュールは最新です</string>
+    <string name="router_package_update_screen">FoxHole OpenWRT の更新</string>
+    <string name="router_package_installed_version">現在のバージョン</string>
+    <string name="router_package_target_version">ダウンロードするバージョン</string>
+    <string name="router_package_release_notes">更新内容</string>
+    <string name="router_package_notes_loading">更新内容を読み込み中…</string>
+    <string name="router_package_notes_unavailable">更新内容を取得できません</string>
 </resources>

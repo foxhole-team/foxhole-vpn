@@ -4,4 +4,15 @@
     <string name="vpn_release_notes_router_cleanup_104">Die Ressourcenfreigabe und Fehlerausgabe bei der Routereinrichtung wurden verbessert</string>
     <string name="vpn_release_notes_router_setup_106">Die Erstinstallation und Einrichtung des Routers über die App wurde korrigiert</string>
     <string name="vpn_release_notes_help_106">Hilfebereiche aktualisiert</string>
+    <string name="vpn_release_notes_performance_107">Leistungsverbesserungen</string>
+    <string name="vpn_release_notes_home_screen_107">Die Startseite der App wurde überarbeitet</string>
+    <string name="vpn_release_notes_night_widgets_107">Widgets verwenden im Design „Nacht“ eine dunkle Farbpalette</string>
+    <string name="vpn_release_notes_hide_hints_107">Hinweise lassen sich unter „Hilfe“ ausblenden</string>
+    <string name="vpn_release_notes_router_management_107">Die Routerverwaltung wurde überarbeitet</string>
+    <string name="vpn_release_notes_home_vpn_107">Das Heim-VPN kann bei der Rückkehr ins Heimnetz pausieren und die Verbindung beim Verlassen wiederherstellen</string>
+    <string name="vpn_release_notes_interface_107">Die Benutzeroberfläche der App wurde aktualisiert und verbessert</string>
+    <string name="vpn_release_notes_widget_design_107">Das Design der Widgets auf dem Startbildschirm wurde überarbeitet</string>
+    <string name="vpn_release_notes_compact_widget_107">Ein neues kompaktes Schaltflächen-Widget wurde hinzugefügt</string>
+    <string name="vpn_notice_hide_app_hints">Hinweise in der App ausblenden</string>
+    <string name="vpn_release_notes_router_wifi_management">Der gekoppelte Router lässt sich im Heim-WLAN in jedem VPN-Modus verwalten.</string>
 </resources>

@@ -34,8 +34,11 @@ internal fun vpnTileClick(state: VpnUiState, licenseLoaded: Boolean, licenseAcce
     when (vpnSystemPresentation(state).action) {
         VpnSystemAction.STOP -> VpnTileClick.STOP
         VpnSystemAction.NONE -> VpnTileClick.NONE
-        VpnSystemAction.START -> if (licenseLoaded && licenseAccepted && state.selectedProfile != null)
-            VpnTileClick.START_ACTIVITY else VpnTileClick.OPEN_APP
+        VpnSystemAction.START -> if (licenseLoaded && licenseAccepted && state.selectedProfile != null) {
+            VpnTileClick.START_ACTIVITY
+        } else {
+            VpnTileClick.OPEN_APP
+        }
     }
 
 // A rebind can follow a cancelled unlock. Old callbacks never inherit the new user interaction.
@@ -44,7 +47,10 @@ internal class VpnTileUnlockGate {
     var pending: Boolean = false
         private set
 
-    fun newListeningSession() { generation++; pending = false }
+    fun newListeningSession() {
+        generation++
+        pending = false
+    }
     fun claim(): Long? {
         if (pending) return null
         pending = true
@@ -52,7 +58,8 @@ internal class VpnTileUnlockGate {
     }
     fun consume(ticket: Long): Boolean {
         if (!pending || ticket != generation) return false
-        generation++; pending = false
+        generation++
+        pending = false
         return true
     }
 }

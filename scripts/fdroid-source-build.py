@@ -284,7 +284,7 @@ gradle.projectsEvaluated {
             doLast {
                 def selected = project.configurations.findAll { configuration ->
                     def name = configuration.name.toLowerCase()
-                    configuration.canBeResolved && (name.contains('release') || name.startsWith('kotlincompiler') ||
+                    configuration.canBeResolved && (name == 'corelibrarydesugaring' || name.contains('release') || name.startsWith('kotlincompiler') ||
                         name == 'kotlinbuildtoolsapiclasspath' || name.contains('androidjdkimage'))
                 }
                 selected.addAll(project.buildscript.configurations.findAll { it.canBeResolved })

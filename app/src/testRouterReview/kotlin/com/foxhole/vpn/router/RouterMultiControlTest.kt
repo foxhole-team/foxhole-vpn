@@ -36,9 +36,9 @@ class RouterMultiControlTest {
             val control = backend.controls({}, { false })
             control.selectRouter(first)
             assertEquals(RouterControlStage.CONNECTED, control.state.value.stage)
-            control.selectServer("server-000000000001")
+            control.tunnel.selectServer("server-000000000001")
             assertEquals("server-000000000001", control.state.value.selectedServerId)
-            val pending = launch { control.setVpn(true) }
+            val pending = launch { control.tunnel.setVpn(true) }
             runCurrent()
             assertFalse(pending.isCompleted)
             assertTrue(control.state.value.busy)

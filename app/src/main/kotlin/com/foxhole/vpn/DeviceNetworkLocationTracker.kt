@@ -17,8 +17,12 @@ internal class DeviceNetworkLocationTracker(
     onConfirmedHome: (VpnLocation) -> Unit = {},
 ) {
     private val connectivity = requireNotNull(context.getSystemService(ConnectivityManager::class.java))
-    private val owner = DeviceLocationOwner<NetworkSnapshot>(scope,
-        { lookupNetworkLocation(it.network).asVpnLocation() }, SystemClock::elapsedRealtime, onConfirmedHome)
+    private val owner = DeviceLocationOwner<NetworkSnapshot>(
+        scope,
+        { lookupNetworkLocation(it.network).asVpnLocation() },
+        SystemClock::elapsedRealtime,
+        onConfirmedHome
+    )
     val state: StateFlow<VpnDeviceLocation> = owner.state
     private val lock = Any()
     private var callback: ConnectivityManager.NetworkCallback? = null
@@ -41,14 +45,28 @@ internal class DeviceNetworkLocationTracker(
             owner.setForeground(true)
             val listener = object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) = synchronized(lock) {
-                    if (registration == epoch && foreground) updateNetwork(network, connectivity.getLinkProperties(network))
+                    if (registration == epoch && foreground) {
+                        updateNetwork(
+                            network,
+                            connectivity.getLinkProperties(network)
+                        )
+                    }
                 }
 
-                override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) = synchronized(lock) {
-                    if (registration == epoch && foreground && current?.network == network) updateNetwork(network, properties)
+                override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) = synchronized(
+                    lock
+                ) {
+                    if (registration == epoch && foreground && current?.network == network) {
+                        updateNetwork(
+                            network,
+                            properties
+                        )
+                    }
                 }
 
-                override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = synchronized(lock) {
+                override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = synchronized(
+                    lock
+                ) {
                     if (registration == epoch && foreground && connectivity.activeNetwork == network) {
                         updateNetwork(network, connectivity.getLinkProperties(network))
                     }
@@ -84,10 +102,16 @@ internal class DeviceNetworkLocationTracker(
     fun widgetHomeNetwork(): NetworkSnapshot? = synchronized(lock) {
         val network = connectivity.activeNetwork ?: return@synchronized null
         if (foreground || tunnelActive || !deviceHomeNetworkAllowed(connectivity.getNetworkCapabilities(network))) return@synchronized null
-        NetworkSnapshot(network, connectivity.getLinkProperties(network)?.linkAddresses.orEmpty().map { it.toString() }.sorted(), epoch)
+        NetworkSnapshot(
+            network,
+            connectivity.getLinkProperties(network)?.linkAddresses.orEmpty().map { it.toString() }.sorted(),
+            epoch
+        )
     }
 
-    suspend fun lookupWidgetHome(snapshot: NetworkSnapshot): VpnLocation = lookupNetworkLocation(snapshot.network).asVpnLocation()
+    suspend fun lookupWidgetHome(snapshot: NetworkSnapshot): VpnLocation = lookupNetworkLocation(
+        snapshot.network
+    ).asVpnLocation()
 
     fun confirmWidgetHome(location: VpnLocation, expected: VpnDeviceLocation, admitted: () -> Boolean) =
         owner.confirmWidgetHome(location, expected, admitted)
@@ -97,7 +121,9 @@ internal class DeviceNetworkLocationTracker(
         if (network == null) {
             current = null
             owner.networkChanged(null)
-        } else updateNetwork(network, connectivity.getLinkProperties(network))
+        } else {
+            updateNetwork(network, connectivity.getLinkProperties(network))
+        }
     }
 
     private fun updateNetwork(network: Network, properties: LinkProperties?) {

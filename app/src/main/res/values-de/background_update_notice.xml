@@ -1,0 +1,3 @@
+<resources>
+    <string name="vpn_background_update_failure">Fehler bei Hintergrundaktualisierungen\nPrüfen Sie Ihre Netzwerkverbindung.</string>
+</resources>

@@ -76,7 +76,12 @@ class VpnProofResponseConsumerTest {
     @Test fun lateResponseAfterCancellationIsClosedWithoutCallingConsumer() = runBlocking {
         val held = HeldCall()
         var read = false
-        val operation = async(Dispatchers.IO) { held.consumeProofResponse { _, _ -> read = true; "bad" } }
+        val operation = async(Dispatchers.IO) {
+            held.consumeProofResponse { _, _ ->
+                read = true
+                "bad"
+            }
+        }
         assertTrue(held.enqueued.await(1, TimeUnit.SECONDS))
         operation.cancelAndJoin()
         var bodyClosed = false
@@ -85,7 +90,10 @@ class VpnProofResponseConsumerTest {
             override fun contentType(): okhttp3.MediaType? = null
             override fun contentLength() = 4L
             override fun source(): BufferedSource = buffer
-            override fun close() { bodyClosed = true; super.close() }
+            override fun close() {
+                bodyClosed = true
+                super.close()
+            }
         }
         val response = Response.Builder().request(held.request()).protocol(okhttp3.Protocol.HTTP_1_1)
             .code(200).message("OK").body(body).build()
@@ -167,7 +175,10 @@ class VpnProofResponseConsumerTest {
         private var cancelled = false
         override fun request() = value
         override fun execute(): Response = error("enqueue required")
-        override fun enqueue(callback: Callback) { this.callback.set(callback); enqueued.countDown() }
+        override fun enqueue(callback: Callback) {
+            this.callback.set(callback)
+            enqueued.countDown()
+        }
         override fun cancel() { cancelled = true }
         override fun isExecuted() = callback.get() != null
         override fun isCanceled() = cancelled

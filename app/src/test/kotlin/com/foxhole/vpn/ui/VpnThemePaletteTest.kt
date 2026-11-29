@@ -5,20 +5,21 @@ import com.foxhole.vpn.R
 import com.foxhole.vpn.VpnTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VpnThemePaletteTest {
     @Test fun markerOverridesKeepNightBrightenSystemAndBalanceFoxholeColors() {
-        assertEquals(Color(0xFF6E94AF), vpnGlobeDeviceTint(VpnTheme.DARK))
-        assertEquals(Color(0xFF7FB34A), vpnGlobeServerTint(VpnTheme.DARK))
+        assertEquals(Color(0xFFF1D6A5), vpnGlobeDeviceTint(VpnTheme.DARK))
+        assertEquals(Color(0xFFE9BC83), vpnGlobeServerTint(VpnTheme.DARK))
         assertEquals(Color.White, vpnGlobeServerTint(VpnTheme.LIGHT))
         assertEquals(Color(0xFFD0D0D0), vpnGlobeDeviceTint(VpnTheme.SYSTEM))
         assertNull(vpnGlobeDeviceTint(VpnTheme.NIGHT))
         assertNull(vpnGlobeServerTint(VpnTheme.NIGHT))
         assertNull(vpnGlobeServerTint(VpnTheme.SYSTEM))
     }
+
     @Test fun nightUsesTheGuardMonochromePalette() {
         val colors = vpnColorsFor(VpnTheme.NIGHT, systemDark = false)
         assertEquals(Color.Black, colors.background)
@@ -46,6 +47,13 @@ class VpnThemePaletteTest {
         assertFalse(colors.light)
     }
 
+    @Test fun brandedSettingsDividersUseThePaletteBorder() {
+        listOf(VpnTheme.DARK, VpnTheme.LIGHT, VpnTheme.NIGHT).forEach { theme ->
+            val colors = vpnColorsFor(theme, systemDark = false)
+            assertEquals(colors.border, vpnMaterialSchemeFor(colors).outlineVariant)
+        }
+    }
+
     @Test fun systemFollowsLightOrStandardDarkInsteadOfNight() {
         assertEquals(vpnColorsFor(VpnTheme.LIGHT, false), vpnColorsFor(VpnTheme.SYSTEM, false))
         assertEquals(vpnColorsFor(VpnTheme.DARK, true), vpnColorsFor(VpnTheme.SYSTEM, true))
@@ -58,7 +66,8 @@ class VpnThemePaletteTest {
         assertEquals(Color.Black, scheme.background)
         assertEquals(Color.White, scheme.primary)
         assertEquals(Color.Black, scheme.onPrimary)
-        val colors = listOf(scheme.primary, scheme.onPrimary, scheme.primaryContainer, scheme.onPrimaryContainer,
+        val colors = listOf(
+            scheme.primary, scheme.onPrimary, scheme.primaryContainer, scheme.onPrimaryContainer,
             scheme.secondary, scheme.onSecondary, scheme.secondaryContainer, scheme.onSecondaryContainer,
             scheme.tertiary, scheme.onTertiary, scheme.tertiaryContainer, scheme.onTertiaryContainer,
             scheme.background, scheme.onBackground, scheme.surface, scheme.onSurface,
@@ -67,7 +76,8 @@ class VpnThemePaletteTest {
             scheme.error, scheme.onError, scheme.errorContainer, scheme.onErrorContainer,
             scheme.outline, scheme.outlineVariant, scheme.scrim, scheme.surfaceBright, scheme.surfaceDim,
             scheme.surfaceContainerLowest, scheme.surfaceContainerLow, scheme.surfaceContainer,
-            scheme.surfaceContainerHigh, scheme.surfaceContainerHighest)
+            scheme.surfaceContainerHigh, scheme.surfaceContainerHighest
+        )
         colors.forEach { color ->
             assertEquals(color.red, color.green, 0f)
             assertEquals(color.green, color.blue, 0f)

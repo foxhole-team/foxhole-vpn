@@ -36,6 +36,9 @@ internal data class VpnAppUpdateState(
     val totalBytes: Long = 0,
     val error: VpnAppUpdateError? = null,
 ) {
+    val hasUpdate: Boolean get() = release?.manifest?.isValid == true && phase !in setOf(
+        VpnAppUpdatePhase.DISABLED, VpnAppUpdatePhase.UP_TO_DATE, VpnAppUpdatePhase.NO_RELEASE, VpnAppUpdatePhase.IDLE
+    )
     val isBusy: Boolean get() = phase in setOf(VpnAppUpdatePhase.CHECKING, VpnAppUpdatePhase.DOWNLOADING, VpnAppUpdatePhase.VERIFYING)
 }
 

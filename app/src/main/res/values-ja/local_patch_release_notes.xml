@@ -4,4 +4,15 @@
     <string name="vpn_release_notes_router_cleanup_104">ルーター設定時のリソース解放とエラー表示を改善しました</string>
     <string name="vpn_release_notes_router_setup_106">アプリからのルーターの初回インストールと設定を修正しました</string>
     <string name="vpn_release_notes_help_106">ヘルプの各セクションを更新しました</string>
+    <string name="vpn_release_notes_performance_107">パフォーマンスの向上</string>
+    <string name="vpn_release_notes_home_screen_107">アプリのホーム画面を更新しました</string>
+    <string name="vpn_release_notes_night_widgets_107">ナイトテーマではウィジェットの配色が暗くなります</string>
+    <string name="vpn_release_notes_hide_hints_107">「ヘルプ」でヒントを非表示にできます</string>
+    <string name="vpn_release_notes_router_management_107">ルーターの管理機能を更新しました</string>
+    <string name="vpn_release_notes_home_vpn_107">自宅のネットワークに戻るとホーム VPN を一時停止し、離れると再接続できるようになりました</string>
+    <string name="vpn_release_notes_interface_107">アプリのインターフェースを更新し、使いやすさを改善しました</string>
+    <string name="vpn_release_notes_widget_design_107">ホーム画面のウィジェットのデザインを更新しました</string>
+    <string name="vpn_release_notes_compact_widget_107">コンパクトなボタン型ウィジェットを追加しました</string>
+    <string name="vpn_notice_hide_app_hints">アプリ内のヒントを非表示にする</string>
+    <string name="vpn_release_notes_router_wifi_management">自宅の Wi-Fi では、どの VPN モードでもペア設定済みのルーターを管理できます。</string>
 </resources>

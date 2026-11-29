@@ -1,7 +1,7 @@
 package com.foxhole.vpn.engine
 
-import java.security.SecureRandom
 import java.io.InputStream
+import java.security.SecureRandom
 
 internal data class DnsProofChallenge(val id: Int, val labels: List<String>, val query: ByteArray)
 internal data class DnsProofReply(val truncated: Boolean, val rcode: Int)
@@ -19,8 +19,10 @@ internal object WireGuardDnsProofCodec {
         val question = labels.flatMap { listOf(it.length.toByte()) + it.toByteArray(Charsets.US_ASCII).toList() } +
             listOf(0, 0, 1, 0, 1).map(Int::toByte)
         val bytes = ByteArray(12 + question.size)
-        bytes[0] = (id ushr 8).toByte(); bytes[1] = id.toByte()
-        bytes[2] = 1; bytes[5] = 1 // RD, one IN A question; no EDNS/DO.
+        bytes[0] = (id ushr 8).toByte()
+        bytes[1] = id.toByte()
+        bytes[2] = 1
+        bytes[5] = 1 // RD, one IN A question; no EDNS/DO.
         question.forEachIndexed { index, value -> bytes[12 + index] = value }
         return DnsProofChallenge(id, labels, bytes)
     }
@@ -31,42 +33,52 @@ internal object WireGuardDnsProofCodec {
         try {
             require(reader.u16(0) == challenge.id) { "DNS proof transaction" }
             val flags = reader.u16(2)
-            require(flags and 0x8000 != 0 && flags and 0x7800 == 0 && flags and 0x0040 == 0) { "DNS proof response flags" }
+            require(
+                flags and 0x8000 != 0 && flags and 0x7800 == 0 && flags and 0x0040 == 0
+            ) { "DNS proof response flags" }
             val rcode = flags and 15
             require(rcode == 0 || rcode == 3) { "DNS proof error response" }
             val truncated = flags and 0x0200 != 0
             require(!tcp || !truncated) { "Truncated TCP DNS proof" }
             require(reader.u16(4) == 1) { "DNS proof question count" }
             val question = reader.name(12)
-            require(question.first == challenge.labels && reader.u16(question.second) == 1 && reader.u16(question.second + 2) == 1) {
+            require(
+                question.first == challenge.labels && reader.u16(question.second) == 1 && reader.u16(question.second + 2) == 1
+            ) {
                 "DNS proof question mismatch"
             }
-            val counts = listOf(reader.u16(6), reader.u16(8), reader.u16(10))
-            try {
-                var cursor = question.second + 4
-                var opt = false
-                counts.forEachIndexed { section, count ->
-                    repeat(count) {
-                        cursor = reader.name(cursor).second
-                        val type = reader.u16(cursor)
-                        val length = reader.u16(cursor + 8)
-                        reader.available(cursor, 10 + length)
-                        if (type == 41) {
-                            require(section == 2 && !opt && reader.u16(cursor + 4) == 0) { "DNS proof extended error/version" }
-                            opt = true
-                        }
-                        cursor += 10 + length
-                    }
-                }
-                require(cursor == bytes.size) { "DNS proof trailing data" }
-            } catch (incomplete: Incomplete) {
-                // A clipped ordinary UDP TC answer only requests a same-peer TCP retry.
-                // An incomplete additional section cannot prove its extended RCODE.
-                require(truncated && !tcp && counts[2] == 0) { "Incomplete DNS proof" }
-            }
+            verifyRecords(reader, question.second + 4, bytes.size, truncated, tcp)
             return DnsProofReply(truncated, rcode)
         } catch (_: Incomplete) {
             throw IllegalArgumentException("Incomplete DNS proof header/question")
+        }
+    }
+
+    private fun verifyRecords(reader: Reader, firstRecord: Int, packetSize: Int, truncated: Boolean, tcp: Boolean) {
+        val counts = listOf(reader.u16(6), reader.u16(8), reader.u16(10))
+        try {
+            var cursor = firstRecord
+            var opt = false
+            counts.forEachIndexed { section, count ->
+                repeat(count) {
+                    cursor = reader.name(cursor).second
+                    val type = reader.u16(cursor)
+                    val length = reader.u16(cursor + 8)
+                    reader.available(cursor, 10 + length)
+                    if (type == 41) {
+                        require(
+                            section == 2 && !opt && reader.u16(cursor + 4) == 0
+                        ) { "DNS proof extended error/version" }
+                        opt = true
+                    }
+                    cursor += 10 + length
+                }
+            }
+            require(cursor == packetSize) { "DNS proof trailing data" }
+        } catch (incomplete: Incomplete) {
+            // A clipped ordinary UDP TC answer only requests a same-peer TCP retry.
+            // An incomplete additional section cannot prove its extended RCODE.
+            if (!truncated || tcp || counts[2] != 0) throw IllegalArgumentException("Incomplete DNS proof", incomplete)
         }
     }
 

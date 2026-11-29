@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-internal const val VPN_UPDATE_NOTICE_REVISION = 4
+internal const val VPN_UPDATE_NOTICE_REVISION = 5
 
 internal interface VpnUpdateNoticeStore {
     suspend fun readAcknowledgedRevision(): Int
@@ -38,8 +38,10 @@ internal class VpnUpdateNotice(private val store: VpnUpdateNoticeStore) {
             val acknowledged = store.readAcknowledgedRevision(generation) >= VPN_UPDATE_NOTICE_REVISION
             val latest = store.currentInstallGeneration()
             currentCoroutineContext().ensureActive()
-            mutableState.value = VpnUpdateNoticeState(loaded = true,
-                acknowledged = generation == latest && acknowledged, installGeneration = latest)
+            mutableState.value = VpnUpdateNoticeState(
+                loaded = true,
+                acknowledged = generation == latest && acknowledged, installGeneration = latest
+            )
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -57,8 +59,10 @@ internal class VpnUpdateNotice(private val store: VpnUpdateNoticeStore) {
             val beforeWrite = store.currentInstallGeneration()
             currentCoroutineContext().ensureActive()
             if (beforeWrite != generation) {
-                mutableState.value = current.copy(acknowledged = false, saving = false, storageError = false,
-                    installGeneration = beforeWrite, retryGeneration = current.retryGeneration + 1)
+                mutableState.value = current.copy(
+                    acknowledged = false, saving = false, storageError = false,
+                    installGeneration = beforeWrite, retryGeneration = current.retryGeneration + 1
+                )
                 return@withLock
             }
             store.writeAcknowledgedRevision(generation, VPN_UPDATE_NOTICE_REVISION)
@@ -66,13 +70,17 @@ internal class VpnUpdateNotice(private val store: VpnUpdateNoticeStore) {
             val latest = store.currentInstallGeneration()
             currentCoroutineContext().ensureActive()
             if (latest != generation) {
-                mutableState.value = current.copy(acknowledged = false, saving = false, storageError = false,
-                    installGeneration = latest, retryGeneration = current.retryGeneration + 1)
+                mutableState.value = current.copy(
+                    acknowledged = false, saving = false, storageError = false,
+                    installGeneration = latest, retryGeneration = current.retryGeneration + 1
+                )
                 return@withLock
             }
-            mutableState.value = current.copy(acknowledged = acknowledged, storageError = !acknowledged,
+            mutableState.value = current.copy(
+                acknowledged = acknowledged, storageError = !acknowledged,
                 installGeneration = generation,
-                retryGeneration = current.retryGeneration + if (acknowledged) 0 else 1)
+                retryGeneration = current.retryGeneration + if (acknowledged) 0 else 1
+            )
         } catch (cancelled: CancellationException) {
             mutableState.value = current.copy(saving = false, retryGeneration = current.retryGeneration + 1)
             throw cancelled

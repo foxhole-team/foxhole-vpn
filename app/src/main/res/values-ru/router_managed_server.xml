@@ -1,5 +1,5 @@
 <resources>
-    <string name="router_about_title">Состояние роутера</string>
+    <string name="router_about_title">Состояние ПО</string>
     <string name="router_about_status">Статус</string>
     <string name="router_about_package">Версия пакета FoxHole OpenWRT</string>
     <string name="router_about_firmware">Версия OpenWRT</string>
@@ -35,7 +35,7 @@
     <string name="router_setting_disabled">Выключено</string>
     <string name="router_saved_connections">Сохраненные подключения</string>
     <string name="router_choose_profile_title">Выберите профиль VPN</string>
-    <string name="router_switch_profile">Переключить</string>
+    <string name="router_switch_profile">Подключить</string>
     <string name="router_connect">Подключить</string>
     <string name="router_disconnect">Отключить</string>
     <string name="router_about_ip">IP-адрес</string>

@@ -101,7 +101,7 @@ class WidgetBoundaryAndroidTest {
     }
 
     @Test
-    fun statusWidgetShowsPhoneFlagAndCurrentCityInBothConnectionStates() {
+    fun statusWidgetShowsGlobeFlagAndCurrentCityInBothConnectionStates() {
         instrumentation.runOnMainSync {
             val profile = VpnProfileSummary("widget-profile", "Profile name should not replace location", "VLESS")
             val home = VpnLocation("DE", "Berlin", "Germany", "192.0.2.1")
@@ -114,7 +114,9 @@ class WidgetBoundaryAndroidTest {
                     val view = statusWidgetViews(context, state, VpnSettings(language = VpnLanguage.EN), 88_045, compact)
                         .apply(context, FrameLayout(context))
                     assertEquals(city, view.findViewById<TextView>(R.id.widget_status_detail).text.toString())
-                    assertEquals(View.VISIBLE, view.findViewById<View>(R.id.widget_status_device).visibility)
+                    assertEquals(if (state.isConnected) "CONNECTED TO VPN" else "DISCONNECTED FROM VPN",
+                        view.findViewById<TextView>(R.id.widget_status_label).text.toString())
+                    assertTrue(view.findViewById<android.widget.ImageView>(R.id.widget_status_scenario_icon).drawable != null)
                     val flag = view.findViewById<ImageView>(R.id.widget_status_flag)
                     assertEquals(View.VISIBLE, flag.visibility)
                     assertTrue(flag.drawable != null)
@@ -227,20 +229,25 @@ class WidgetBoundaryAndroidTest {
                         listOf(idle to false, connected to true).forEach { (state, stopping) ->
                             val view = statusWidgetViews(context, state, VpnSettings(theme = theme, language = language), 88_048, compact)
                                 .apply(context, FrameLayout(context))
-                            val label = view.findViewById<TextView>(R.id.widget_status_power_label)
+                            val icon = view.findViewById<android.widget.ImageView>(R.id.widget_status_power_icon)
                             val expected = if (language == VpnLanguage.RU) {
                                 if (stopping) "ОТКЛЮЧИТЬ" else "ПОДКЛЮЧИТЬ"
                             } else {
                                 if (stopping) "DISCONNECT" else "CONNECT"
                             }
-                            assertEquals(expected, label.text.toString())
                             assertEquals(expected, view.findViewById<View>(R.id.widget_status_power_touch).contentDescription)
-                            val color = label.currentTextColor
-                            if (stopping) {
-                                assertTrue(android.graphics.Color.red(color) > android.graphics.Color.green(color))
-                            } else {
-                                assertTrue(android.graphics.Color.green(color) > android.graphics.Color.red(color))
-                            }
+                            val bitmap = android.graphics.Bitmap.createBitmap(32, 32, android.graphics.Bitmap.Config.ARGB_8888)
+                            icon.drawable.setBounds(0, 0, 32, 32)
+                            icon.drawable.draw(android.graphics.Canvas(bitmap))
+                            val colors = IntArray(32 * 32)
+                            bitmap.getPixels(colors, 0, 32, 0, 0, 32, 32)
+                            val ink = colors.filter { android.graphics.Color.alpha(it) > 160 }
+                            assertTrue(ink.isNotEmpty())
+                            assertTrue(ink.all { color -> when {
+                                theme == VpnTheme.NIGHT -> android.graphics.Color.red(color) == android.graphics.Color.green(color)
+                                stopping -> android.graphics.Color.red(color) > android.graphics.Color.green(color)
+                                else -> android.graphics.Color.green(color) > android.graphics.Color.red(color)
+                            } })
                             assertFalse(view.findViewById<View>(R.id.widget_status_root).hasOnClickListeners())
                         }
                     }
@@ -271,7 +278,7 @@ class WidgetBoundaryAndroidTest {
                     )
                     assertEquals(
                         if (pending.isReady) "DISCONNECTING" else "LOADING",
-                        view.findViewById<TextView>(R.id.widget_status_power_label).text.toString(),
+                        view.findViewById<View>(R.id.widget_status_power_touch).contentDescription.toString().uppercase(),
                     )
                 }
             }

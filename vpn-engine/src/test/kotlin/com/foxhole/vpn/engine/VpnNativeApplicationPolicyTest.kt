@@ -12,7 +12,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VpnNativeApplicationPolicyTest {
-    private val compiler = VpnNativeApplicationPolicy("""{"dns":{"mode":"real_ip","route":"primary","advertise":"1.1.1.1","upstreams":[{"type":"udp","address":"1.1.1.1:53"}]},"outbound":{"type":"fixture"}}""")
+    private val compiler = VpnNativeApplicationPolicy(
+        """{"dns":{"mode":"real_ip","route":"primary","advertise":"1.1.1.1","upstreams":[{"type":"udp","address":"1.1.1.1:53"}]},"outbound":{"type":"fixture"}}"""
+    )
 
     @Test fun nativePolicyNeverCreatesApplicationRoutingOrDirectDefault() {
         val traffic = Json.parseToJsonElement(compiler.engine()).jsonObject.getValue("traffic").jsonObject
@@ -26,7 +28,11 @@ class VpnNativeApplicationPolicyTest {
         assertTrue(policy.getValue("traffic").jsonObject.getValue("kill_switch").jsonPrimitive.boolean)
         assertEquals(7L, policy.getValue("expected_revision").jsonPrimitive.longOrNull)
         assertEquals("primary", policy.getValue("dns").jsonObject.getValue("route").jsonPrimitive.content)
-        assertFalse(Json.parseToJsonElement(compiler.policy(false, 8)).jsonObject.getValue("traffic").jsonObject.getValue("kill_switch").jsonPrimitive.boolean)
+        assertFalse(
+            Json.parseToJsonElement(
+                compiler.policy(false, 8)
+            ).jsonObject.getValue("traffic").jsonObject.getValue("kill_switch").jsonPrimitive.boolean
+        )
     }
 
     @Test fun nonPacketEmptyDnsContractIsNotRewritten() {

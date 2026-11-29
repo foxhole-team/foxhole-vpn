@@ -1,13 +1,18 @@
 package com.foxhole.vpn
 
-import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
+import java.io.IOException
 
 internal class AppLanguageCoordinatorTest {
     private val en = VpnLanguage.EN
@@ -60,13 +65,20 @@ internal class AppLanguageCoordinatorTest {
             if (failPlatformAfter) throw IOException("platform_after")
         }
         override suspend fun complete(desired: VpnLanguage, pending: PendingAppLanguage<VpnLanguage>?): Boolean {
-            if (failCompleteBefore) { failCompleteBefore = false; throw IOException("checkpoint_before") }
-            if (!known || encrypted != desired || platform != desired || journal.pending != pending) {
+            if (failCompleteBefore) {
+                failCompleteBefore = false
+                throw IOException("checkpoint_before")
+            }
+            val languageMatches = known && encrypted == desired && platform == desired
+            if (!languageMatches || journal.pending != pending) {
                 falseCompletions++
                 return false
             }
             journal = AppLanguageJournal(completed = desired)
-            if (failCompleteAfter) { failCompleteAfter = false; throw IOException("checkpoint_after") }
+            if (failCompleteAfter) {
+                failCompleteAfter = false
+                throw IOException("checkpoint_after")
+            }
             return true
         }
         override suspend fun clearPending(pending: PendingAppLanguage<VpnLanguage>): Boolean {
@@ -80,8 +92,10 @@ internal class AppLanguageCoordinatorTest {
         AppLanguageCoordinator(port, system, authoritative)
 
     private suspend fun fails(block: suspend () -> Unit) {
-        try { block(); fail("Expected storage or platform failure") }
-        catch (_: IOException) { }
+        try {
+            block()
+            fail("Expected storage or platform failure")
+        } catch (_: IOException) { }
     }
 
     @Test fun `failed encrypted update never invents a completed old checkpoint`() = runBlocking {
@@ -120,7 +134,10 @@ internal class AppLanguageCoordinatorTest {
 
     @Test fun `unknown durable outcome retains pending rather than trusting cached prior value`() = runBlocking {
         val port = FakePort(en, system)
-        port.beforeWrite = { port.known = false; throw IOException("unknown_write") }
+        port.beforeWrite = {
+            port.known = false
+            throw IOException("unknown_write")
+        }
         fails { coordinator(port).select(ru) }
         assertEquals(PendingAppLanguage(en, ru), port.journal.pending)
         assertNull(port.journal.completed)
@@ -197,8 +214,14 @@ internal class AppLanguageCoordinatorTest {
     }
 
     @Test fun `process interruption before a newer write recovers the previous committed intent`() = runBlocking {
-        val port = FakePort(ru, en, AppLanguageJournal(completed = en,
-            pending = PendingAppLanguage(ru, de, resumePrior = ru)))
+        val port = FakePort(
+            ru,
+            en,
+            AppLanguageJournal(
+                completed = en,
+                pending = PendingAppLanguage(ru, de, resumePrior = ru)
+            )
+        )
         assertTrue(coordinator(port).synchronize())
         assertEquals(ru, port.platform)
         assertEquals(ru, port.journal.completed)
@@ -263,11 +286,16 @@ internal class AppLanguageCoordinatorTest {
         val port = FakePort(en, system)
         val entered = CompletableDeferred<Unit>()
         val gate = CompletableDeferred<Unit>()
-        port.beforeWrite = { entered.complete(Unit); gate.await() }
+        port.beforeWrite = {
+            entered.complete(Unit)
+            gate.await()
+        }
         val job = launch { coordinator(port).select(ru) }
         entered.await()
-        try { withTimeout(1000) { job.cancelAndJoin() } }
-        finally { gate.complete(Unit); job.cancelAndJoin() }
+        try { withTimeout(1000) { job.cancelAndJoin() } } finally {
+            gate.complete(Unit)
+            job.cancelAndJoin()
+        }
         assertTrue(job.isCancelled)
         assertEquals(en, port.encrypted)
         assertEquals(system, port.platform)
@@ -279,11 +307,16 @@ internal class AppLanguageCoordinatorTest {
         val port = FakePort(en, fr)
         val entered = CompletableDeferred<Unit>()
         val gate = CompletableDeferred<Unit>()
-        port.beforeApply = { entered.complete(Unit); gate.await() }
+        port.beforeApply = {
+            entered.complete(Unit)
+            gate.await()
+        }
         val job = launch { coordinator(port).select(ru) }
         entered.await()
-        try { withTimeout(1000) { job.cancelAndJoin() } }
-        finally { gate.complete(Unit); job.cancelAndJoin() }
+        try { withTimeout(1000) { job.cancelAndJoin() } } finally {
+            gate.complete(Unit)
+            job.cancelAndJoin()
+        }
         assertTrue(job.isCancelled)
         assertEquals(ru, port.encrypted)
         assertEquals(fr, port.platform)

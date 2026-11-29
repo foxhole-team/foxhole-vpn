@@ -54,8 +54,14 @@ internal fun VpnGlobeCallout(location: VpnLocation, modifier: Modifier = Modifie
             border = BorderStroke(1.dp, colors.border.copy(alpha = .7f)),
             shadowElevation = 3.dp,
         ) {
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     VpnCountryFlag(location.countryCode)
                     Text(
                         location.country.ifBlank { location.countryCode },
@@ -66,7 +72,10 @@ internal fun VpnGlobeCallout(location: VpnLocation, modifier: Modifier = Modifie
                     )
                 }
                 if (location.city.isNotBlank()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         CityIcon(colors.muted)
                         Text(
                             location.city,
@@ -110,9 +119,8 @@ internal fun globeCalloutBelow(home: Offset?, server: Offset?, cardHeight: Float
         home.y < server.y && server.y + gap + cardHeight <= viewportHeight - gap
 
 internal fun globeCalloutVerticalOffset(anchorY: Float, cardHeight: Float, viewportHeight: Float, gap: Float, below: Boolean): Float {
-    if (!anchorY.isFinite() || !cardHeight.isFinite() || cardHeight < 0f || !viewportHeight.isFinite() || viewportHeight < 0f ||
-        !gap.isFinite() || gap < 0f
-    ) return 0f
+    if (!anchorY.isFinite()) return 0f
+    if (!cardHeight.isValidDimension() || !viewportHeight.isValidDimension() || !gap.isValidDimension()) return 0f
     val candidate = if (below) anchorY + gap else anchorY - cardHeight - gap
     return candidate.coerceIn(0f, (viewportHeight - cardHeight).coerceAtLeast(0f))
 }
@@ -136,3 +144,5 @@ private fun CityIcon(color: Color) {
         drawLine(color, Offset(unit, 13f * unit), Offset(19f * unit, 13f * unit), stroke.width, StrokeCap.Round)
     }
 }
+
+private fun Float.isValidDimension(): Boolean = isFinite() && this >= 0f

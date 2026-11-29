@@ -16,9 +16,15 @@ class VpnAppApkArchivePolicyTest {
 
     private fun archive(extraName: String = "assets/notices.txt", extraBytes: Int = 12): File = temporary.newFile().apply {
         ZipOutputStream(outputStream()).use { zip ->
-            listOf("AndroidManifest.xml" to byteArrayOf(1), "classes.dex" to byteArrayOf(2),
-                "lib/arm64-v8a/libfoxhole_native.so" to nativeHeader(), extraName to ByteArray(extraBytes)).forEach { (name, bytes) ->
-                zip.putNextEntry(ZipEntry(name)); zip.write(bytes); zip.closeEntry()
+            listOf(
+                "AndroidManifest.xml" to byteArrayOf(1),
+                "classes.dex" to byteArrayOf(2),
+                "lib/arm64-v8a/libfoxhole_native.so" to nativeHeader(),
+                extraName to ByteArray(extraBytes)
+            ).forEach { (name, bytes) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(bytes)
+                zip.closeEntry()
             }
         }
     }
@@ -63,10 +69,18 @@ class VpnAppApkArchivePolicyTest {
     @Test fun installedBaseWithoutLibrariesAndAbiSplitsCanBeInspectedSeparately() {
         val base = temporary.newFile()
         val split = temporary.newFile()
-        for ((file, entries) in listOf(base to listOf("AndroidManifest.xml" to byteArrayOf(1), "classes.dex" to byteArrayOf(2)),
-            split to listOf("AndroidManifest.xml" to byteArrayOf(1), "lib/arm64-v8a/libfoxhole_native.so" to nativeHeader()))) {
+        for ((file, entries) in listOf(
+            base to listOf("AndroidManifest.xml" to byteArrayOf(1), "classes.dex" to byteArrayOf(2)),
+            split to listOf("AndroidManifest.xml" to byteArrayOf(1), "lib/arm64-v8a/libfoxhole_native.so" to nativeHeader())
+        )) {
             ZipOutputStream(file.outputStream()).use { zip ->
-                entries.forEach { (name, bytes) -> zip.putNextEntry(ZipEntry(name)); zip.write(bytes); zip.closeEntry() }
+                entries.forEach { (name, bytes) ->
+                    zip.putNextEntry(
+                        ZipEntry(name)
+                    )
+                    zip.write(bytes)
+                    zip.closeEntry()
+                }
             }
         }
         assertTrue(inspectVpnApkNativeLibraries(base, requireBase = false).isEmpty())
@@ -85,7 +99,15 @@ class VpnAppApkArchivePolicyTest {
     }
 
     @Test fun traversalAbsoluteAndAmbiguousNamesAreRefusedBeforePlatformParsing() {
-        for (name in listOf("../profile-store", "/absolute", "assets/../secret", "assets\\evil", "assets//double", "assets/./dot", "assets/control\n")) {
+        for (name in listOf(
+            "../profile-store",
+            "/absolute",
+            "assets/../secret",
+            "assets\\evil",
+            "assets//double",
+            "assets/./dot",
+            "assets/control\n"
+        )) {
             assertThrows(VpnAppUpdateFailure::class.java) { inspectVpnApkArchive(archive(name)) }
         }
     }
@@ -93,9 +115,14 @@ class VpnAppApkArchivePolicyTest {
     @Test fun aHighlyCompressedOversizedManifestIsRefusedBeforeInflationOrPlatformParsing() {
         val file = temporary.newFile()
         ZipOutputStream(file.outputStream()).use { zip ->
-            for ((name, size) in listOf("AndroidManifest.xml" to (2 * 1024 * 1024 + 1), "classes.dex" to 1,
-                "lib/arm64-v8a/libfoxhole_native.so" to 1)) {
-                zip.putNextEntry(ZipEntry(name)); zip.write(ByteArray(size)); zip.closeEntry()
+            for ((name, size) in listOf(
+                "AndroidManifest.xml" to (2 * 1024 * 1024 + 1),
+                "classes.dex" to 1,
+                "lib/arm64-v8a/libfoxhole_native.so" to 1
+            )) {
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(ByteArray(size))
+                zip.closeEntry()
             }
         }
         assertThrows(VpnAppUpdateFailure::class.java) { inspectVpnApkArchive(file) }
@@ -119,8 +146,18 @@ class VpnAppApkArchivePolicyTest {
             listOf("AndroidManifest.xml", "classes.dex", "lib/arm64-v8a/libfoxhole_native.so").forEach { name ->
                 val bytes = byteArrayOf(1, 2, 3, 4, 5)
                 val expectedCrc = java.util.zip.CRC32().apply { update(bytes) }.value
-                zip.putNextEntry(ZipEntry(name).apply { method = ZipEntry.STORED; size = bytes.size.toLong(); compressedSize = size; crc = expectedCrc })
-                zip.write(bytes); zip.closeEntry()
+                zip.putNextEntry(
+                    ZipEntry(
+                        name
+                    ).apply {
+                        method = ZipEntry.STORED
+                        size = bytes.size.toLong()
+                        compressedSize = size
+                        crc = expectedCrc
+                    }
+                )
+                zip.write(bytes)
+                zip.closeEntry()
             }
         }
         val bytes = file.readBytes()

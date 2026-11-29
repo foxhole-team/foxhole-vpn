@@ -59,14 +59,14 @@ class ClipboardImportAndroidTest {
                 assertEquals(listOf(ImportCall(Input + "\n" + SecondInput, false)), controller.calls)
                 unchangedTunnel(controller)
             }
-            compose.onNodeWithText(text(R.string.vpn_close)).performClick()
+            compose.swipeVpnSheetHandle()
             sources()
             val gate = CompletableDeferred<Unit>()
             compose.runOnIdle { controller.gate = gate; controller.result = VpnImportResult.NeedsInsecureTlsConsent }
             paste()
             awaitImports(controller, 2)
             compose.runOnIdle { assertEquals(2, controller.calls.size) }
-            compose.onNodeWithText(text(R.string.vpn_close)).performClick()
+            compose.swipeVpnSheetHandle()
             compose.onNodeWithContentDescription(text(R.string.vpn_settings)).performClick()
             compose.runOnIdle { gate.complete(Unit) }
             compose.onNodeWithText(text(R.string.vpn_settings)).assertIsDisplayed()
@@ -97,7 +97,7 @@ class ClipboardImportAndroidTest {
                 assertEquals(listOf(ImportCall(Input, false), ImportCall(Input, false), ImportCall(Input, true)), controller.calls)
                 unchangedTunnel(controller)
             }
-            compose.onNodeWithText(text(R.string.vpn_close)).performClick()
+            compose.swipeVpnSheetHandle()
             sources()
             val gate = CompletableDeferred<Unit>()
             compose.runOnIdle { controller.gate = gate }

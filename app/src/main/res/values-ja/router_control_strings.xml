@@ -22,7 +22,7 @@
     <string name="router_control_client_name">クライアント名</string>
     <string name="router_control_client_details">プロファイルを管理</string>
     <string name="router_control_import_phone">スマートフォンにインポート</string>
-    <string name="router_control_imported">プロファイルをインポートしました</string>
+    <string name="router_control_imported">VPNプロファイルをインポートしました</string>
     <string name="router_control_show_qr">QRを表示</string>
     <string name="router_control_qr_description">VPN プロファイル %1$s の QR コード</string>
     <string name="router_control_qr_unavailable">このプロファイルのQRを利用できません</string>
@@ -31,7 +31,7 @@
     <string name="router_control_create_help">Hysteria2 クライアントです。ルーターの公開アドレスと設定済みの着信 VPN が必要です。</string>
     <string name="router_control_enable_help">ルーターの管理を有効または無効にします。</string>
     <string name="router_control_country_help">国はルーターのインターネット接続から判定します。変更するには国旗を押してください。</string>
-    <string name="router_control_home_help">スマートは、このペアリング済みルーターから取り込んだ使用中のホーム VPN プロファイルだけを、認証済み自宅 Wi-Fi ネットワークと VPN ルーティングの確認後に切断します。携帯回線へ移行すると、変更されていない同じプロファイルを再接続します。ホーム VPN サーバーとモバイルネットワーク管理の有効化が必要です。他のプロファイル、他の Wi-Fi ネットワーク、手動操作は優先されます。既定では無効で、監視通知が必要です。 再接続は VPN の一時停止後ではなく、自宅 Wi-Fi ネットワークが失われてから90秒以内に試行します。手動操作やプロファイル変更で切り替えは中止されます。</string>
+    <string name="router_control_home_help">Smart は自宅の Wi-Fi とルーターの VPN 経路を確認してから、このペアリング済みルーターで使用中の VPN プロファイルだけを一時停止します。モバイル回線または別の Wi-Fi に切り替わると、90 秒以内に同じプロファイルに再接続するか、通知に接続ボタンを表示します。手動停止またはプロファイル変更で切り替えは解除されます。自宅の VPN サーバー、モバイル回線からの管理、監視通知を有効にしてください。</string>
     <string name="router_control_vpn_help">選択したルーターのプロファイルを開始または停止します。プロファイルを押すと選択でき、長押しすると操作できます。</string>
     <string name="router_control_lan_help">各端末に VPN または「VPN を使わない」を選んでください。既定では VPN を使います。VPN プロファイルの開始は別の操作です。</string>
     <string name="router_control_clients_help">VPN プロファイルを開くと、QR コード、インポート、送信、削除を利用できます。</string>

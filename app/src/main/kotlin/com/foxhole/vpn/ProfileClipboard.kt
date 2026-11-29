@@ -22,20 +22,22 @@ internal fun profileClipboardText(clip: ClipData): String? {
     for (index in 0 until clip.itemCount) {
         val item = clip.getItemAt(index)
         val text = item.text?.toString() ?: item.uri?.toString() ?: return null
-        if (text.length > MaximumClipboardBytes) return null
+        if (text.length > MAXIMUM_CLIPBOARD_BYTES) return null
         bytes += text.toByteArray(Charsets.UTF_8).size + if (index == 0) 0 else 1
-        if (bytes > MaximumClipboardBytes) return null
+        if (bytes > MAXIMUM_CLIPBOARD_BYTES) return null
         parts += text
     }
     return parts.joinToString("\n").takeIf(String::isNotBlank)
 }
 
 internal fun copyProfileClipboard(context: Context, text: String) {
-    require(text.isNotBlank() && text.toByteArray(Charsets.UTF_8).size <= MaximumClipboardBytes)
+    require(text.isNotBlank() && text.toByteArray(Charsets.UTF_8).size <= MAXIMUM_CLIPBOARD_BYTES)
     val clipboard = requireNotNull(context.getSystemService<ClipboardManager>())
-    clipboard.setPrimaryClip(ClipData.newPlainText("FoxHole VPN profile", text).apply {
-        description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
-    })
+    clipboard.setPrimaryClip(
+        ClipData.newPlainText("FoxHole VPN profile", text).apply {
+            description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+        }
+    )
 }
 
-private const val MaximumClipboardBytes = 1024 * 1024
+private const val MAXIMUM_CLIPBOARD_BYTES = 1024 * 1024

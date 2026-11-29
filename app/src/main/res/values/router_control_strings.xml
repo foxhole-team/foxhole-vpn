@@ -22,7 +22,7 @@
     <string name="router_control_client_name">Client name</string>
     <string name="router_control_client_details">Manage profile</string>
     <string name="router_control_import_phone">IMPORT TO PHONE</string>
-    <string name="router_control_imported">Profile imported</string>
+    <string name="router_control_imported">VPN profile imported successfully</string>
     <string name="router_control_show_qr">Show QR</string>
     <string name="router_control_qr_description">QR code for VPN profile %1$s</string>
     <string name="router_control_qr_unavailable">QR unavailable for this profile</string>
@@ -31,7 +31,7 @@
     <string name="router_control_create_help">Hysteria2 client. A public router address and a configured incoming VPN are required.</string>
     <string name="router_control_enable_help">Enable or disable router management.</string>
     <string name="router_control_country_help">The country is determined from the router’s internet connection. Tap the flag to change it.</string>
-    <string name="router_control_home_help">Smart disconnects only the active home VPN profile imported from this paired router when its authenticated home Wi-Fi network and VPN routing are verified. On transition to the cellular network, it reconnects that same unchanged profile. Home VPN server and mobile network management must be enabled. Other profiles, other Wi-Fi networks and manual actions are never overridden. Smart is off by default and requires the monitoring notification. Reconnect is attempted within 90 seconds after home Wi-Fi is lost, not after pausing. Manual control or a changed profile cancels the handoff.</string>
+    <string name="router_control_home_help">Smart pauses only the active VPN profile from this paired router after verifying the home Wi-Fi and the router VPN. On mobile data or another Wi-Fi it reconnects the same profile within 90 seconds, or offers Connect in the monitoring notification. A manual stop or profile change cancels the handoff. Enable the home VPN server, mobile management and the monitoring notification to use Smart.</string>
     <string name="router_control_vpn_help">Start or stop the selected router profile. Tap a profile to select it; hold it for actions.</string>
     <string name="router_control_lan_help">Choose VPN or Direct for each device. VPN is the default. Starting a VPN profile is controlled separately.</string>
     <string name="router_control_clients_help">Open a VPN profile to view its QR code, import, share or delete it.</string>

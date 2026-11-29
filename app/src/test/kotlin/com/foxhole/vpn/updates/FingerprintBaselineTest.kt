@@ -13,7 +13,10 @@ class FingerprintBaselineTest {
     @Test fun baselineRequiresRegenerationWhenTheCorePinChanges() {
         val root = generateSequence(File(requireNotNull(System.getProperty("user.dir")))) { it.parentFile }
             .first { File(it, "config/foxcore-revision.txt").isFile }
-        assertEquals(File(root, "config/foxcore-revision.txt").readText().trim(), FingerprintBaseline.baselineSourceRevision)
+        assertEquals(
+            File(root, "config/foxcore-revision.txt").readText().trim(),
+            FingerprintBaseline.baselineSourceRevision
+        )
         assertTrue(FingerprintBaseline.digests.values.all { it.matches(Regex("[0-9a-f]{64}")) })
         val receipt = Json.parseToJsonElement(File(root, "config/foxcore-source-manifest.json").readText()).jsonObject
         assertEquals(FingerprintBaseline.baselineSourceRevision, receipt.getValue("commit").jsonPrimitive.content)
@@ -21,11 +24,16 @@ class FingerprintBaselineTest {
             .filter { it.getValue("path").jsonPrimitive.content.startsWith("fingerprints/") }
             .associate { it.getValue("path").jsonPrimitive.content to it.getValue("sha256").jsonPrimitive.content }
         assertEquals(FingerprintBaseline.digests.keys, files.keys.map { File(it).nameWithoutExtension }.toSet())
-        val source = listOfNotNull(System.getenv("FOXCORE_SOURCE_ROOT")?.let { File(it, "fingerprints") },
-            File(root.parentFile, "foxhole-core_dev/fingerprints"), File(root.parentFile, "foxhole-core/fingerprints"))
+        val source = listOfNotNull(
+            System.getenv("FOXCORE_SOURCE_ROOT")?.let { File(it, "fingerprints") },
+            File(root.parentFile, "foxhole-core_dev/fingerprints"),
+            File(root.parentFile, "foxhole-core/fingerprints")
+        )
             .firstOrNull { it.isDirectory }
         if (source == null) {
-            println("Fingerprint baseline: pin, ${files.size} names and source receipt checked; Core source unavailable for payload comparison")
+            println(
+                "Fingerprint baseline: pin, ${files.size} names and source receipt checked; Core source unavailable for payload comparison"
+            )
             return
         }
         val expected = source.listFiles()!!.filter { it.extension == "json" }.associate { file ->

@@ -29,6 +29,13 @@ import com.foxhole.vpn.VpnUiState
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -38,6 +45,85 @@ class VpnGlobeRestorationAndroidTest {
     val compose = createComposeRule()
 
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test
+    fun coldArrivalTicksOnceAcrossRecreatedHomeContent() {
+        val entrance = GlobeEntranceGate()
+        val generation = mutableIntStateOf(0)
+        val ticks = mutableListOf<HapticFeedbackType>()
+        val feedback = object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                ticks += hapticFeedbackType
+            }
+        }
+        compose.setContent {
+            VpnUiTheme(VpnTheme.DARK) {
+                CompositionLocalProvider(LocalHapticFeedback provides feedback) {
+                    key(generation.intValue) {
+                        VpnPlanet(GlobeRoute(null, null), false, null, null, entrance = entrance)
+                    }
+                }
+            }
+        }
+        compose.waitUntil(8_000) { HapticFeedbackType.VirtualKey in ticks }
+        compose.runOnIdle { generation.intValue++ }
+        compose.waitForIdle()
+        compose.runOnIdle { assertEquals(listOf(HapticFeedbackType.VirtualKey), ticks.toList()) }
+    }
+
+    @Test
+    fun coldFlightStartsOnVisibleHomeWithNoLocation() {
+        val entrance = GlobeEntranceGate()
+        val visible = mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            VpnUiTheme(VpnTheme.DARK) {
+                VpnPlanet(GlobeRoute(null, null), false, null, null, entrance = entrance,
+                    homeVisible = visible.value)
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
+        compose.runOnIdle { assertTrue(entrance.isPending()); visible.value = true }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(80)
+        compose.runOnIdle { assertFalse(entrance.isPending()) }
+        compose.mainClock.autoAdvance = true
+        compose.waitUntil(8_000) { !entrance.isPending() }
+    }
+
+    @Test
+    fun newlyValidatedExitDuringColdArrivalConfirmsExactlyOnce() {
+        val entrance = GlobeEntranceGate()
+        val exit = mutableStateOf<VpnLocation?>(null)
+        val claims = mutableListOf<Long>()
+        val ticks = mutableListOf<HapticFeedbackType>()
+        val feedback = object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { ticks += hapticFeedbackType }
+        }
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides feedback) {
+                VpnUiTheme(VpnTheme.DARK) {
+                    val server = exit.value
+                    val route = GlobeRoute(GlobeCoordinates.from(Device.latitude, Device.longitude),
+                        GlobeCoordinates.from(server?.latitude, server?.longitude))
+                    VpnPlanet(route, server != null, Device, server, entrance = entrance,
+                        connectionId = server?.let { 23L }, claimConnectionCue = { claims += it; true })
+                }
+            }
+        }
+        compose.waitUntil(8_000) {
+            compose.mainClock.advanceTimeByFrame()
+            !entrance.isPending()
+        }
+        compose.runOnIdle { exit.value = VpnLocation("DE", "Exit", "Germany", "203.0.113.8", 52.0, 13.0) }
+        compose.mainClock.advanceTimeBy(3_000)
+        compose.runOnIdle {
+            assertEquals(listOf(23L), claims)
+            assertEquals(listOf(HapticFeedbackType.Confirm), ticks)
+        }
+    }
 
     @Test
     fun manualOrientationAndDismissedIntroSurviveSavedStateRestoration() {

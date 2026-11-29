@@ -1,12 +1,19 @@
 package com.foxhole.vpn
 
 import kotlinx.serialization.json.Json
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VpnWebRoutingTest {
     @Test fun savedApplicationSettingsReceiveAnEmptyWebsiteList() {
-        val routing = Json.decodeFromString<VpnAppRouting>("""{"mode":"SELECTED_APPS","defaultThroughVpn":false,"rules":[{"packageName":"org.example.saved","route":"VPN"}]}""")
+        val routing = Json.decodeFromString<VpnAppRouting>(
+            """{"mode":"SELECTED_APPS","defaultThroughVpn":false,"rules":[{"packageName":"org.example.saved","route":"VPN"}]}"""
+        )
         assertTrue(routing.webRules.isEmpty())
         assertEquals("org.example.saved", routing.rules.single().packageName)
         assertFalse(routing.defaultThroughVpn)
@@ -64,7 +71,10 @@ class VpnWebRoutingTest {
             .withWebRule("*.example.com", VpnAppRoute.BLOCK)
         val policy = routing.enginePolicy("com.foxhole.vpn")
         assertEquals(setOf("org.example.blocked"), policy.blockedApplications)
-        assertEquals(com.foxhole.vpn.engine.VpnApplicationScope.Include(setOf("org.example.blocked")), policy.applicationScope)
+        assertEquals(
+            com.foxhole.vpn.engine.VpnApplicationScope.Include(setOf("org.example.blocked")),
+            policy.applicationScope
+        )
         assertTrue(policy.webRules.single().blocked)
         val whole = routing.copy(mode = VpnRoutingMode.WHOLE_DEVICE).enginePolicy("com.foxhole.vpn")
         assertEquals(policy.blockedApplications, whole.blockedApplications)

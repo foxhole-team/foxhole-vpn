@@ -1,10 +1,10 @@
 package com.foxhole.vpn.engine
 
+import com.foxhole.core.runtime.FoxholeNativeEngine
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonObject
 import java.util.concurrent.atomic.AtomicBoolean
-import com.foxhole.core.runtime.FoxholeNativeEngine
 
 /** Owns one retained token, never a native engine or routing permission. */
 internal class DnsContinuationLease(private val releaseToken: (Long) -> Unit) : AutoCloseable {
@@ -25,7 +25,12 @@ internal class DnsContinuationLease(private val releaseToken: (Long) -> Unit) : 
                 0L
             } else {
                 captured = token
-                if (closed) token else { retained = token; 0L }
+                if (closed) {
+                    token
+                } else {
+                    retained = token
+                    0L
+                }
             }
         }
         if (release > 0) releaseToken(release)

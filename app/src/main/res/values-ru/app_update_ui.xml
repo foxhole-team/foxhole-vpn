@@ -3,7 +3,12 @@
     <string name="vpn_app_update_check">ПРОВЕРИТЬ ОБНОВЛЕНИЯ</string>
     <string name="vpn_app_update_checking">Проверяем версию приложения…</string>
     <string name="vpn_app_update_no_release">Релиз ещё не опубликован.</string>
-    <string name="vpn_app_update_current">Установлена последняя версия.</string>
+    <string name="vpn_app_update_current">Установлена последняя версия приложения</string>
+    <string name="vpn_app_update_required">Требуется обновление</string>
+    <string name="vpn_app_update_download_github">Загрузить с GitHub</string>
+    <string name="vpn_app_update_install_action">Установить</string>
+    <string name="vpn_app_update_retry_download">Повторить загрузку</string>
+    <string name="vpn_app_update_release_version">Версия %1$s</string>
     <string name="vpn_app_update_available">Доступна версия %1$s. Нажмите, чтобы скачать.</string>
     <string name="vpn_app_update_downloading">Загрузка обновления…</string>
     <string name="vpn_app_update_percent">Загрузка приложения… %1$d%%</string>
@@ -17,4 +22,5 @@
     <string name="vpn_app_update_error_storage">Не удалось сохранить обновление.</string>
     <string name="vpn_app_update_error_install">Не удалось открыть установщик Android.</string>
     <string name="vpn_app_update_install_permission">Разрешите установку из FoxHole VPN в настройках Android и повторите.</string>
+    <string name="vpn_about_repositories">Репозитории и обратная связь</string>
 </resources>

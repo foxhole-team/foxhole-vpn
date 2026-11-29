@@ -56,16 +56,16 @@ internal class RouterLabApplication : Application() {
     internal fun bindFixture(): RouterHomeAutomationManager {
         check(!::binding.isInitialized || !binding.home.isEnabled && leases.owner == null)
         val network = requireNotNull(getSystemService(ConnectivityManager::class.java))
-        val protection = RouterSocketProtection(controller::protectRouterSocket)
+        val protection = RouterSocketProtection(controller.services::protectRouterSocket)
         val access = { requireRouterLocalNetworkAccess(this) }
         val phone = object : RouterHomePhoneController {
             override val changes = controller.state
-            override val manualGeneration = controller.routerManualGeneration
-            override fun snapshot() = controller.routerPhoneSnapshot()
-            override fun pause(owner: com.foxhole.vpn.router.RouterAutomaticPause) = controller.pausePhoneForRouter(owner)
-            override fun resume(receipt: com.foxhole.vpn.router.RouterPausedPhone, plan: com.foxhole.vpn.router.RouterBoundDialPlan?) = controller.resumePhoneForRouter(receipt, plan)
-            override suspend fun dialCandidate(owner: com.foxhole.vpn.router.RouterPhoneSession, resolver: suspend (String) -> List<java.net.InetAddress>) = controller.routerDialCandidate(owner, resolver)
-            override fun forget(receipt: com.foxhole.vpn.router.RouterPausedPhone) = controller.forgetRouterPause(receipt)
+            override val manualGeneration = controller.smartStarts.manualGeneration
+            override fun snapshot() = controller.routerPhone.snapshot()
+            override fun pause(owner: com.foxhole.vpn.router.RouterAutomaticPause) = controller.routerPhone.pause(owner)
+            override fun resume(receipt: com.foxhole.vpn.router.RouterPausedPhone, plan: com.foxhole.vpn.router.RouterBoundDialPlan?) = controller.routerPhone.resumeWithAuthority(receipt, plan)
+            override suspend fun dialCandidate(owner: com.foxhole.vpn.router.RouterPhoneSession, resolver: suspend (String) -> List<java.net.InetAddress>) = controller.routerPhone.dialCandidate(owner, resolver)
+            override fun forget(receipt: com.foxhole.vpn.router.RouterPausedPhone) = controller.smartStarts.forgetPause(receipt)
         }
         leases = RouterPhoneLeaseKeeper(scope, phone, SystemClock::elapsedRealtime) { routerLocalNetworkAccessGranted(this) }
         val monitor = RouterHomeAutomationManager(true, scope, phone,
@@ -89,7 +89,7 @@ internal class RouterLabApplication : Application() {
                 val saved = store.read() ?: error("Lab pairing unavailable")
                 try { check(saved.id == pairingId); persistedHomeEnabled = true } finally { saved.clear() }
             },
-            installPreparation = { controller.routerStartPreparation = it }, retainedLeases = leases)
+            installPreparation = { controller.startDispatcher.routerPreparation = it }, retainedLeases = leases)
         controller.routerLeaseOwner = { monitor.leaseOwner ?: leases.owner }
         binding = object : VpnServiceRuntimeBinding {
             override val controller get() = this@RouterLabApplication.controller

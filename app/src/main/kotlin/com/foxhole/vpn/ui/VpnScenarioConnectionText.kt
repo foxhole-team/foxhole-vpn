@@ -44,24 +44,38 @@ private fun scenarioInk(context: android.content.Context, resource: Int): Scenar
             setBounds(0, 0, side, side)
             draw(android.graphics.Canvas(bitmap))
         }
-        var left = side; var top = side; var right = -1; var bottom = -1
+        var left = side
+        var top = side
+        var right = -1
+        var bottom = -1
         val pixels = IntArray(side * side)
         bitmap.getPixels(pixels, 0, side, 0, 0, side, side)
         pixels.forEachIndexed { index, pixel ->
             if (android.graphics.Color.alpha(pixel) > 16) {
-                val x = index % side; val y = index / side
-                left = minOf(left, x); right = maxOf(right, x)
-                top = minOf(top, y); bottom = maxOf(bottom, y)
+                val x = index % side
+                val y = index / side
+                left = minOf(left, x)
+                right = maxOf(right, x)
+                top = minOf(top, y)
+                bottom = maxOf(bottom, y)
             }
         }
-        if (right < left || bottom < top) ScenarioInk(0f, 0f, side.toFloat(), side.toFloat())
-        else ScenarioInk(left.toFloat(), top.toFloat(), (right - left + 1).toFloat(), (bottom - top + 1).toFloat())
+        if (right < left || bottom < top) {
+            ScenarioInk(0f, 0f, side.toFloat(), side.toFloat())
+        } else {
+            ScenarioInk(left.toFloat(), top.toFloat(), (right - left + 1).toFloat(), (bottom - top + 1).toFloat())
+        }
     } finally { bitmap.recycle() }
 }
 
 @Composable
-internal fun VpnScenarioConnectionText(label: String, color: Color,
-    mode: VpnRoutingMode, modifier: Modifier = Modifier) {
+internal fun VpnScenarioConnectionText(
+    label: String,
+    color: Color,
+    mode: VpnRoutingMode,
+    modifier: Modifier = Modifier,
+    pending: Boolean = false
+) {
     val style = MaterialTheme.typography.bodyLarge
     val density = LocalDensity.current
     val context = LocalContext.current
@@ -69,9 +83,12 @@ internal fun VpnScenarioConnectionText(label: String, color: Color,
     val painter = painterResource(resource)
     val ink = remember(context, resource) { scenarioInk(context, resource) }
     val capital = label.firstOrNull { it.isUpperCase() } ?: label.firstOrNull { it.isLetter() } ?: 'H'
-    val typeface = LocalFontFamilyResolver.current.resolve(style.fontFamily,
-        style.fontWeight ?: FontWeight.Normal, style.fontStyle ?: FontStyle.Normal,
-        style.fontSynthesis ?: FontSynthesis.All).value as? Typeface ?: Typeface.DEFAULT
+    val typeface = LocalFontFamilyResolver.current.resolve(
+        style.fontFamily,
+        style.fontWeight ?: FontWeight.Normal,
+        style.fontStyle ?: FontStyle.Normal,
+        style.fontSynthesis ?: FontSynthesis.All
+    ).value as? Typeface ?: Typeface.DEFAULT
     val capSize = remember(typeface, style.fontSize, capital, density.density, density.fontScale) {
         val bounds = Rect()
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -81,19 +98,31 @@ internal fun VpnScenarioConnectionText(label: String, color: Color,
         }
         with(density) { bounds.height().coerceAtLeast(1).toFloat().toSp() }
     }
-    Text(buildAnnotatedString {
-        appendInlineContent("scenario", "\uFFFC")
-        append('\u2009')
-        append(label)
-    }, modifier = modifier, style = style, color = color,
-        textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        inlineContent = mapOf("scenario" to InlineTextContent(
-            Placeholder(capSize * (ink.width / ink.height), capSize, PlaceholderVerticalAlign.AboveBaseline)) {
-            Canvas(Modifier.fillMaxSize()) {
-                val factor = size.height / ink.height
-                withTransform({ translate(-ink.left * factor, -ink.top * factor) }) {
-                    with(painter) { draw(Size(96f * factor, 96f * factor), colorFilter = ColorFilter.tint(color)) }
+    androidx.compose.foundation.layout.Box(modifier, contentAlignment = androidx.compose.ui.Alignment.Center) {
+        Text(
+            buildAnnotatedString {
+                appendInlineContent("scenario", "\uFFFC")
+                append('\u2009')
+                append(label)
+            },
+            modifier = if (pending) Modifier.vpnPendingText(color) else Modifier,
+            style = style,
+            color = color,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            inlineContent = mapOf(
+                "scenario" to InlineTextContent(
+                    Placeholder(capSize * (ink.width / ink.height), capSize, PlaceholderVerticalAlign.AboveBaseline)
+                ) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val factor = size.height / ink.height
+                        withTransform({ translate(-ink.left * factor, -ink.top * factor) }) {
+                            with(painter) { draw(Size(96f * factor, 96f * factor), colorFilter = ColorFilter.tint(color)) }
+                        }
+                    }
                 }
-            }
-        }))
+            )
+        )
+    }
 }

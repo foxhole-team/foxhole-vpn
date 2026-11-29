@@ -53,22 +53,31 @@ class StoredDevicePlaceTest {
     @Test
     fun `optional cache cannot weaken unknown profile field rejection`() {
         var refused = false
-        try { Json.decodeFromString<ProfileStoreState>("""{"schema":1,"unknownProfileField":true}""") }
-        catch (_: Exception) { refused = true }
+        try { Json.decodeFromString<ProfileStoreState>("""{"schema":1,"unknownProfileField":true}""") } catch (
+            _: Exception
+        ) { refused = true }
         assertTrue(refused)
     }
 
     @Test
     fun `old place records without coordinates remain a marked last known city`() {
-        val place = Json.decodeFromString<StoredDevicePlace>("""{"countryCode":"DE","city":"City","country":"Country"}""")
+        val place = Json.decodeFromString<StoredDevicePlace>(
+            """{"countryCode":"DE","city":"City","country":"Country"}"""
+        )
         assertEquals(VpnLocation("DE", "City", "Country", ""), place.restore()?.location)
         assertEquals(DeviceLocationStatus.CACHED, place.restore()?.status)
     }
 
     @Test
     fun `coordinates must be finite within bounds and present together`() {
-        listOf(91.0 to 13.4, 52.5 to 181.0, Double.NaN to 13.4, 52.5 to Double.POSITIVE_INFINITY,
-            null to 13.4, 52.5 to null).forEach { (latitude, longitude) ->
+        listOf(
+            91.0 to 13.4,
+            52.5 to 181.0,
+            Double.NaN to 13.4,
+            52.5 to Double.POSITIVE_INFINITY,
+            null to 13.4,
+            52.5 to null
+        ).forEach { (latitude, longitude) ->
             val restored = StoredDevicePlace("DE", "City", "Country", latitude, longitude).restore()
             assertEquals(null, restored?.location?.latitude)
             assertEquals(null, restored?.location?.longitude)

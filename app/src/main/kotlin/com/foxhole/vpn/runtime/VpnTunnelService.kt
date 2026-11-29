@@ -1,5 +1,6 @@
 package com.foxhole.vpn.runtime
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -11,26 +12,26 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.VpnService
 import android.os.Build
-import android.app.Notification
+import androidx.annotation.Keep
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import androidx.annotation.Keep
 import com.foxhole.vpn.R
-import com.foxhole.vpn.VpnPhase
 import com.foxhole.vpn.withVpnLocale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
 class VpnTunnelService : VpnService() {
     @Volatile internal var latestStartId: Int = 0
         private set
+
     @Volatile internal var latestCommandTicket: Long = -1
         private set
+
     @Volatile internal var pendingCommandTicket: Long = -1
         private set
     private val binding by lazy { vpnServiceRuntime(application) }
@@ -43,11 +44,14 @@ class VpnTunnelService : VpnService() {
     private val identities by lazy { VpnApplicationIdentityResolver(this) }
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
-            if (upstream != network) controller.underlyingChanged()
+            if (upstream != network) controller.services.underlyingChanged()
             upstream = network
         }
         override fun onLost(network: Network) {
-            if (upstream == network) { upstream = null; controller.underlyingChanged() }
+            if (upstream == network) {
+                upstream = null
+                controller.services.underlyingChanged()
+            }
         }
     }
 
@@ -67,13 +71,20 @@ class VpnTunnelService : VpnService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         latestStartId = startId
         if (intent?.action == ACTION_STOP) {
-            controller.serviceStop(this, startId)
+            controller.services.serviceStop(this, startId)
             return START_NOT_STICKY
         }
-        if (intent?.action != ACTION_CONNECT) { finishOwnedService(); return START_NOT_STICKY }
+        if (intent?.action != ACTION_CONNECT) {
+            finishOwnedService()
+            return START_NOT_STICKY
+        }
         val incomingTicket = intent.getLongExtra(EXTRA_COMMAND, -1)
-        showForegroundNotification()
-        controller.serviceCommand(this, intent.getStringExtra(EXTRA_PROFILE), incomingTicket, startId)
+        try { showForegroundNotification() } catch (_: RuntimeException) {
+            controller.services.serviceForegroundRejected(incomingTicket)
+            finishOwnedService(startId)
+            return START_NOT_STICKY
+        }
+        controller.services.serviceCommand(this, intent.getStringExtra(EXTRA_PROFILE), incomingTicket, startId)
         return START_NOT_STICKY
     }
 
@@ -89,11 +100,17 @@ class VpnTunnelService : VpnService() {
     @Keep
     fun signingDigestForPackage(packageName: String): String? = identities.signingCertificateSha256(packageName)
 
-    override fun onRevoke() { controller.serviceRevoked(this, permissionRevoked = true); super.onRevoke() }
+    override fun onRevoke() {
+        controller.services.serviceRevoked(this, permissionRevoked = true)
+        super.onRevoke()
+    }
 
     override fun onDestroy() {
-        if (registered) { runCatching { connectivity.unregisterNetworkCallback(callback) }; registered = false }
-        controller.serviceRevoked(this)
+        if (registered) {
+            runCatching { connectivity.unregisterNetworkCallback(callback) }
+            registered = false
+        }
+        controller.services.serviceRevoked(this)
         notificationScope.cancel()
         super.onDestroy()
     }
@@ -110,16 +127,23 @@ class VpnTunnelService : VpnService() {
     private fun showForegroundNotification() {
         val localized = withVpnLocale(controller.settings.value.language)
         val manager = requireNotNull(getSystemService(NotificationManager::class.java))
-        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, localized.getString(R.string.vpn_notification_channel), NotificationManager.IMPORTANCE_LOW).apply {
-                description = localized.getString(R.string.vpn_notification_description)
-                setSound(null, null)
-                enableVibration(false)
-                enableLights(false)
-                setShowBadge(false)
-                lockscreenVisibility = Notification.VISIBILITY_SECRET
-                if (Build.VERSION.SDK_INT >= 29) setAllowBubbles(false)
-            })
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL,
+                    localized.getString(R.string.vpn_notification_channel),
+                    NotificationManager.IMPORTANCE_LOW
+                ).apply {
+                    description = localized.getString(R.string.vpn_notification_description)
+                    setSound(null, null)
+                    enableVibration(false)
+                    enableLights(false)
+                    setShowBadge(false)
+                    lockscreenVisibility = Notification.VISIBILITY_SECRET
+                    if (Build.VERSION.SDK_INT >= 29) setAllowBubbles(false)
+                }
+            )
+        }
         val state = controller.state.value
         val presentation = vpnSystemPresentation(state)
         val open = Intent(this, binding.activity)
@@ -135,21 +159,43 @@ class VpnTunnelService : VpnService() {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setOngoing(presentation.active).setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_SERVICE)
         when (presentation.action) {
-            VpnSystemAction.STOP -> builder.addAction(R.drawable.lin_power, localized.getString(R.string.vpn_stop),
-                PendingIntent.getService(this, 11, Intent(this, VpnTunnelService::class.java).setAction(ACTION_STOP), immutable))
+            VpnSystemAction.STOP -> builder.addAction(
+                R.drawable.lin_power,
+                localized.getString(R.string.vpn_stop),
+                PendingIntent.getService(
+                    this,
+                    11,
+                    Intent(this, VpnTunnelService::class.java).setAction(ACTION_STOP),
+                    immutable
+                )
+            )
             VpnSystemAction.START -> {
                 val app = application as? com.foxhole.vpn.VpnApplication
-                val start = if (app?.licenseConsent?.state?.value?.accepted == true && state.selectedProfileId != null)
-                    com.foxhole.vpn.widget.widgetPermissionIntent(this, 12, com.foxhole.vpn.widget.WidgetAction.START, state.selectedProfileId)
-                else open
-                builder.addAction(R.drawable.lin_power, localized.getString(R.string.vpn_start),
-                    PendingIntent.getActivity(this, 12, start, immutable))
+                val start = if (app?.licenseConsent?.state?.value?.accepted == true && state.selectedProfileId != null) {
+                    com.foxhole.vpn.widget.widgetPermissionIntent(
+                        this,
+                        12,
+                        com.foxhole.vpn.widget.WidgetAction.START,
+                        state.selectedProfileId
+                    )
+                } else {
+                    open
+                }
+                builder.addAction(
+                    R.drawable.lin_power,
+                    localized.getString(R.string.vpn_start),
+                    PendingIntent.getActivity(this, 12, start, immutable)
+                )
             }
             VpnSystemAction.NONE -> Unit
         }
         val notification = builder.build()
-        ServiceCompat.startForeground(this, NOTIFICATION, notification,
-            if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
+        ServiceCompat.startForeground(
+            this,
+            NOTIFICATION,
+            notification,
+            if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+        )
         foreground = true
     }
 

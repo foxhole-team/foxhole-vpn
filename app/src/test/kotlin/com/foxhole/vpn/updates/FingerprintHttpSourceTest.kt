@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
@@ -19,7 +20,6 @@ import org.junit.Test
 import java.io.IOException
 import java.net.InetAddress
 import java.net.UnknownHostException
-import okhttp3.Dns
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FingerprintHttpSourceTest {
@@ -34,14 +34,19 @@ class FingerprintHttpSourceTest {
         }
     }
 
-    private class OwnedCall(private val value: Request, private val bytes: ByteArray?, private val status: Int) : Call by OkHttpClient().newCall(value) {
+    private class OwnedCall(private val value: Request, private val bytes: ByteArray?, private val status: Int) : Call by OkHttpClient().newCall(
+        value
+    ) {
         var cancelled = false
         override fun request() = value
         override fun execute(): Response = error("blocking execution is forbidden")
         override fun enqueue(responseCallback: Callback) {
             bytes?.let {
-                responseCallback.onResponse(this, Response.Builder().request(value).protocol(Protocol.HTTP_1_1)
-                    .code(status).message("Owned fixture").body(it.toResponseBody()).build())
+                responseCallback.onResponse(
+                    this,
+                    Response.Builder().request(value).protocol(Protocol.HTTP_1_1)
+                        .code(status).message("Owned fixture").body(it.toResponseBody()).build()
+                )
             }
         }
         override fun cancel() { cancelled = true }
@@ -71,8 +76,14 @@ class FingerprintHttpSourceTest {
 
     @Test fun redirectsAndOversizedBodiesAreRefused() = runTest {
         val redirect = FingerprintHttpSource(Call.Factory { OwnedCall(it, byteArrayOf(1, 2), 302) })
-        try { redirect.document(2) {}; error("redirect accepted") } catch (_: IOException) { }
+        try {
+            redirect.document(2) {}
+            error("redirect accepted")
+        } catch (_: IOException) { }
         val oversized = FingerprintHttpSource(Call.Factory { OwnedCall(it, ByteArray(65537), 200) })
-        try { oversized.manifest(); error("oversized manifest accepted") } catch (_: IllegalArgumentException) { }
+        try {
+            oversized.manifest()
+            error("oversized manifest accepted")
+        } catch (_: IllegalArgumentException) { }
     }
 }

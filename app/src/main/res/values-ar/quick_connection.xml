@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_quick_connection">اتصال سريع (تجريبي)</string>
+    <string name="widget_background_transparency">شفافية خلفية الأداة</string>
+    <string name="widget_config_title">إعدادات الأداة</string>
+    <string name="widget_monochrome">عرض أحادي اللون</string>
+    <string name="widget_mode_auto">تلقائي</string>
+    <string name="widget_mode_on">تشغيل</string>
+    <string name="widget_mode_off">إيقاف</string>
+</resources>

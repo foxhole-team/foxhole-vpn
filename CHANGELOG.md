@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.7
+
+- Performance improvements
+- Updated the app’s home screen
+- Widgets use a dark palette in the Night theme
+- You can hide hints in Help
+- Updated router management
+- Home VPN can pause when you return to your home network and reconnect when you leave
+- Updated and improved the app interface
+- Updated the appearance of home screen widgets
+- Added a compact button widget
+
 ## 1.0.6 - 2026-11-14
 
 - Fixed initial router installation and setup through the app

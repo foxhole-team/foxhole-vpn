@@ -30,6 +30,34 @@ class EncryptedProfileStoreAndroidTest {
         }
     }
     @Test
+    fun coldExpirySlotBelongsToTheSelectedEncryptedGeneration() = runBlocking {
+        val context = isolatedContext()
+        val store = EncryptedProfileStore(context)
+        val dated = VpnProfile("dated-owner", "Dated profile", "VLESS", "synthetic", subscriptionExpiresAt = 1893499200000L)
+        val ordinary = VpnProfile("plain-owner", "Plain profile", "VLESS", "synthetic")
+        store.update { it.copy(profiles = listOf(dated, ordinary), selectedProfileId = dated.id) }
+        val old = File(context.noBackupFilesDir, "vpn-home-expiry-slot.v1").readBytes()
+        assertEquals(44, old.size)
+        assertFalse(old.decodeToString().contains(dated.name))
+        assertEquals(expiryOwnerKey(dated.id), EncryptedProfileStore(context).startupExpiryOwnerKey())
+        store.update { it.copy(selectedProfileId = ordinary.id) }
+        assertEquals(null, EncryptedProfileStore(context).startupExpiryOwnerKey())
+        File(context.noBackupFilesDir, "vpn-home-expiry-slot.v1").writeBytes(old)
+        assertEquals(null, EncryptedProfileStore(context).startupExpiryOwnerKey())
+    }
+
+    @Test
+    fun hideHintsPersistsWhenTheEncryptedStoreIsReopened() = runBlocking {
+        val context = isolatedContext()
+        assertFalse(kotlinx.serialization.json.Json.decodeFromString<com.foxhole.vpn.VpnSettings>("{}").hideHints)
+        assertFalse(EncryptedProfileStore(context).read().settings.hideHints)
+        for (hidden in listOf(true, false)) {
+            EncryptedProfileStore(context).update { it.copy(settings = it.settings.copy(hideHints = hidden)) }
+            assertEquals(hidden, EncryptedProfileStore(context).read().settings.hideHints)
+        }
+    }
+
+    @Test
     fun credentialsSurviveRestartWithoutPlaintextOnDisk() = runBlocking {
         val context = isolatedContext()
         val store = EncryptedProfileStore(context)

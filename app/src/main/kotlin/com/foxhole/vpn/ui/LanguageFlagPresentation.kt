@@ -8,4 +8,3 @@ internal fun displayedLanguageFlagCountry(language: VpnLanguage, effectiveTag: S
     val displayed = if (language == VpnLanguage.SYSTEM) languageFromPlatformTag(effectiveTag) ?: return null else language
     return vpnLanguageFlagCountry(displayed)
 }
-

@@ -1,14 +1,14 @@
 package com.foxhole.vpn.journal
 
-import java.io.ByteArrayOutputStream
-import java.nio.file.Files
-import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayOutputStream
+import java.nio.file.Files
+import java.time.Instant
 
 class AppJournalStoreTest {
     @get:Rule val temporary = TemporaryFolder()
@@ -70,7 +70,8 @@ class AppJournalStoreTest {
         val secret = "https://user:token@example.invalid/192.0.2.1?subscription=secret"
         file.appendText("$now\tVPN_ERROR\t$secret\n$now\tVPN_ERROR\tNETWORK\t$secret\n$secret\n")
         assertEquals(1, journal.preview().entries.size)
-        val output = ByteArrayOutputStream(); journal.export(output)
+        val output = ByteArrayOutputStream()
+        journal.export(output)
         assertFalse(output.toString("UTF-8").contains(secret))
         assertFalse(output.toString("UTF-8").contains("192.0.2.1"))
         assertTrue(AppJournalCodec.decode("$now\tVPN_ERROR\tNETWORK\n") == null)
@@ -79,12 +80,26 @@ class AppJournalStoreTest {
     @Test fun interruptedExportDoesNotDeleteOrChangeRetainedHistory() {
         val journal = store(512)
         journal.setRetention(AppJournalRetention.FOREVER)
-        repeat(30) { journal.append(AppJournalEvent.APP_STARTED); now++ }
-        val before = temporary.root.listFiles()!!.filter { it.extension == "log" }.associate { it.name to Files.readAllBytes(it.toPath()).toList() }
-        assertTrue(runCatching { journal.export(ByteArrayOutputStream()) { throw InterruptedException("cancelled") } }.isFailure)
-        val after = temporary.root.listFiles()!!.filter { it.extension == "log" }.associate { it.name to Files.readAllBytes(it.toPath()).toList() }
+        repeat(30) {
+            journal.append(AppJournalEvent.APP_STARTED)
+            now++
+        }
+        val before = temporary.root.listFiles()!!.filter {
+            it.extension == "log"
+        }.associate { it.name to Files.readAllBytes(it.toPath()).toList() }
+        assertTrue(
+            runCatching {
+                journal.export(
+                    ByteArrayOutputStream()
+                ) { throw InterruptedException("cancelled") }
+            }.isFailure
+        )
+        val after = temporary.root.listFiles()!!.filter {
+            it.extension == "log"
+        }.associate { it.name to Files.readAllBytes(it.toPath()).toList() }
         assertEquals(before, after)
-        val output = ByteArrayOutputStream(); journal.export(output)
+        val output = ByteArrayOutputStream()
+        journal.export(output)
         assertEquals(30, output.toString("UTF-8").lineSequence().count { it.contains("\tAPP_STARTED\t") })
     }
 }

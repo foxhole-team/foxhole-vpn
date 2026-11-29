@@ -75,7 +75,10 @@ class VpnEngineDnsTransportTest {
             val dns = Json.parseToJsonElement(prepared.engineJson).jsonObject.getValue("dns").jsonObject
             assertEquals("real_ip", dns.getValue("mode").jsonPrimitive.content)
             assertFalse(dns.containsKey("upstreams"))
-            assertEquals(listOf("10.1.2.3"), (dns.getValue("packet_resolvers") as JsonArray).map { it.jsonPrimitive.content })
+            assertEquals(
+                listOf("10.1.2.3"),
+                (dns.getValue("packet_resolvers") as JsonArray).map { it.jsonPrimitive.content }
+            )
         }
     }
 
@@ -86,7 +89,9 @@ class VpnEngineDnsTransportTest {
         val root = Json.parseToJsonElement(packet.normalizedConfigJson).jsonObject
         val dns = root.getValue("dns").jsonObject
         val remote = buildJsonObject {
-            put("tag", "dns-remote"); put("type", type); put("server", "203.0.113.53")
+            put("tag", "dns-remote")
+            put("type", type)
+            put("server", "203.0.113.53")
             put("server_port", if (type.lowercase() == "quic") 853 else 443)
             if (type.lowercase() == "h3") put("path", "/dns-query")
             put("detour", "proxy")
@@ -104,7 +109,11 @@ class VpnEngineDnsTransportTest {
     private fun preparedDns(type: String, host: String, ip: String?, port: Int): JsonObject {
         val root = Json.parseToJsonElement(profile.normalizedConfigJson).jsonObject
         val server = buildJsonObject {
-            put("type", type); put("tag", "dns-remote"); put("server", host); put("server_port", port); put("detour", "proxy")
+            put("type", type)
+            put("tag", "dns-remote")
+            put("server", host)
+            put("server_port", port)
+            put("detour", "proxy")
             if (type in setOf("https", "h3")) put("path", "/dns-query")
             ip?.let { put("server_ip", it) }
         }

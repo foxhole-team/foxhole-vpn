@@ -78,14 +78,17 @@ Import transfers supported connection parameters. Clash/mihomo routing rules and
 
 <a id="whats-new"></a>
 
-> **🆕 What's new - 1.0.6 Stable**
+> **🆕 What's new - 1.0.7 Stable**
 >
-> - Fixed initial router installation and setup through the app
-> - Updated help sections
-> - Updated the router management interface
-> - General interface improvements
-> - Added a shortcut to Android Quick Settings
-> - Added import of saved VPN profiles in router management
+> - Performance improvements
+> - Updated the app’s home screen
+> - Widgets use a dark palette in the Night theme
+> - You can hide hints in Help
+> - Updated router management
+> - Home VPN can pause when you return to your home network and reconnect when you leave
+> - Updated and improved the app interface
+> - Updated the appearance of home screen widgets
+> - Added a compact button widget
 
 [App update continuity and limits](docs/app-update-continuation.md).
 
@@ -102,9 +105,10 @@ Android 7 (API 24) or later is required. Choose the APK architecture listed in t
 Obtainium · ARM64. For other architectures, choose an APK in [GitHub Releases](https://github.com/foxhole-team/foxhole-vpn/releases).
 
 <p align="center">
-  <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="English main screen">
-  <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/01_openwrt.png" width="24%" alt="English router management">
-  <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/02_settings.png" width="24%" alt="English settings">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="Home">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="Routing scenarios">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02_openwrt.png" width="24%" alt="OpenWrt">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="Settings">
 </p>
 
 ## 🤖 Supported platforms

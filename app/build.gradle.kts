@@ -1,8 +1,19 @@
 import com.android.build.api.artifact.SingleArtifact
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.CacheableTask
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.tasks.Exec
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.Sync
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
 import java.io.File
 import java.security.MessageDigest
 import java.util.Properties
@@ -21,6 +32,39 @@ abstract class PreparePageAlignedNativeTask : Exec() {
 abstract class PrepareVpnBaseAssetsTask : Sync() {
     @get:OutputDirectory
     abstract val assetDirectory: DirectoryProperty
+}
+
+// Large launcher images stay APK resources; RemoteViews sends their IDs to the host.
+@CacheableTask
+abstract class GenerateNightWidgetResources : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val artwork: ConfigurableFileCollection
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
+    abstract val animation: RegularFileProperty
+    @get:OutputDirectory abstract val output: DirectoryProperty
+
+    @TaskAction fun generate() {
+        val res = output.get().asFile
+        val drawables = res.resolve("drawable-nodpi").apply { mkdirs() }
+        for (file in artwork.files.sortedBy { it.name }) {
+            val original = requireNotNull(ImageIO.read(file))
+            val gray = BufferedImage(original.width, original.height, BufferedImage.TYPE_INT_ARGB)
+            val row = IntArray(original.width)
+            for (y in 0 until original.height) {
+                original.getRGB(0, y, row.size, 1, row, 0, row.size)
+                for (i in row.indices) {
+                    val argb = row[i]
+                    val luminance = (54 * (argb ushr 16 and 255) + 183 * (argb ushr 8 and 255) + 19 * (argb and 255) + 128) ushr 8
+                    row[i] = (argb and -0x1000000) or (luminance * 0x010101)
+                }
+                gray.setRGB(0, y, row.size, 1, row, 0, row.size)
+            }
+            check(ImageIO.write(gray, "png", drawables.resolve("widget_night_${file.name}")))
+        }
+        val layouts = res.resolve("layout").apply { mkdirs() }
+        layouts.resolve("widget_fox_connected_night.xml").writeText(animation.get().asFile.readText()
+            .replace("@drawable/fhg_status_frame_", "@drawable/widget_night_fhg_status_frame_"))
+    }
 }
 
 val releaseSigningFile = providers.gradleProperty("foxhole.releaseSigningProperties").orNull?.let(rootProject::file)
@@ -71,8 +115,8 @@ android {
         applicationId = "com.foxhole.vpn"
         minSdk = 24
         targetSdk = 37
-        versionCode = 48
-        versionName = "1.0.6"
+        versionCode = 49
+        versionName = "1.0.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         if (!providers.gradleProperty("foxhole.splitApks").map(String::toBoolean).orElse(false).get()) {
             ndk { abiFilters += apkDeliveryAbis }
@@ -314,6 +358,12 @@ androidComponents {
             variant.sources.assets?.addGeneratedSourceDirectory(prepareDerivedNativeLicenseAssets) { it.nativeDirectory }
         }
         val variantName = variant.name.replaceFirstChar(Char::uppercaseChar)
+        val nightWidgetRes = tasks.register<GenerateNightWidgetResources>("generate${variantName}NightWidgetResources") {
+            val originals = layout.projectDirectory.dir("src/main/res/drawable-nodpi")
+            artwork.from(originals.file("ic_launcher_openwrt.png"), (1..6).map { originals.file("fhg_status_frame_$it.png") })
+            animation.set(layout.projectDirectory.file("src/main/res/layout/widget_fox_connected.xml"))
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(nightWidgetRes) { it.output }
         val verifyMerged = tasks.register<Exec>("verify${variantName}PageAlignedNative") {
             if (!review) dependsOn(preparePageAlignedNative)
             val merged = variant.artifacts.get(SingleArtifact.MERGED_NATIVE_LIBS)

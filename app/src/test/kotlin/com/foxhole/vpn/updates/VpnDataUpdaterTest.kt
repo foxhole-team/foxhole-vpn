@@ -48,17 +48,38 @@ class VpnDataUpdaterTest {
     }
 
     @Test fun missingCacheDoesNotRequireNativeInitialization() = runTest {
-        val updater = VpnDataUpdater(File("unused"), "0.1.1", { error("native install on fresh startup") },
-            { error("native clear on fresh startup") }, Source(fixture.bundle()), fixture.verifier,
-            Cache(), StandardTestDispatcher(testScheduler), { fixture.now }, fixture.digests)
+        val updater = VpnDataUpdater(
+            File("unused"),
+            "0.1.1",
+            { error("native install on fresh startup") },
+            { error("native clear on fresh startup") },
+            Source(fixture.bundle()),
+            fixture.verifier,
+            Cache(),
+            StandardTestDispatcher(testScheduler),
+            { fixture.now },
+            fixture.digests
+        )
         updater.restore()
         assertEquals(VpnDataUpdatePhase.IDLE, updater.state.value.phase)
     }
 
     @Test fun manualMetadataDownloadKeepsTheCardBusyWithoutInventingAByteTotal() = runTest {
         val source = Source(fixture.bundle())
-        val updater = VpnDataUpdater(File("unused"), "0.1.1", { error("native install before metadata") }, {}, source,
-            fixture.verifier, Cache(), StandardTestDispatcher(testScheduler), { fixture.now }, fixture.digests.mapValues { "0".repeat(64) })
+        val updater = VpnDataUpdater(
+            File("unused"),
+            "0.1.1",
+            { error("native install before metadata") },
+            {},
+            source,
+            fixture.verifier,
+            Cache(),
+            StandardTestDispatcher(
+                testScheduler
+            ),
+            { fixture.now },
+            fixture.digests.mapValues { "0".repeat(64) }
+        )
         updater.check()
         val before = updater.state.value
         assertEquals(VpnDataUpdatePhase.AVAILABLE, before.phase)
@@ -81,8 +102,21 @@ class VpnDataUpdaterTest {
     @Test fun checkComparesTrustedBaselineWithoutInstalling() = runTest {
         val source = Source(fixture.bundle())
         var installs = 0
-        val updater = VpnDataUpdater(File("unused"), "0.1.1", { installs++; 4 }, {}, source,
-            fixture.verifier, Cache(), StandardTestDispatcher(testScheduler), { fixture.now }, fixture.digests)
+        val updater = VpnDataUpdater(
+            File("unused"),
+            "0.1.1",
+            {
+                installs++
+                4
+            },
+            {},
+            source,
+            fixture.verifier,
+            Cache(),
+            StandardTestDispatcher(testScheduler),
+            { fixture.now },
+            fixture.digests
+        )
         updater.check()
         assertEquals(VpnDataUpdatePhase.UP_TO_DATE, updater.state.value.phase)
         assertEquals(0, installs)
@@ -93,8 +127,23 @@ class VpnDataUpdaterTest {
         val cache = Cache()
         val source = Source(fixture.bundle())
         var active: ByteArray? = null
-        val updater = VpnDataUpdater(File("unused"), "0.1.1", { active = it; 4 }, {}, source,
-            fixture.verifier, cache, StandardTestDispatcher(testScheduler), { fixture.now }, fixture.digests.mapValues { "0".repeat(64) })
+        val updater = VpnDataUpdater(
+            File("unused"),
+            "0.1.1",
+            {
+                active = it
+                4
+            },
+            {},
+            source,
+            fixture.verifier,
+            cache,
+            StandardTestDispatcher(
+                testScheduler
+            ),
+            { fixture.now },
+            fixture.digests.mapValues { "0".repeat(64) }
+        )
         updater.check()
         assertEquals(VpnDataUpdatePhase.AVAILABLE, updater.state.value.phase)
         assertEquals(null, active)
@@ -109,8 +158,22 @@ class VpnDataUpdaterTest {
         val previous = cache.value!!
         var clears = 0
         var reject = false
-        val updater = VpnDataUpdater(File("unused"), "0.1.1", { if (reject) -2 else 4 }, { clears++ }, Source(fixture.bundle()),
-            fixture.verifier, cache, StandardTestDispatcher(testScheduler), { fixture.now }, fixture.digests.mapValues { "0".repeat(64) })
+        val updater = VpnDataUpdater(
+            File(
+                "unused"
+            ),
+            "0.1.1",
+            { if (reject) -2 else 4 },
+            { clears++ },
+            Source(fixture.bundle()),
+            fixture.verifier,
+            cache,
+            StandardTestDispatcher(
+                testScheduler
+            ),
+            { fixture.now },
+            fixture.digests.mapValues { "0".repeat(64) }
+        )
         updater.restore()
         reject = true
         updater.update()
@@ -123,8 +186,23 @@ class VpnDataUpdaterTest {
         val cache = Cache().apply { value = fixture.bundle(fixture.now.minusSeconds(1)) }
         val previous = cache.value!!.document
         var active: ByteArray? = null
-        val updater = VpnDataUpdater(File("unused"), "0.1.1", { active = it; 4 }, {}, Source(fixture.bundle()),
-            fixture.verifier, cache, StandardTestDispatcher(testScheduler), { fixture.now }, fixture.digests.mapValues { "0".repeat(64) })
+        val updater = VpnDataUpdater(
+            File("unused"),
+            "0.1.1",
+            {
+                active = it
+                4
+            },
+            {},
+            Source(fixture.bundle()),
+            fixture.verifier,
+            cache,
+            StandardTestDispatcher(
+                testScheduler
+            ),
+            { fixture.now },
+            fixture.digests.mapValues { "0".repeat(64) }
+        )
         updater.restore()
         cache.failWrite = true
         updater.update()
@@ -136,8 +214,21 @@ class VpnDataUpdaterTest {
         val cache = Cache()
         val source = Source(fixture.bundle()).apply { pause = true }
         var installs = 0
-        val updater = VpnDataUpdater(File("unused"), "0.1.1", { installs++; 4 }, {}, source,
-            fixture.verifier, cache, StandardTestDispatcher(testScheduler), { fixture.now }, fixture.digests)
+        val updater = VpnDataUpdater(
+            File("unused"),
+            "0.1.1",
+            {
+                installs++
+                4
+            },
+            {},
+            source,
+            fixture.verifier,
+            cache,
+            StandardTestDispatcher(testScheduler),
+            { fixture.now },
+            fixture.digests
+        )
         val job = launch { updater.update() }
         runCurrent()
         job.cancel()
@@ -151,8 +242,21 @@ class VpnDataUpdaterTest {
     @Test fun manualUpdateWaitsForTheCancelledForegroundCheck() = runTest {
         val source = Source(fixture.bundle()).apply { pause = true }
         var installs = 0
-        val updater = VpnDataUpdater(File("unused"), "0.1.1", { installs++; 4 }, {}, source,
-            fixture.verifier, Cache(), StandardTestDispatcher(testScheduler), { fixture.now }, fixture.digests)
+        val updater = VpnDataUpdater(
+            File("unused"),
+            "0.1.1",
+            {
+                installs++
+                4
+            },
+            {},
+            source,
+            fixture.verifier,
+            Cache(),
+            StandardTestDispatcher(testScheduler),
+            { fixture.now },
+            fixture.digests
+        )
         val check = launch { updater.check() }
         runCurrent()
         val update = launch { updater.update() }
@@ -170,8 +274,29 @@ class VpnDataUpdaterTest {
         lateinit var update: Job
         var active: ByteArray? = null
         var clears = 0
-        val updater = VpnDataUpdater(File("unused"), "0.1.1", { active = it; update.cancel(); 4 }, { active = null; clears++ },
-            Source(fixture.bundle()), fixture.verifier, cache, StandardTestDispatcher(testScheduler), { fixture.now }, fixture.digests)
+        val updater = VpnDataUpdater(
+            File(
+                "unused"
+            ),
+            "0.1.1",
+            {
+                active = it
+                update.cancel()
+                4
+            },
+            {
+                active = null
+                clears++
+            },
+            Source(
+                fixture.bundle()
+            ),
+            fixture.verifier,
+            cache,
+            StandardTestDispatcher(testScheduler),
+            { fixture.now },
+            fixture.digests
+        )
         update = launch { updater.update() }
         runCurrent()
         assertTrue(update.isCancelled)
@@ -186,8 +311,21 @@ class VpnDataUpdaterTest {
         val previous = cache.value!!
         lateinit var update: Job
         var active: ByteArray? = null
-        val updater = VpnDataUpdater(File("unused"), "0.1.1", { active = it; 4 }, {}, Source(fixture.bundle()),
-            fixture.verifier, cache, StandardTestDispatcher(testScheduler), { fixture.now }, fixture.digests)
+        val updater = VpnDataUpdater(
+            File("unused"),
+            "0.1.1",
+            {
+                active = it
+                4
+            },
+            {},
+            Source(fixture.bundle()),
+            fixture.verifier,
+            cache,
+            StandardTestDispatcher(testScheduler),
+            { fixture.now },
+            fixture.digests
+        )
         updater.restore()
         cache.afterWrite = { update.cancel() }
         update = launch { updater.update() }
@@ -200,8 +338,25 @@ class VpnDataUpdaterTest {
 
     @Test fun cancellationKeepsARollbackFailureVisible() = runTest {
         lateinit var update: Job
-        val updater = VpnDataUpdater(File("unused"), "0.1.1", { update.cancel(); 4 }, { error("owned rollback failure") },
-            Source(fixture.bundle()), fixture.verifier, Cache(), StandardTestDispatcher(testScheduler), { fixture.now }, fixture.digests)
+        val updater = VpnDataUpdater(
+            File(
+                "unused"
+            ),
+            "0.1.1",
+            {
+                update.cancel()
+                4
+            },
+            { error("owned rollback failure") },
+            Source(
+                fixture.bundle()
+            ),
+            fixture.verifier,
+            Cache(),
+            StandardTestDispatcher(testScheduler),
+            { fixture.now },
+            fixture.digests
+        )
         update = launch { updater.update() }
         runCurrent()
         assertTrue(update.isCancelled)

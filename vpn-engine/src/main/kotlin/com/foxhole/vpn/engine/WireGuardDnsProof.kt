@@ -41,49 +41,52 @@ internal class WireGuardDnsProof(
     private var closed = false
     private var active: Attempt? = null
 
-    suspend fun validate() = serial.withLock { coroutineScope {
-        val attempt = Attempt()
-        val deadline = System.nanoTime() + timeoutMs * 1_000_000
-        val operation: Deferred<Unit> = async(dispatcher, start = CoroutineStart.LAZY) {
-            val challenge = WireGuardDnsProofCodec.challenge(random())
-            suspend fun request(transport: DnsProofTransport): DnsProofReply {
-                currentCoroutineContext().ensureActive()
-                val connection = open(transport)
-                attempt.install(connection)
-                try {
-                    val response = connection.exchange(challenge.query, deadline)
+    suspend fun validate() = serial.withLock {
+        coroutineScope {
+            val attempt = Attempt()
+            val deadline = System.nanoTime() + timeoutMs * 1_000_000
+            val operation: Deferred<Unit> = async(dispatcher, start = CoroutineStart.LAZY) {
+                val challenge = WireGuardDnsProofCodec.challenge(random())
+                suspend fun request(transport: DnsProofTransport): DnsProofReply {
                     currentCoroutineContext().ensureActive()
-                    return WireGuardDnsProofCodec.inspect(challenge, response, transport == DnsProofTransport.TCP)
-                } catch (_: IllegalArgumentException) {
-                    throw ValidationException(ValidationFailure.DNS)
-                } finally { attempt.release(connection) }
+                    val connection = open(transport)
+                    attempt.install(connection)
+                    try {
+                        val response = connection.exchange(challenge.query, deadline)
+                        currentCoroutineContext().ensureActive()
+                        return WireGuardDnsProofCodec.inspect(challenge, response, transport == DnsProofTransport.TCP)
+                    } catch (_: IllegalArgumentException) {
+                        throw ValidationException(ValidationFailure.DNS)
+                    } finally { attempt.release(connection) }
+                }
+                if (request(DnsProofTransport.UDP).truncated) {
+                    check(!request(DnsProofTransport.TCP).truncated)
+                }
             }
-            if (request(DnsProofTransport.UDP).truncated) {
-                check(!request(DnsProofTransport.TCP).truncated)
+            attempt.operation = operation
+            try {
+                synchronized(lock) {
+                    if (closed) throw CancellationException("DNS proof closed")
+                    check(active == null)
+                    active = attempt
+                }
+                operation.start()
+                withTimeout(timeoutMs) { operation.await() }
+            } finally {
+                try { attempt.cancel() } finally {
+                    withContext(NonCancellable) { operation.cancelAndJoin() }
+                    synchronized(lock) { if (active === attempt) active = null }
+                }
             }
         }
-        attempt.operation = operation
-        try {
-            synchronized(lock) {
-                if (closed) throw CancellationException("DNS proof closed")
-                check(active == null)
-                active = attempt
-            }
-            operation.start()
-            withTimeout(timeoutMs) { operation.await() }
-        } finally {
-            try { attempt.cancel() }
-            finally {
-                withContext(NonCancellable) { operation.cancelAndJoin() }
-                synchronized(lock) { if (active === attempt) active = null }
-            }
-        }
-    } }
+    }
 
     suspend fun closeAndJoin() {
-        val attempt = synchronized(lock) { closed = true; active }
-        try { attempt?.cancel() }
-        finally { withContext(NonCancellable) { attempt?.operation?.join() } }
+        val attempt = synchronized(lock) {
+            closed = true
+            active
+        }
+        try { attempt?.cancel() } finally { withContext(NonCancellable) { attempt?.operation?.join() } }
     }
 
     private class Attempt {
@@ -94,7 +97,13 @@ internal class WireGuardDnsProof(
 
         fun install(value: DnsProofConnection) {
             val accepted = synchronized(lock) {
-                if (cancelled) false else { check(connection == null); connection = value; true }
+                if (cancelled) {
+                    false
+                } else {
+                    check(connection == null)
+                    connection = value
+                    true
+                }
             }
             if (!accepted) {
                 value.close()
@@ -103,12 +112,20 @@ internal class WireGuardDnsProof(
         }
         fun release(value: DnsProofConnection) {
             val owned = synchronized(lock) {
-                if (connection !== value) false else { connection = null; true }
+                if (connection !== value) {
+                    false
+                } else {
+                    connection = null
+                    true
+                }
             }
             if (owned) value.close()
         }
         fun cancel() {
-            val owned = synchronized(lock) { cancelled = true; connection.also { connection = null } }
+            val owned = synchronized(lock) {
+                cancelled = true
+                connection.also { connection = null }
+            }
             try { owned?.close() } finally { operation.cancel() }
         }
     }

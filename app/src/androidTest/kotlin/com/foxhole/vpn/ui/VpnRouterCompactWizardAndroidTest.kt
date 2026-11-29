@@ -4,8 +4,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -26,8 +30,8 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,7 +53,12 @@ class VpnRouterCompactWizardAndroidTest {
                 emptyList(), false, false, catalog, actions)
         } }
         val toggle = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))
-        toggle.assertIsOff().performClick().assertIsOn()
+        toggle.assertIsOff().performClick()
+        val confirm = hasAnyAncestor(isDialog())
+        compose.onNode(confirm and hasText(context.getString(R.string.router_server_enable_title), ignoreCase = true)).assertIsDisplayed()
+        compose.runOnIdle { assertEquals(null, includeServer); assertEquals(0, confirmed) }
+        compose.onNode(confirm and hasText(context.getString(R.string.vpn_continue), ignoreCase = true)).performClick()
+        toggle.assertIsOn()
         compose.onNodeWithText(context.getString(R.string.vpn_continue)).performClick()
         compose.runOnIdle {
             assertEquals(setOf(RouterInstallProtocol.HYSTERIA2), selected)

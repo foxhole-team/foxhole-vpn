@@ -36,10 +36,12 @@
             </intent-filter>
         </activity>
         <activity android:name=".qr.QrScanActivity" android:exported="false" android:excludeFromRecents="true" android:screenOrientation="portrait" />
+        <activity android:name=".router.RouterSmartReconnectActivity" android:exported="false"
+            android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <service android:name=".router.RouterSmartHomeService" android:exported="false"
             android:foregroundServiceType="specialUse" android:stopWithTask="false">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="User-enabled trusted home-router VPN transition monitor, preserving exact profile ownership and explicit consent while switching between authenticated home Wi-Fi and cellular connectivity." />
+                android:value="User-enabled trusted home-router VPN transition monitor, preserving exact profile ownership and explicit consent while switching between authenticated home Wi-Fi, mobile data and other Wi-Fi networks." />
         </service>
         <service
             android:name=".runtime.VpnTunnelService"
@@ -66,6 +68,11 @@
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled home-router monitoring for VPN switching, with a persistent notification and quick disable" />
         </service>
+        <receiver android:name=".widget.QuickConnectWidgetReceiver" android:exported="false"
+            android:label="@string/widget_quick_connection">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quick_connection_info" />
+        </receiver>
         <receiver android:name=".widget.StatusWidgetReceiver" android:exported="false" android:label="@string/widget_status_label">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_status_info" />
@@ -74,6 +81,12 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_fox_status_info" />
         </receiver>
+        <activity android:name=".widget.WidgetConfigActivity" android:exported="true"
+            android:excludeFromRecents="true" android:label="@string/widget_config_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
         <activity android:name=".widget.WidgetActionActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@style/Theme.Foxhole.WidgetAction" />
         <receiver android:name=".widget.WidgetActionReceiver" android:exported="false" />
         <receiver android:name=".appupdates.VpnPackageReplacedReceiver" android:exported="false">

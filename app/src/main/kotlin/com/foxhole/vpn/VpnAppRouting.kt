@@ -44,27 +44,44 @@ internal fun VpnAppRouting.applicationScope(ownerPackage: String): VpnApplicatio
         defaultThroughVpn -> rules.filter { it.route == VpnAppRoute.DIRECT }.map { it.packageName }.toSet().let {
             if (it.isEmpty()) VpnApplicationScope.WholeDevice else VpnApplicationScope.Exclude(it)
         }
-        else -> VpnApplicationScope.Include(rules.filter { it.route != VpnAppRoute.DIRECT }.map { it.packageName }.toSet())
+        else -> VpnApplicationScope.Include(
+            rules.filter { it.route != VpnAppRoute.DIRECT }.map { it.packageName }.toSet()
+        )
     }
 }
 
 internal fun VpnAppRouting.withRule(packageName: String, route: VpnAppRoute): VpnAppRouting = copy(
-    rules = if (rules.any { it.packageName == packageName }) rules.map { if (it.packageName == packageName) it.copy(route = route) else it }
-        else rules + VpnAppRule(packageName, route),
+    rules = if (rules.any { it.packageName == packageName }) {
+        rules.map {
+            if (it.packageName == packageName) {
+                it.copy(
+                    route = route
+                )
+            } else {
+                it
+            }
+        }
+    } else {
+        rules + VpnAppRule(packageName, route)
+    },
 )
 
 internal fun VpnAppRouting.enginePolicy(ownerPackage: String): VpnRoutingPolicy = VpnRoutingPolicy(
-    applicationScope(ownerPackage), webRules.map { VpnWebsiteRule(it.mask, it.route == VpnAppRoute.VPN, it.route == VpnAppRoute.BLOCK) },
+    applicationScope(ownerPackage),
+    webRules.map { VpnWebsiteRule(it.mask, it.route == VpnAppRoute.VPN, it.route == VpnAppRoute.BLOCK) },
     rules.filter { it.route == VpnAppRoute.BLOCK }.map { it.packageName }.toSet(),
 )
 
 internal fun VpnAppRouting.withWebRule(mask: String, route: VpnAppRoute): VpnAppRouting {
     val normalized = requireNotNull(normalizeVpnWebMask(mask)) { "Invalid website routing mask" }
-    return copy(webRules = if (webRules.any { it.mask == normalized })
-        webRules.map { if (it.mask == normalized) it.copy(route = route) else it }
-        else webRules + VpnWebRule(normalized, route))
+    return copy(
+        webRules = if (webRules.any { it.mask == normalized }) {
+            webRules.map { if (it.mask == normalized) it.copy(route = route) else it }
+        } else {
+            webRules + VpnWebRule(normalized, route)
+        }
+    )
 }
-
 
 internal fun routingChangeNeedsConfirmation(before: VpnAppRouting, after: VpnAppRouting): Boolean =
     (before.confirmChanges || !before.atomicApply) &&

@@ -1,7 +1,13 @@
 package com.foxhole.vpn.engine
 
-import kotlinx.serialization.json.*
-import org.junit.Assert.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class VpnWebsiteDnsPolicyTest {
@@ -25,8 +31,11 @@ class VpnWebsiteDnsPolicyTest {
 
     @Test fun numericNetworkRulesKeepOriginalDnsBehavior() {
         val expected = Json.parseToJsonElement(source).jsonObject.getValue("dns")
-        listOf(emptyList(), listOf(VpnWebsiteRule("cidr:192.0.2.0/24", false)),
-            listOf(VpnWebsiteRule("range:192.0.2.3-192.0.2.9", false, true))).forEach {
+        listOf(
+            emptyList(),
+            listOf(VpnWebsiteRule("cidr:192.0.2.0/24", false)),
+            listOf(VpnWebsiteRule("range:192.0.2.3-192.0.2.9", false, true))
+        ).forEach {
             val actual = Json.parseToJsonElement(VpnNativeApplicationPolicy(source, it).engine()).jsonObject
             assertEquals(expected, actual.getValue("dns"))
         }
@@ -44,8 +53,13 @@ class VpnWebsiteDnsPolicyTest {
         assertThrows(IllegalArgumentException::class.java) {
             VpnNativeApplicationPolicy(incomplete, listOf(VpnWebsiteRule("*.org", false)))
         }
-        val configured = incomplete.replace("\"mode\":\"real_ip\"", "\"mode\":\"real_ip\",\"packet_resolvers\":[\"10.8.0.1\"]")
-        val dns = Json.parseToJsonElement(VpnNativeApplicationPolicy(configured, listOf(VpnWebsiteRule("*.org", false))).engine()).jsonObject.getValue("dns").jsonObject
+        val configured = incomplete.replace(
+            "\"mode\":\"real_ip\"",
+            "\"mode\":\"real_ip\",\"packet_resolvers\":[\"10.8.0.1\"]"
+        )
+        val dns = Json.parseToJsonElement(
+            VpnNativeApplicationPolicy(configured, listOf(VpnWebsiteRule("*.org", false))).engine()
+        ).jsonObject.getValue("dns").jsonObject
         assertEquals("real_ip", dns.getValue("mode").jsonPrimitive.content)
         assertEquals("10.8.0.1", (dns.getValue("packet_resolvers") as JsonArray).single().jsonPrimitive.content)
         assertFalse(dns.containsKey("upstreams"))
@@ -54,7 +68,9 @@ class VpnWebsiteDnsPolicyTest {
     @Test fun wireGuardManagedPacketDnsIsPresentFromTheFirstNoDomainSession() {
         val source = """{"outbound":{"type":"wireguard"},"dns":{"mode":"real_ip","packet_resolvers":["127.0.0.1"]},"traffic":{"default_action":"vpn"}}"""
         for (rules in listOf(emptyList(), listOf(VpnWebsiteRule("cidr:192.0.2.0/24", false)))) {
-            val dns = Json.parseToJsonElement(VpnNativeApplicationPolicy(source, rules).engine()).jsonObject.getValue("dns").jsonObject
+            val dns = Json.parseToJsonElement(
+                VpnNativeApplicationPolicy(source, rules).engine()
+            ).jsonObject.getValue("dns").jsonObject
             assertEquals(Json.parseToJsonElement(source).jsonObject.getValue("dns"), dns)
         }
     }
@@ -64,8 +80,11 @@ class VpnWebsiteDnsPolicyTest {
         val empty = """{"outbound":{"type":"wireguard"},"dns":{"mode":"real_ip","packet_resolvers":[]}}"""
         for (source in listOf(missing, empty)) {
             val expected = Json.parseToJsonElement(source).jsonObject.getValue("dns")
-            for (rules in listOf(emptyList(), listOf(VpnWebsiteRule("cidr:192.0.2.0/24", false)),
-                listOf(VpnWebsiteRule("range:192.0.2.3-192.0.2.9", false, true)))) {
+            for (rules in listOf(
+                emptyList(),
+                listOf(VpnWebsiteRule("cidr:192.0.2.0/24", false)),
+                listOf(VpnWebsiteRule("range:192.0.2.3-192.0.2.9", false, true))
+            )) {
                 val policy = VpnNativeApplicationPolicy(source, rules)
                 assertEquals(expected, Json.parseToJsonElement(policy.engine(false)).jsonObject.getValue("dns"))
                 assertEquals(expected, Json.parseToJsonElement(policy.engine(true)).jsonObject.getValue("dns"))
@@ -82,8 +101,12 @@ class VpnWebsiteDnsPolicyTest {
     @Test fun wireGuardDomainActivationRemovalAndBarrierNeverToggleManagedDns() {
         val source = """{"outbound":{"type":"wireguard"},"dns":{"mode":"real_ip","packet_resolvers":["10.8.0.1"]}}"""
         val expected = Json.parseToJsonElement(source).jsonObject.getValue("dns")
-        for (rules in listOf(emptyList(), listOf(VpnWebsiteRule("example.com", false)),
-            listOf(VpnWebsiteRule("*.org", false, true)), listOf(VpnWebsiteRule("cidr:192.0.2.0/24", true)))) {
+        for (rules in listOf(
+            emptyList(),
+            listOf(VpnWebsiteRule("example.com", false)),
+            listOf(VpnWebsiteRule("*.org", false, true)),
+            listOf(VpnWebsiteRule("cidr:192.0.2.0/24", true))
+        )) {
             val policy = VpnNativeApplicationPolicy(source, rules, setOf("com.example.blocked"))
             assertEquals(expected, Json.parseToJsonElement(policy.engine(false)).jsonObject.getValue("dns"))
             assertEquals(expected, Json.parseToJsonElement(policy.engine(true)).jsonObject.getValue("dns"))

@@ -72,14 +72,17 @@ FoxHole VPN: простой VPN-клиент для Android 7 и новее. И�
 
 <a id="whats-new"></a>
 
-> **🆕 Что нового - 1.0.6 Stable**
+> **🆕 Что нового - 1.0.7 Stable**
 >
-> - Исправлена первоначальная установка и настройка роутера через приложение
-> - Обновление разделов помощи
-> - Обновлен интерфейс управления роутером
-> - Общие улучшения интерфейса
-> - Добавлен ярлык в раздел быстрых настроек Android
-> - Добавлен импорт сохраненных профилей VPN в разделе управления роутером
+> - Улучшение производительности
+> - Обновлён главный экран приложения
+> - В теме «Ночь» виджеты используют темную палитру
+> - В разделе «Помощь» можно скрыть подсказки
+> - Обновлено управление роутером
+> - Домашний VPN может приостанавливаться при возвращении в домашнюю сеть и восстанавливать соединение при выходе из неё
+> - Обновление и улучшение интерфейса приложения
+> - Обновление визуального оформления виджетов на главном экране
+> - Добавлен новый компактный виджет кнопки
 
 [Продолжение работы при обновлении приложения и ограничения](app-update-continuation.md).
 
@@ -96,9 +99,10 @@ FoxHole VPN: простой VPN-клиент для Android 7 и новее. И�
 Obtainium · ARM64. Для других архитектур выберите APK в [GitHub Releases](https://github.com/foxhole-team/foxhole-vpn/releases).
 
 <p align="center">
-  <img src="../fastlane/metadata/android/ru-RU/images/phoneScreenshots/00_main.png" width="24%" alt="Главный экран">
-  <img src="../fastlane/metadata/android/ru-RU/images/phoneScreenshots/01_openwrt.png" width="24%" alt="Управление роутером">
-  <img src="../fastlane/metadata/android/ru-RU/images/phoneScreenshots/02_settings.png" width="24%" alt="Настройки">
+  <img src="../fastlane/metadata/android/ru-RU/images/phoneScreenshots/00_main.png" width="24%" alt="Главная">
+  <img src="../fastlane/metadata/android/ru-RU/images/phoneScreenshots/01_scenarios.png" width="24%" alt="Сценарии маршрутизации">
+  <img src="../fastlane/metadata/android/ru-RU/images/phoneScreenshots/02_openwrt.png" width="24%" alt="OpenWrt">
+  <img src="../fastlane/metadata/android/ru-RU/images/phoneScreenshots/03_settings.png" width="24%" alt="Настройки">
 </p>
 
 ## 🤖 Поддерживаемые платформы

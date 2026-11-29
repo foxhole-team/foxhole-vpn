@@ -41,7 +41,8 @@ internal class VpnLicenseConsent(private val store: VpnLicenseStore) {
 
     suspend fun accept(confirmed: Boolean) = mutex.withLock {
         val current = mutableState.value
-        if (!confirmed || !current.loaded || current.accepted || current.saving) return@withLock
+        if (!confirmed || !current.loaded) return@withLock
+        if (current.accepted || current.saving) return@withLock
         mutableState.value = current.copy(saving = true, storageError = false)
         try {
             currentCoroutineContext().ensureActive()

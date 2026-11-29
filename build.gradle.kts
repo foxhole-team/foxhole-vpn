@@ -39,7 +39,7 @@ plugins {
 
 allprojects {
     group = "com.foxhole.vpn"
-    version = "1.0.6"
+    version = "1.0.7"
 }
 
 val hardenedToolDependencyVersions =

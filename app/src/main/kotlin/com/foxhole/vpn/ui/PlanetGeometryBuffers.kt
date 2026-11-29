@@ -59,35 +59,7 @@ internal class PlanetGeometryBuffers(
         landFloatCount = 0
         var index = 0
         while (index < sourceTriangles.size) {
-            if (optimizedClipping) {
-                val a = sourceTriangles[index] * 3
-                val b = sourceTriangles[index + 1] * 3
-                val c = sourceTriangles[index + 2] * 3
-                val az = rotated[a + 2]
-                val bz = rotated[b + 2]
-                val cz = rotated[c + 2]
-                if (az >= 0f && bz >= 0f && cz >= 0f) {
-                    appendRotatedLandPoint(a)
-                    appendRotatedLandPoint(b)
-                    appendRotatedLandPoint(c)
-                    index += 3
-                    continue
-                }
-                if (az < 0f && bz < 0f && cz < 0f) {
-                    index += 3
-                    continue
-                }
-            }
-            val count = GlobeProjection.clipTriangle(
-                rotated, sourceTriangles[index], sourceTriangles[index + 1], sourceTriangles[index + 2], polygon,
-            )
-            var corner = 1
-            while (corner + 1 < count) {
-                appendLandPoint(0)
-                appendLandPoint(corner)
-                appendLandPoint(corner + 1)
-                corner++
-            }
+            appendLandTriangle(index)
             index += 3
         }
         coastFloatCount = 0
@@ -120,6 +92,40 @@ internal class PlanetGeometryBuffers(
     private fun appendLandPoint(corner: Int) {
         landVertices[landFloatCount++] = screenX(polygon[corner * 2])
         landVertices[landFloatCount++] = screenY(polygon[corner * 2 + 1])
+    }
+
+    private fun appendLandTriangle(index: Int) {
+        if (optimizedClipping) {
+            val a = sourceTriangles[index] * 3
+            val b = sourceTriangles[index + 1] * 3
+            val c = sourceTriangles[index + 2] * 3
+            val az = rotated[a + 2]
+            val bz = rotated[b + 2]
+            val cz = rotated[c + 2]
+            if (az >= 0f && bz >= 0f && cz >= 0f) {
+                appendRotatedLandPoint(a)
+                appendRotatedLandPoint(b)
+                appendRotatedLandPoint(c)
+                return
+            }
+            if (az < 0f && bz < 0f && cz < 0f) {
+                return
+            }
+        }
+        val count = GlobeProjection.clipTriangle(
+            rotated,
+            sourceTriangles[index],
+            sourceTriangles[index + 1],
+            sourceTriangles[index + 2],
+            polygon,
+        )
+        var corner = 1
+        while (corner + 1 < count) {
+            appendLandPoint(0)
+            appendLandPoint(corner)
+            appendLandPoint(corner + 1)
+            corner++
+        }
     }
 
     private fun appendRotatedLandPoint(index: Int) {

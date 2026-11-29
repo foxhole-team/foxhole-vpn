@@ -2,8 +2,6 @@ package com.foxhole.vpn
 
 import androidx.annotation.StringRes
 
-internal enum class VpnScenarioAppFilter { ALL, SYSTEM, USER }
-
 internal fun vpnScenarioAppVisible(system: Boolean?, filter: VpnScenarioAppFilter): Boolean = when (filter) {
     VpnScenarioAppFilter.ALL -> true
     VpnScenarioAppFilter.SYSTEM -> system == true

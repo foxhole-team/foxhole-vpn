@@ -27,5 +27,4 @@ class WidgetDimensionsTest {
         assertEquals(0 to 0, widgetStatusActionInsets(-1, density = 1f))
         assertEquals(0 to 0, widgetStatusActionInsets(0, density = 1f))
     }
-
 }

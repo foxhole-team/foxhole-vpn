@@ -25,6 +25,12 @@ internal fun parseNetworkLocation(payload: String): EngineLocation {
     val latitude = coordinate("latitude", -90.0..90.0)
     val longitude = coordinate("longitude", -180.0..180.0)
     val coordinatesValid = latitude != null && longitude != null
-    return EngineLocation(countryCode, field("city", 128), field("country", 128), ip,
-        latitude.takeIf { coordinatesValid }, longitude.takeIf { coordinatesValid })
+    return EngineLocation(
+        countryCode,
+        field("city", 128),
+        field("country", 128),
+        ip,
+        latitude.takeIf { coordinatesValid },
+        longitude.takeIf { coordinatesValid }
+    )
 }

@@ -41,11 +41,16 @@ class ClashImportTest {
     fun `top level JSON Clash uses the bounded importer for direct and subscription input`() {
         val raw = """ {"mode":"rule","proxies":[$jsonNode,{"name":"SS","type":"ss","server":"1.1.1.1","port":8388,"cipher":"aes-256-gcm","password":"00123","udp":false}],"rules":["MATCH,DIRECT"],"dns":{"enable":true,"nameserver":["1.1.1.1"]}} """
         val result = parser.parseUserInput(raw)
-        assertEquals(listOf(ProtocolHint.VLESS, ProtocolHint.SHADOWSOCKS), result.protocolOptions.map { it.protocolHint })
+        assertEquals(
+            listOf(ProtocolHint.VLESS, ProtocolHint.SHADOWSOCKS),
+            result.protocolOptions.map { it.protocolHint }
+        )
         val subscription = parser.parseSubscriptionProfiles(raw, "Fixture")
         assertEquals(2, subscription.profiles.size)
         val ss = Json.parseToJsonElement(subscription.profiles.last().normalizedConfigJson).jsonObject
-            .getValue("outbounds").jsonArray.first { it.jsonObject["type"]?.jsonPrimitive?.content == "shadowsocks" }.jsonObject
+            .getValue(
+                "outbounds"
+            ).jsonArray.first { it.jsonObject["type"]?.jsonPrimitive?.content == "shadowsocks" }.jsonObject
         assertEquals("00123", ss.getValue("password").jsonPrimitive.content)
         assertEquals("tcp", ss.getValue("network").jsonPrimitive.content)
     }
@@ -89,7 +94,9 @@ class ClashImportTest {
         val unknown = """{"name":"Unknown","type":"unknown-protocol","password":"sensitive-fixture"}"""
         val result = parser.parseUserInput("""{"proxies":[$jsonNode,$unknown]}""")
         assertEquals(1, result.nodesCount)
-        assertTrue(result.entryReports.any { it.status == com.foxhole.core.model.SubscriptionEntryStatus.IGNORED_UNSUPPORTED })
+        assertTrue(
+            result.entryReports.any { it.status == com.foxhole.core.model.SubscriptionEntryStatus.IGNORED_UNSUPPORTED }
+        )
         val unknownOnly = """{"proxies":[$unknown]}"""
         assertThrows(IllegalArgumentException::class.java) { parser.parseUserInput(unknownOnly) }
         assertThrows(IllegalArgumentException::class.java) { parser.parseSubscriptionProfiles(unknownOnly, "Fixture") }
@@ -111,15 +118,24 @@ class ClashImportTest {
             assertThrows(IllegalArgumentException::class.java) { parser.parseUserInput(raw) }
             assertThrows(IllegalArgumentException::class.java) { parser.parseSubscriptionProfiles(raw, "Fixture") }
         }
-        for (node in listOf(jsonNode.replace("203.0.113.10", "127.0.0.1"), jsonNode.dropLast(1) + ",\"bootstrap_dns\":{}}")) {
+        for (node in listOf(
+            jsonNode.replace("203.0.113.10", "127.0.0.1"),
+            jsonNode.dropLast(1) + ",\"bootstrap_dns\":{}}"
+        )) {
             assertThrows(IllegalArgumentException::class.java) { parser.parseUserInput("""{"proxies":[$node]}""") }
         }
     }
 
     @Test
     fun `JSON Clash retains parser bounds and owner cancellation`() {
-        for (extra in listOf("[".repeat(33) + "0" + "]".repeat(33), "\"" + "x".repeat(16385) + "\"", "\"" + "x".repeat(1024 * 1024) + "\"")) {
-            assertThrows(IllegalArgumentException::class.java) { parser.parseUserInput("""{"proxies":[$jsonNode],"extra":$extra}""") }
+        for (extra in listOf(
+            "[".repeat(33) + "0" + "]".repeat(33),
+            "\"" + "x".repeat(16385) + "\"",
+            "\"" + "x".repeat(1024 * 1024) + "\""
+        )) {
+            assertThrows(IllegalArgumentException::class.java) {
+                parser.parseUserInput("""{"proxies":[$jsonNode],"extra":$extra}""")
+            }
         }
         val cancelled = ProfileImportParser(Json, remoteHostResolver = { throw CancellationException("owned-cancel") })
         assertThrows(CancellationException::class.java) {
@@ -143,7 +159,11 @@ class ClashImportTest {
     @Test
     fun `normalized JSON subscriptions retain all mixed format guards`() {
         val clean = """{"mode":"rule","proxies":[$jsonNode],"dns":{"enable":true},"external-ui-url":"https://ui.example/fixture"}"""
-        for (raw in listOf(clean, "\uFEFF$clean", Base64.getEncoder().encodeToString(clean.toByteArray(Charsets.UTF_8)))) {
+        for (raw in listOf(
+            clean,
+            "\uFEFF$clean",
+            Base64.getEncoder().encodeToString(clean.toByteArray(Charsets.UTF_8))
+        )) {
             assertEquals(1, parser.parseSubscriptionProfiles(raw, "Fixture").profiles.size)
         }
         for (extra in listOf(
@@ -163,10 +183,18 @@ class ClashImportTest {
 
     @Test
     fun `unrelated canonical JSON still uses its existing import path`() {
-        val original = requireNotNull(parser.parseUserInput("vless://11111111-1111-4111-8111-111111111111@203.0.113.10:443?security=tls&sni=tls.example#Canonical").normalizedConfigJson)
+        val original =
+            requireNotNull(
+                parser.parseUserInput(
+                    "vless://11111111-1111-4111-8111-111111111111@203.0.113.10:443?security=tls&sni=tls.example#Canonical"
+                ).normalizedConfigJson
+            )
         val reparsed = parser.parseUserInput(original)
         assertEquals(ProtocolHint.VLESS, reparsed.protocolHint)
-        assertEquals(Json.parseToJsonElement(original), Json.parseToJsonElement(requireNotNull(reparsed.normalizedConfigJson)))
+        assertEquals(
+            Json.parseToJsonElement(original),
+            Json.parseToJsonElement(requireNotNull(reparsed.normalizedConfigJson))
+        )
     }
 
     @Test

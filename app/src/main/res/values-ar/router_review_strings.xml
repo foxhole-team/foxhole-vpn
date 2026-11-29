@@ -87,4 +87,5 @@
     <string name="router_review_not_found">لم يُعثر على الموجّه.</string>
     <string name="router_review_wifi_connected">Wi-Fi متصل</string>
     <string name="router_review_wifi_status_label">حالة Wi-Fi</string>
+    <string name="router_openwrt_management_action">إدارة FoxHole OpenWrt</string>
 </resources>
