@@ -15,10 +15,6 @@ FoxHole VPN: простой VPN-клиент для Android 7 и новее. И�
     >
 </p>
 
-<p align="center">
-  <a href="https://foxhole-team.github.io/foxhole-guide/"><img src="../media/open-guide.svg" alt="Open FoxHole Guide" width="224" height="40"></a>
-</p>
-
 <div align="center">
 
 [🇬🇧 English](../README.md) · [🇷🇺 **Русский**](README.ru.md) · [🇩🇪 Deutsch](README.de.md) · [🇫🇷 Français](README.fr.md) · [🇪🇸 Español](README.es.md) · [🇯🇵 日本語](README.ja.md) · [🇨🇳 简体中文](README.zh-CN.md) · [🇸🇦 العربية](README.ar.md)
@@ -76,17 +72,13 @@ FoxHole VPN: простой VPN-клиент для Android 7 и новее. И�
 
 <a id="whats-new"></a>
 
-> **🆕 Что нового - 1.0.7 Stable**
+> **🆕 Что нового - 1.1.0**
 >
-> - Улучшение производительности
-> - Обновлён главный экран приложения
-> - В теме «Ночь» виджеты используют темную палитру
-> - В разделе «Помощь» можно скрыть подсказки
-> - Обновлено управление роутером
-> - Домашний VPN может приостанавливаться при возвращении в домашнюю сеть и восстанавливать соединение при выходе из неё
-> - Обновление и улучшение интерфейса приложения
-> - Обновление визуального оформления виджетов на главном экране
-> - Добавлен новый компактный виджет кнопки
+> - Добавлены новые темы оформления приложения.
+> - Добавлена анимация раздела управления роутером.
+> - Плитка VPN в быстрых настройках Android подключает и отключает VPN. Обновлены значки уведомлений и действий.
+> - Обновлены разделы «Домашняя сеть» и «Клиенты VPN».
+> - Добавлено интерактивное управление роутером через 3D-модель. Можно посмотреть активные порты и радиомодули, режим VPN, исключения, задержку, скорость и нагрузку. Требуется версия FoxHole OpenWrt с API 1.1.0+.
 
 [Продолжение работы при обновлении приложения и ограничения](app-update-continuation.md).
 
@@ -102,12 +94,14 @@ FoxHole VPN: простой VPN-клиент для Android 7 и новее. И�
 
 Obtainium · ARM64. Для других архитектур выберите APK в [GitHub Releases](https://github.com/foxhole-team/foxhole-vpn/releases).
 
-<p align="center">
-  <img src="../fastlane/metadata/android/ru-RU/images/phoneScreenshots/00_main.png" width="24%" alt="Главная">
-  <img src="../fastlane/metadata/android/ru-RU/images/phoneScreenshots/01_scenarios.png" width="24%" alt="Сценарии маршрутизации">
-  <img src="../fastlane/metadata/android/ru-RU/images/phoneScreenshots/02_openwrt.png" width="24%" alt="OpenWrt">
-  <img src="../fastlane/metadata/android/ru-RU/images/phoneScreenshots/03_settings.png" width="24%" alt="Настройки">
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><a href="../media/readme/ru/00_main.png"><img src="../media/readme/ru/00_main.png" width="168" alt="FoxHole VPN"><br>FoxHole VPN</a></td>
+    <td align="center"><a href="../media/readme/ru/01_scenarios.png"><img src="../media/readme/ru/01_scenarios.png" width="168" alt="Маршрутизация"><br>Маршрутизация</a></td>
+    <td align="center"><a href="../media/readme/ru/02_openwrt.png"><img src="../media/readme/ru/02_openwrt.png" width="168" alt="FoxHole OpenWrt"><br>FoxHole OpenWrt</a></td>
+    <td align="center"><a href="../media/readme/ru/03_settings.png"><img src="../media/readme/ru/03_settings.png" width="168" alt="Настройки"><br>Настройки</a></td>
+  </tr>
+</table>
 
 ## 🤖 Поддерживаемые платформы
 

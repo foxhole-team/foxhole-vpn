@@ -149,7 +149,18 @@ internal fun ShowExternalError(
 internal fun ShowControllerMessage(
     state: VpnUiState,
     notices: VpnNoticeState,
+    claimDnsNotice: (Long) -> Boolean,
 ) {
+    val fallbackMessage = androidx.compose.ui.res.stringResource(
+        com.foxhole.vpn.R.string.dns_provider_fallback_banner,
+        "Cloudflare"
+    )
+    LaunchedEffect(state.connectionId, state.hasDefaultDnsFallback, state.message) {
+        val ticket = state.connectionId ?: return@LaunchedEffect
+        if (state.hasDefaultDnsFallback && state.message.isNullOrBlank() && claimDnsNotice(ticket)) {
+            notices.show(fallbackMessage)
+        }
+    }
     LaunchedEffect(state.message) {
         val message = state.message
         if (message.isNullOrBlank()) {

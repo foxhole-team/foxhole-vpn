@@ -20,7 +20,7 @@ enum class VpnGlobeStyle { VOLUME, VECTOR }
 
 @Serializable
 data class VpnSettings(
-    val theme: VpnTheme = VpnTheme.SYSTEM,
+    val theme: VpnTheme = VpnTheme.DARK,
     val language: VpnLanguage = VpnLanguage.SYSTEM,
     val globeStyle: VpnGlobeStyle = VpnGlobeStyle.VOLUME,
     val autoRefreshSubscriptions: Boolean = true,
@@ -85,6 +85,7 @@ data class VpnUiState(
     val deviceLocation: VpnDeviceLocation = VpnDeviceLocation(),
     val profileRevision: Long = 0,
     val startupExpiryOwnerKey: String? = null,
+    val hasDefaultDnsFallback: Boolean = false,
 ) {
     val selectedProfile: VpnProfileSummary?
         get() = profiles.firstOrNull { it.id == selectedProfileId }
@@ -114,6 +115,7 @@ interface VpnController {
     suspend fun exportProfile(profileId: String, optionIds: Set<String>? = null): String? = null
     fun refreshLocation()
     fun claimConnectionCue(connectionId: Long): Boolean = true
+    fun claimDnsFallbackNotice(connectionId: Long): Boolean = false
     suspend fun importProfiles(text: String, allowInsecureTls: Boolean = false): VpnImportResult
     suspend fun refreshSubscription(profileId: String): VpnImportResult
     suspend fun removeProfile(id: String)

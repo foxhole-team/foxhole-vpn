@@ -27,6 +27,7 @@ internal fun projectVpnRuntime(
         hasOwnedTunnel = snapshot.hasOwnedTunnel,
         hasPendingStart = pendingStart,
         canRestartDuringStop = snapshot.phase == EnginePhase.STOPPING && !pendingStart && terminal == null && profileStoreFault == null,
+        hasDefaultDnsFallback = phase == VpnPhase.CONNECTED && matchingOwner && snapshot.hasDefaultDnsFallback,
         connectionId = snapshot.commandTicket.takeIf { snapshot.hasOwnedTunnel },
         location = snapshot.location?.takeIf { matchingOwner && phase == VpnPhase.CONNECTED && !pendingStart }?.asVpnLocation(),
         message = message,

@@ -13,9 +13,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.foxhole.vpn.ui.motion.SheetIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.foxhole.vpn.R
 import com.foxhole.vpn.router.RouterSavedStatus
 import com.foxhole.vpn.router.RouterSavedSummary
+import com.foxhole.vpn.ui.VpnSoftSecondaryAction as OutlinedButton
 
 @Composable
 internal fun VpnRouterSavedTable(

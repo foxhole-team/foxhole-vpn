@@ -21,7 +21,6 @@ import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.then
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +41,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -55,6 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.foxhole.vpn.R
 import com.foxhole.vpn.router.ROUTER_PIN_DIGITS
+import com.foxhole.vpn.ui.VpnSoftSecondaryAction as OutlinedButton
 
 @Composable
 internal fun VpnRouterPinEntry(
@@ -136,13 +135,13 @@ private fun VpnRouterPinBrand(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Image(
-            painterResource(vpnFoxArtwork()),
+            com.foxhole.vpn.ui.launcher.foxCoatPainter(),
             contentDescription = null,
             modifier = Modifier.size(if (compact) 48.dp else 68.dp),
             contentScale = ContentScale.Fit
         )
         Text(
-            stringResource(R.string.router_login_brand),
+            stringResource(R.string.router_login_brand).uppercase(java.util.Locale.ROOT),
             modifier = Modifier.fillMaxWidth(),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
@@ -186,11 +185,15 @@ private fun VpnRouterPinDetails(
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            VpnHelpLabel(
+            Text(
                 stringResource(R.string.router_login_enter_pin),
-                R.string.vpn_router_pin,
-                R.string.router_help_pin
+                Modifier.fillMaxWidth().padding(horizontal = if (LocalHideHints.current) 0.dp else 48.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center
             )
+            Box(Modifier.align(Alignment.CenterEnd)) {
+                VpnRouterHelpButton(R.string.vpn_router_pin, R.string.router_help_pin)
+            }
         }
         VpnRouterPinSlots(credential, active, enabled, refocusGeneration)
         if (retryAfterSeconds > 0) {

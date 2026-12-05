@@ -8,10 +8,6 @@ FoxHole VPN عميل VPN بسيط لنظام Android 7 أو أحدث. استور
 
 <p align="center"><img src="../media/fhg.gif" alt="FoxHole VPN" width="180" height="180"></p>
 
-<p align="center">
-  <a href="https://foxhole-team.github.io/foxhole-guide/"><img src="../media/open-guide.svg" alt="Open FoxHole Guide" width="224" height="40"></a>
-</p>
-
 <div align="center">
 
 [🇬🇧 English](../README.md) · [🇷🇺 Русский](README.ru.md) · [🇩🇪 Deutsch](README.de.md) · [🇫🇷 Français](README.fr.md) · [🇪🇸 Español](README.es.md) · [🇯🇵 日本語](README.ja.md) · [🇨🇳 简体中文](README.zh-CN.md) · [🇸🇦 **العربية**](README.ar.md)
@@ -48,17 +44,13 @@ FoxHole VPN عميل VPN بسيط لنظام Android 7 أو أحدث. استور
 
 <a id="whats-new"></a>
 
-> **ما الجديد — 1.0.7 Stable**
+> **ما الجديد — 1.1.0**
 >
-> - تحسين الأداء
-> - تحديث الشاشة الرئيسية للتطبيق
-> - تستخدم الأدوات المصغّرة ألوانًا داكنة في السمة الليلية
-> - يمكنك إخفاء التلميحات في «المساعدة»
-> - تحديث إدارة جهاز التوجيه
-> - يمكن لشبكة VPN المنزلية أن تتوقف مؤقتًا عند العودة إلى الشبكة المنزلية وتعيد الاتصال عند مغادرتها
-> - تحديث واجهة التطبيق وتحسينها
-> - تحديث تصميم الأدوات المصغّرة على الشاشة الرئيسية
-> - إضافة أداة مصغّرة جديدة على شكل زر مدمج
+> - أُضيفت سمات جديدة للتطبيق.
+> - أُضيفت حركة إلى شاشة إدارة الموجّه.
+> - يمكن الاتصال بشبكة VPN وقطع الاتصال بها من مربع VPN في إعدادات Android السريعة. وحُدّثت أيقونات الإشعارات والإجراءات.
+> - حُدّث قسما «الشبكة المنزلية» و«عملاء VPN».
+> - يمكن التفاعل مع نموذج الموجّه ثلاثي الأبعاد لعرض المنافذ ووحدات Wi-Fi النشطة، ووضع VPN، وقواعد التجاوز، وزمن الاستجابة، والسرعة والحمل. يتطلب ذلك الإصدار 1.1.0 أو أحدث من واجهة FoxHole OpenWrt البرمجية.
 
 [استمرارية تحديث التطبيق وحدودها](app-update-continuation.md).
 
@@ -72,12 +64,14 @@ FoxHole VPN عميل VPN بسيط لنظام Android 7 أو أحدث. استور
 
 يتطلب الإصدار المنشور Android 7 (API 24) أو أحدث. يمكن أن تتضمن إعدادات البناء `arm64-v8a` و`armeabi-v7a` و`x86` و`x86_64`؛ يحدد كل إصدار منشور ملفات APK المتاحة. وجود وصفة مصدر أو خيار بناء لا يثبت توافق الأجهزة أو توفر التطبيق في F-Droid؛ يظل الإدراج خاضعًا لمراجعته.
 
-<p align="center">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="الرئيسية">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="سيناريوهات التوجيه">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_openwrt.png" width="24%" alt="OpenWrt">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="الإعدادات">
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><a href="../media/readme/ar/00_main.png"><img src="../media/readme/ar/00_main.png" width="168" alt="FoxHole VPN"><br>FoxHole VPN</a></td>
+    <td align="center"><a href="../media/readme/ar/01_scenarios.png"><img src="../media/readme/ar/01_scenarios.png" width="168" alt="التوجيه"><br>التوجيه</a></td>
+    <td align="center"><a href="../media/readme/ar/02_openwrt.png"><img src="../media/readme/ar/02_openwrt.png" width="168" alt="FoxHole OpenWrt"><br>FoxHole OpenWrt</a></td>
+    <td align="center"><a href="../media/readme/ar/03_settings.png"><img src="../media/readme/ar/03_settings.png" width="168" alt="الإعدادات"><br>الإعدادات</a></td>
+  </tr>
+</table>
 
 <a id="features"></a>
 

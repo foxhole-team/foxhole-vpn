@@ -15,10 +15,6 @@ FoxHole VPN是适用于Android 7及更高版本的简洁VPN客户端。导入VPN
     >
 </p>
 
-<p align="center">
-  <a href="https://foxhole-team.github.io/foxhole-guide/"><img src="../media/open-guide.svg" alt="Open FoxHole Guide" width="224" height="40"></a>
-</p>
-
 <div align="center">
 
 [🇬🇧 English](../README.md) · [🇷🇺 Русский](README.ru.md) · [🇩🇪 Deutsch](README.de.md) · [🇫🇷 Français](README.fr.md) · [🇪🇸 Español](README.es.md) · [🇯🇵 日本語](README.ja.md) · [🇨🇳 **简体中文**](README.zh-CN.md) · [🇸🇦 العربية](README.ar.md)
@@ -75,17 +71,13 @@ FoxHole VPN是适用于Android 7及更高版本的简洁VPN客户端。导入VPN
 
 <a id="whats-new"></a>
 
-> **🆕 更新内容 - 1.0.7 Stable**
+> **🆕 更新内容 - 1.1.0**
 >
-> - 性能改进
-> - 更新了应用主屏幕
-> - 在夜间主题下，小组件使用深色配色
-> - 可以在“帮助”中隐藏提示
-> - 更新了路由器管理功能
-> - 回到家庭网络时，家庭 VPN 可以暂停连接，离开后可自动重新连接
-> - 更新并改进了应用界面
-> - 更新了主屏幕小组件的外观
-> - 新增紧凑型按钮小组件
+> - 新增应用主题。
+> - 路由器管理界面新增动画。
+> - 可通过 Android 快捷设置中的 VPN 图块连接或断开 VPN。更新了通知和操作图标。
+> - 更新了“家庭网络”和“VPN 客户端”页面。
+> - 现在可以操作路由器的交互式 3D 模型，查看活动端口和 Wi-Fi 无线模块、VPN 模式、绕过规则、延迟、速度和负载。需要 FoxHole OpenWrt API 1.1.0 或更高版本。
 
 [应用更新连续性与限制](app-update-continuation.md).
 
@@ -101,12 +93,14 @@ FoxHole VPN是适用于Android 7及更高版本的简洁VPN客户端。导入VPN
 
 Obtainium · ARM64。其他架构请在[GitHub Releases](https://github.com/foxhole-team/foxhole-vpn/releases)选择APK。
 
-<p align="center">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="主页">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="路由场景">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_openwrt.png" width="24%" alt="OpenWrt">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="设置">
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><a href="../media/readme/zh-CN/00_main.png"><img src="../media/readme/zh-CN/00_main.png" width="168" alt="FoxHole VPN"><br>FoxHole VPN</a></td>
+    <td align="center"><a href="../media/readme/zh-CN/01_scenarios.png"><img src="../media/readme/zh-CN/01_scenarios.png" width="168" alt="路由"><br>路由</a></td>
+    <td align="center"><a href="../media/readme/zh-CN/02_openwrt.png"><img src="../media/readme/zh-CN/02_openwrt.png" width="168" alt="FoxHole OpenWrt"><br>FoxHole OpenWrt</a></td>
+    <td align="center"><a href="../media/readme/zh-CN/03_settings.png"><img src="../media/readme/zh-CN/03_settings.png" width="168" alt="设置"><br>设置</a></td>
+  </tr>
+</table>
 
 ## 🤖 支持的平台
 

@@ -3,10 +3,10 @@ package com.foxhole.vpn.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,7 +25,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -68,9 +67,10 @@ internal fun VpnRouterPackageUpdates(
     loadNotes: suspend (String) -> String? = com.foxhole.vpn.router.RouterPackageReleaseNotes::read
 ) {
     val status = state.status
-    val autoLabel = stringResource(R.string.router_updates_auto)
     val checked = status?.autoUpdate?.enabled == true
-    RouterAutoUpdateRow(state, enabled, onAuto, autoLabel, checked)
+    RouterAutoUpdateRow(state, enabled, onAuto, checked)
+    androidx.compose.material3.HorizontalDivider()
+    androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
     val target = status?.availableVersion?.takeIf {
         status.availability == RouterUpdateAvailability.AVAILABLE && !state.deviceCheckedCurrent
     }
@@ -80,7 +80,16 @@ internal fun VpnRouterPackageUpdates(
     val statusLabel = packageUpdateLabel(failure, state, checking)
     val hasResult = hasPackageCheckResult(checking, state, failure)
     val available = statusLabel == R.string.router_updates_available
-    RouterPackageResult(state, failure, statusLabel, hasResult, available)
+    // Storage admission is still enforced by the router.
+    if (failure != RouterUpdateFailureReason.NO_SPACE) {
+        RouterPackageResult(
+            state,
+            failure,
+            statusLabel,
+            hasResult,
+            available
+        )
+    }
     RouterUpdatedVersionNotes(loadNotes, status, target)
     val progress = state.job?.progress?.takeIf { it.running && it.operation == RouterUpdateOperation.APPLY }
         ?: status?.activeAutomaticJob?.takeIf { it.running && it.operation == RouterUpdateOperation.APPLY }
@@ -123,7 +132,7 @@ private fun AvailableUpdatePanel(colors: VpnColors, tint: Color, available: Bool
             Text(
                 stringResource(
                     if (available) R.string.router_package_update_required else R.string.router_updates_current
-                ),
+                ).uppercase(java.util.Locale.ROOT),
                 style = MaterialTheme.typography.titleSmall,
                 color = colors.foreground
             )
@@ -182,13 +191,13 @@ internal fun VpnRouterPackageUpdateFooter(
 ) {
     val checkingNow = isCheckingPackage(checking, state)
     val refresh = needsStatusRefresh(state)
-    androidx.compose.material3.Button(
+    com.foxhole.vpn.ui.VpnSoftAction(
         colors = vpnUpdateCheckColors(),
         onClick = when { state.canApply -> onApply
             refresh -> onRefresh
             else -> onCheck },
         enabled = enabled && !checkingNow && (state.canApply || refresh || state.canCheck),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+        modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight)
     ) {
         Text(
             stringResource(
@@ -262,22 +271,15 @@ private fun RouterAutoUpdateRow(
     state: RouterUpdateControlState,
     enabled: Boolean,
     onAuto: (Boolean) -> Unit,
-    autoLabel: String,
     checked: Boolean,
 ) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(
-            checked,
-            enabled = enabled && state.canSetAuto,
-            role = Role.Switch,
-            onValueChange = onAuto
-        ),
-        verticalAlignment = Alignment.CenterVertically
+    val active = enabled && state.canSetAuto
+    VpnSettingsItemRow(
+        R.string.router_updates_auto,
+        R.drawable.lin_refresh,
+        modifier = Modifier.toggleable(checked, enabled = active, role = Role.Switch, onValueChange = onAuto)
     ) {
-        Text(autoLabel, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Box(Modifier.clearAndSetSemantics {}) {
-            RouterSettingsSwitch(checked = checked, onCheckedChange = onAuto, enabled = enabled && state.canSetAuto)
-        }
+        RouterSettingsSwitch(checked, onCheckedChange = null, enabled = active)
     }
 }
 
@@ -296,7 +298,7 @@ private fun RouterPackageResult(
         if (available) Text(stringResource(statusLabel), style = MaterialTheme.typography.bodyMedium)
     } else {
         Text(
-            stringResource(statusLabel),
+            stringResource(statusLabel).uppercase(java.util.Locale.ROOT),
             style = MaterialTheme.typography.titleSmall,
             color = if (failure != null || state.unreachable) MaterialTheme.colorScheme.error else androidx.compose.material3.LocalContentColor.current,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
@@ -315,7 +317,10 @@ private fun RouterUpdatedVersionNotes(
             val body = androidx.compose.runtime.produceState<String?>(null) {
                 value = loadNotes(target).orEmpty()
             }.value
-            Text(stringResource(R.string.router_package_release_notes), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.router_package_release_notes).uppercase(java.util.Locale.ROOT),
+                style = MaterialTheme.typography.titleSmall
+            )
             Text(
                 body?.ifBlank { stringResource(R.string.router_package_notes_unavailable) }
                     ?: stringResource(R.string.router_package_notes_loading),

@@ -14,10 +14,8 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +39,8 @@ import com.foxhole.vpn.router.RouterEngineOperation
 import com.foxhole.vpn.router.RouterEnginePlan
 import com.foxhole.vpn.router.RouterEngineStorage
 import com.foxhole.vpn.router.RouterInstallProtocol
+import com.foxhole.vpn.ui.VpnSoftSecondaryAction as OutlinedButton
+import com.foxhole.vpn.ui.motion.SheetIconButton as IconButton
 
 @Composable
 internal fun VpnRouterProtocolsList(
@@ -76,7 +76,7 @@ internal fun VpnRouterProtocolsList(
         if (installed.isNotEmpty()) {
             item {
                 Text(
-                    stringResource(R.string.router_engines_installed),
+                    stringResource(R.string.router_engines_installed).uppercase(java.util.Locale.ROOT),
                     Modifier.semantics { heading() },
                     style = MaterialTheme.typography.titleMedium
                 )
@@ -276,7 +276,7 @@ private fun AvailableProtocolPicker(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            stringResource(R.string.router_engines_add),
+            stringResource(R.string.router_engines_add).uppercase(java.util.Locale.ROOT),
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleMedium
         )

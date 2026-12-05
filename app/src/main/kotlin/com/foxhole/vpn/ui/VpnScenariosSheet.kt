@@ -4,24 +4,17 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.os.Build
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -31,18 +24,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -53,12 +40,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
@@ -75,10 +58,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.foxhole.vpn.R
@@ -94,81 +75,22 @@ import com.foxhole.vpn.withWebRule
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.foxhole.vpn.ui.VpnSoftAction as Button
+import com.foxhole.vpn.ui.VpnSoftSecondaryAction as OutlinedButton
+import com.foxhole.vpn.ui.motion.SheetIconButton as IconButton
 
 @Composable
-private fun RoutingViewToggle(websites: Boolean, busy: Boolean, onToggle: () -> Unit) {
-    val colors = LocalVpnColors.current
-    val position = animateFloatAsState(
-        targetValue = if (websites) 1f else 0f,
-        animationSpec = spring(dampingRatio = 1f, stiffness = 500f),
-        label = "routingViewPosition",
+private fun RoutingViewToggle(websites: Boolean, busy: Boolean, onToggle: (Boolean) -> Unit) {
+    VpnIconToggle(
+        checked = websites,
+        enabled = !busy,
+        first = IconToggleOption(R.drawable.lin_apps, stringResource(R.string.vpn_routing_view_applications)),
+        second = IconToggleOption(R.drawable.lin_world_www, stringResource(R.string.vpn_routing_view_websites)),
+        modifier = Modifier.testTag("vpn-routing-view"),
+        indicatorModifier = Modifier.testTag("vpn-routing-track"),
+        busy = busy,
+        onChange = onToggle,
     )
-    val shape = RoundedCornerShape(50)
-    val presses = remember { MutableInteractionSource() }
-    val applications = stringResource(R.string.vpn_routing_view_applications)
-    val addresses = stringResource(R.string.vpn_routing_view_websites)
-    Box(
-        Modifier.size(width = 64.dp, height = 48.dp).testTag("vpn-routing-view")
-            .toggleable(
-                value = websites,
-                enabled = !busy,
-                role = Role.Switch,
-                interactionSource = presses,
-                indication = null,
-                onValueChange = { onToggle() }
-            )
-            .semantics {
-                contentDescription = "$applications / $addresses"
-                stateDescription = if (websites) addresses else applications
-            }
-    ) {
-        Box(
-            Modifier.align(Alignment.CenterEnd).size(width = 56.dp, height = 24.dp)
-                .testTag("vpn-routing-track").clip(shape).background(colors.panel)
-                .border(1.dp, if (colors.monochrome) colors.foreground else colors.border, shape)
-                .indication(presses, ripple())
-        ) {
-            Box(
-                Modifier.matchParentSize().padding(2.dp).clip(shape).drawBehind {
-                    val fraction = position.value.coerceIn(0f, 1f)
-                    val travel = size.width / 2
-                    val center = travel * (0.5f + if (layoutDirection == LayoutDirection.Rtl) 1f - fraction else fraction)
-                    val halfWidth = travel / 2 + 4f * fraction * (1f - fraction) * 2.dp.toPx()
-                    drawRoundRect(
-                        colors.foreground,
-                        Offset(center - halfWidth, 0f),
-                        Size(halfWidth * 2, size.height),
-                        CornerRadius(size.height / 2)
-                    )
-                }
-            )
-            Row(Modifier.matchParentSize()) {
-                for (web in listOf(false, true)) {
-                    val selected = web == websites
-                    val tint by animateColorAsState(
-                        if (selected) colors.background else colors.muted,
-                        label = "routingViewIcon"
-                    )
-                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                        if (busy && selected) {
-                            CircularProgressIndicator(
-                                Modifier.size(16.dp),
-                                color = tint,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(
-                                painterResource(if (web) R.drawable.lin_world_www else R.drawable.lin_apps),
-                                null,
-                                Modifier.size(20.dp),
-                                tint
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable
@@ -204,31 +126,32 @@ internal fun VpnScenariosSheet(
         R.drawable.lin_apps,
         busy = busy,
         compactHeader = true,
-        actionsEndInset = 14.dp,
         scrollableBody = true,
         footer = {
             ScenarioSheetFooter(enabled, ui, showPickerBinding, showWebsiteInputBinding)
         },
         actions = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RoutingViewToggle(ui.webView, busy) {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    ui.webView = !ui.webView
-                }
                 if (ui.webView) {
                     VpnRouterHelpButton(
                         R.string.vpn_web_rules,
                         R.string.vpn_web_rules_help,
                         actionStyle = true,
-                        helpContent = { VpnWebsiteMaskHelp() }
+                        helpContent = { VpnWebsiteMaskHelp() },
+
                     )
                 } else {
                     VpnRouterHelpButton(
                         R.string.vpn_app_rules,
                         R.string.vpn_scenarios_help,
                         actionStyle = true,
-                        helpContent = { VpnApplicationRoutingHelp() }
+                        helpContent = { VpnApplicationRoutingHelp() },
+
                     )
+                }
+                RoutingViewToggle(ui.webView, busy) { websites ->
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    ui.webView = websites
                 }
                 IconButton(onClick = onSettings, enabled = !busy, modifier = Modifier.size(48.dp)) {
                     Icon(painterResource(R.drawable.lin_settings), stringResource(R.string.vpn_scenario_settings))
@@ -247,7 +170,7 @@ internal fun VpnScenariosSheet(
             ) {
                 Icon(painterResource(R.drawable.lin_apps), null, Modifier.size(20.dp))
                 Text(
-                    stringResource(R.string.vpn_app_rules),
+                    stringResource(R.string.vpn_app_rules).uppercase(java.util.Locale.ROOT),
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.titleSmall
                 )
@@ -631,7 +554,7 @@ private fun ScenarioApplicationPicker(
                     colors = vpnNeutralOutlinedButtonColors(),
                     onClick = onSystemPicker,
                     enabled = enabled,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight)
                 ) {
                     Text(stringResource(R.string.vpn_scenario_system_picker))
                 }
@@ -704,9 +627,9 @@ private fun ScenarioPickerAppRow(
         }
     }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp)
+        Modifier.fillMaxWidth().heightIn(min = 72.dp)
             .clickable(enabled = enabled, role = Role.Checkbox) { select(!selected) }
-            .padding(horizontal = 4.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -754,15 +677,11 @@ private fun ScenarioSheetFooter(
 ) {
     var showPicker by showPickerBinding
     var showWebsiteInput by showWebsiteInputBinding
-    val addColor = if (LocalVpnColors.current.monochrome) LocalVpnColors.current.foreground else routerConnectColor()
     OutlinedButton(
         onClick = { if (ui.webView) showWebsiteInput = true else showPicker = true },
         enabled = enabled,
-        border = BorderStroke(1.dp, if (enabled) addColor else LocalVpnColors.current.border),
-        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = addColor),
-        modifier = Modifier.fillMaxWidth().padding(
-            top = 16.dp
-        ).heightIn(min = 56.dp).testTag("vpn-add-application")
+        colors = vpnNeutralOutlinedButtonColors(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight).testTag("vpn-add-application")
     ) {
         Icon(painterResource(R.drawable.lin_plus), null, Modifier.size(20.dp))
         Text(
@@ -794,7 +713,7 @@ private fun ConfirmScenarioRemoval(
                         onClick = {
                             removing = null
                         },
-                        modifier = Modifier.weight(1f).heightIn(min = 56.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight)
                     ) {
                         Text(stringResource(R.string.vpn_cancel))
                     }
@@ -810,7 +729,7 @@ private fun ConfirmScenarioRemoval(
                                 )
                             }
                         },
-                        modifier = Modifier.weight(1f).heightIn(min = 56.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight)
                     ) {
                         Text(stringResource(R.string.vpn_scenario_confirm_action))
                     }
@@ -841,7 +760,7 @@ private fun ConfirmScenarioSelection(
                         onClick = {
                             pending = null
                         },
-                        modifier = Modifier.weight(1f).heightIn(min = 56.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight)
                     ) {
                         Text(stringResource(R.string.vpn_cancel))
                     }
@@ -859,7 +778,7 @@ private fun ConfirmScenarioSelection(
                                 current.copy(mode = target.mode, defaultThroughVpn = target.defaultThroughVpn)
                             }
                         },
-                        modifier = Modifier.weight(1f).heightIn(min = 56.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight)
                     ) {
                         Text(stringResource(R.string.vpn_scenario_confirm_action))
                     }

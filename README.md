@@ -15,10 +15,6 @@ FoxHole VPN is a simple VPN client for Android 7 and later. Import a profile fro
     >
 </p>
 
-<p align="center">
-  <a href="https://foxhole-team.github.io/foxhole-guide/"><img src="media/open-guide.svg" alt="Open FoxHole Guide" width="224" height="40"></a>
-</p>
-
 <div align="center">
 
 [🇬🇧 **English**](README.md) · [🇷🇺 Русский](docs/README.ru.md) · [🇩🇪 Deutsch](docs/README.de.md) · [🇫🇷 Français](docs/README.fr.md) · [🇪🇸 Español](docs/README.es.md) · [🇯🇵 日本語](docs/README.ja.md) · [🇨🇳 简体中文](docs/README.zh-CN.md) · [🇸🇦 العربية](docs/README.ar.md)
@@ -82,17 +78,13 @@ Import transfers supported connection parameters. Clash/mihomo routing rules and
 
 <a id="whats-new"></a>
 
-> **🆕 What's new - 1.0.7 Stable**
+> **🆕 What's new - 1.1.0**
 >
-> - Performance improvements
-> - Updated the app’s home screen
-> - Widgets use a dark palette in the Night theme
-> - You can hide hints in Help
-> - Updated router management
-> - Home VPN can pause when you return to your home network and reconnect when you leave
-> - Updated and improved the app interface
-> - Updated the appearance of home screen widgets
-> - Added a compact button widget
+> - Added new app themes.
+> - Added an animation to the router management screen.
+> - The VPN Quick Settings tile on Android connects and disconnects the VPN. Updated notification and action icons.
+> - Updated the Home network and VPN clients sections.
+> - You can now interact with a 3D model of your router to see active ports and Wi-Fi radios, VPN mode, bypass rules, latency, speed and load. Requires FoxHole OpenWrt API 1.1.0 or later.
 
 [App update continuity and limits](docs/app-update-continuation.md).
 
@@ -108,12 +100,14 @@ Android 7 (API 24) or later is required. Choose the APK architecture listed in t
 
 Obtainium · ARM64. For other architectures, choose an APK in [GitHub Releases](https://github.com/foxhole-team/foxhole-vpn/releases).
 
-<p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="Home">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="Routing scenarios">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02_openwrt.png" width="24%" alt="OpenWrt">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="Settings">
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><a href="media/readme/en/00_main.png"><img src="media/readme/en/00_main.png" width="168" alt="FoxHole VPN"><br>FoxHole VPN</a></td>
+    <td align="center"><a href="media/readme/en/01_scenarios.png"><img src="media/readme/en/01_scenarios.png" width="168" alt="Routing"><br>Routing</a></td>
+    <td align="center"><a href="media/readme/en/02_openwrt.png"><img src="media/readme/en/02_openwrt.png" width="168" alt="FoxHole OpenWrt"><br>FoxHole OpenWrt</a></td>
+    <td align="center"><a href="media/readme/en/03_settings.png"><img src="media/readme/en/03_settings.png" width="168" alt="Settings"><br>Settings</a></td>
+  </tr>
+</table>
 
 ## 🤖 Supported platforms
 

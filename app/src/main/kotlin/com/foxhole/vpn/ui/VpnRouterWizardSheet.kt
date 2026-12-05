@@ -2,7 +2,6 @@ package com.foxhole.vpn.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,12 +19,10 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.maxLength
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,6 +64,7 @@ import com.foxhole.vpn.router.RouterWizardPath
 import com.foxhole.vpn.router.RouterWizardStage
 import com.foxhole.vpn.router.RouterWizardState
 import kotlinx.coroutines.launch
+import com.foxhole.vpn.ui.VpnSoftSecondaryAction as OutlinedButton
 
 @Composable
 internal fun VpnRouterWizardSheet(
@@ -193,6 +191,11 @@ private fun RouterInitialPinFields(pin: TextFieldState, repeat: TextFieldState, 
             inputTransformation = InputTransformation.maxLength(ROUTER_PIN_DIGITS),
             textObfuscationMode = TextObfuscationMode.Hidden,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
+            labelPosition = androidx.compose.material3.TextFieldLabelPosition.Attached(
+                minimizedAlignment = Alignment.CenterHorizontally,
+                expandedAlignment = Alignment.CenterHorizontally,
+            ),
             label = { Text(stringResource(label)) },
         )
     }
@@ -200,12 +203,11 @@ private fun RouterInitialPinFields(pin: TextFieldState, repeat: TextFieldState, 
 
 @Composable
 private fun RouterFullButton(label: Int, enabled: Boolean, onClick: () -> Unit) {
-    OutlinedButton(
+    VpnSoftAction(
         onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight),
         enabled = enabled,
-        border = BorderStroke(1.5.dp, routerConnectColor()),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = routerConnectColor())
+        colors = vpnNeutralButtonColors()
     ) {
         Text(stringResource(label))
     }
@@ -271,7 +273,10 @@ private fun VpnRouterInstallSummary(state: RouterWizardState, catalog: RouterIns
     val showServer = catalog?.schema == 2
     val showUpdates = state.path == RouterWizardPath.SETUP
     val protocols = RouterInstallProtocol.entries.filter { it in state.installSelection?.protocols.orEmpty() }
-    Text(stringResource(R.string.router_review_install_summary), style = MaterialTheme.typography.titleMedium)
+    Text(
+        stringResource(R.string.router_review_install_summary).uppercase(java.util.Locale.ROOT),
+        style = MaterialTheme.typography.titleMedium
+    )
     VpnRouterReviewTable(
         rows = listOfNotNull(
             "OpenWrt" to state.openWrtVersion,
@@ -345,13 +350,13 @@ private fun RouterWizardContent(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Image(
-                        painterResource(vpnFoxArtwork()),
+                        com.foxhole.vpn.ui.launcher.foxCoatPainter(),
                         null,
                         Modifier.size(if (compact) 48.dp else 68.dp),
                         contentScale = ContentScale.Fit
                     )
                     Text(
-                        stringResource(R.string.router_login_brand),
+                        stringResource(R.string.router_login_brand).uppercase(java.util.Locale.ROOT),
                         Modifier.fillMaxWidth(),
                         style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center,
@@ -376,7 +381,7 @@ private fun RouterWizardContent(
                     ) {
                         Icon(painterResource(icon), null, Modifier.size(20.dp))
                         Text(
-                            stringResource(title),
+                            stringResource(title).uppercase(java.util.Locale.ROOT),
                             Modifier.then(if (addressEntry) Modifier else Modifier.weight(1f)).semantics { heading() },
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 2,
@@ -541,7 +546,7 @@ private fun ColumnScope.RouterWizardCompatibilityDetails(
     installationCatalog: RouterInstallCatalog?,
 ) {
     Text(
-        stringResource(R.string.router_setup_compatibility_title),
+        stringResource(R.string.router_setup_compatibility_title).uppercase(java.util.Locale.ROOT),
         style = MaterialTheme.typography.titleMedium
     )
     val versions = (
@@ -659,7 +664,7 @@ private fun ColumnScope.RouterWizardCompleted(
     state: RouterWizardState,
 ) {
     Text(
-        stringResource(R.string.vpn_router_connected),
+        stringResource(R.string.vpn_router_connected).uppercase(java.util.Locale.ROOT),
         style = MaterialTheme.typography.titleMedium
     )
     if (state.remoteProfileCreated) {
@@ -694,7 +699,7 @@ private fun RouterWizardSearch(
             OutlinedButton(
                 colors = vpnNeutralOutlinedButtonColors(),
                 onClick = { editAddress() },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight)
             ) {
                 Icon(painterResource(R.drawable.lin_edit), null, Modifier.size(20.dp))
                 Text(stringResource(R.string.router_review_enter_manually), Modifier.padding(start = 8.dp))
@@ -703,7 +708,7 @@ private fun RouterWizardSearch(
             OutlinedButton(
                 colors = vpnNeutralOutlinedButtonColors(),
                 onClick = onBack ?: onClose ?: LocalVpnSheetClose.current,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight)
             ) {
                 Text(stringResource(R.string.router_discovery_cancel))
             }
@@ -877,13 +882,13 @@ private fun RouterCompatibilityActions(
         OutlinedButton(
             colors = vpnNeutralOutlinedButtonColors(),
             onClick = onBack ?: onClose ?: LocalVpnSheetClose.current,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+            modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight)
         ) { Text(stringResource(R.string.router_discovery_cancel)) }
         OutlinedButton(
             colors = vpnNeutralOutlinedButtonColors(),
             onClick = { actions.confirmCompatibility?.invoke() },
             enabled = enabled && actions.confirmCompatibility != null,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+            modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight)
         ) { Text(stringResource(R.string.router_discovery_continue)) }
     }
 }

@@ -138,7 +138,7 @@ class VpnQuickSettingsTileService : TileService() {
         val label = localized.getString(R.string.vpn_notification_title)
         val status = localized.getString(presentation.statusRes)
         tile.label = label
-        tile.icon = Icon.createWithResource(this, R.drawable.ic_qs_tile)
+        tile.icon = Icon.createWithResource(this, R.drawable.qs_vpn)
         if (Build.VERSION.SDK_INT >= 29) tile.subtitle = status
         tile.contentDescription = "$label, $status"
         tile.state = when {

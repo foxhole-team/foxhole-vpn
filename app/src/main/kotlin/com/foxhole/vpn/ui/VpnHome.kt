@@ -1,6 +1,7 @@
 package com.foxhole.vpn.ui
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -12,14 +13,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -27,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -39,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.HorizontalAlignmentLine
@@ -50,16 +54,21 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -76,6 +85,9 @@ import com.foxhole.vpn.appupdates.VpnAppUpdateState
 import com.foxhole.vpn.disconnectionComplete
 import com.foxhole.vpn.showsRuntimeStatus
 import com.foxhole.vpn.storage.reserveStartupExpiry
+import com.foxhole.vpn.ui.motion.SoftActionSurface
+import com.foxhole.vpn.ui.motion.softButtonInk
+import com.foxhole.vpn.ui.motion.softButtonTone
 import com.foxhole.vpn.updates.VpnDataUpdatePhase
 import com.foxhole.vpn.updates.VpnDataUpdateState
 import com.foxhole.vpn.vpnScenarioStatusLabel
@@ -233,10 +245,10 @@ private fun VpnHomeGlobe(
         val outlineBottom = profileY + profile[ProfileOutlineBottom]
         val primaryY = maxOf(profileY + profile.height, (outlineBottom + height - primary.height) / 2)
         // Give the sky its own paint area. The notices, status and controls keep their measured positions.
-        val skyWidth = minOf(bounds.maxWidth + 16.dp.roundToPx(), (width * 1.34f).roundToInt())
+        val skyWidth = minOf(bounds.maxWidth + 16.dp.roundToPx(), (width * 1.48f).roundToInt())
         // Let the faded edge reach behind the toolbar when there is no update card.
-        val skyTop = if (notices.height == 0) -24.dp.roundToPx() else top
-        val skyBottom = minOf(height, statusY - 2.dp.roundToPx()).coerceAtLeast(skyTop)
+        val skyTop = if (notices.height == 0) -44.dp.roundToPx() else top
+        val skyBottom = minOf(height, profileY + profile.height / 2).coerceAtLeast(skyTop)
         skyViewport.value = StarViewport(width, globeY - skyTop + width * GlobeCenterYFraction)
         val sky = children[5].measure(Constraints.fixed(skyWidth, skyBottom - skyTop))
         layout(bounds.maxWidth, height) {
@@ -285,14 +297,23 @@ private fun VpnHomeUpdates(
 
 @Composable
 private fun VpnHomeProfile(state: VpnUiState, onProfiles: () -> Unit) {
+    VpnProfileChoiceButton(
+        state.selectedProfile?.name ?: stringResource(if (state.profiles.isEmpty()) R.string.vpn_profile_none else R.string.vpn_profile_select),
+        state.isReady,
+        onProfiles
+    )
+}
+
+@Composable
+internal fun VpnProfileChoiceButton(label: String, enabled: Boolean, onClick: () -> Unit) {
     val colors = LocalVpnColors.current
     val nameStyle = MaterialTheme.typography.titleMedium
     val presses = remember { MutableInteractionSource() }
-    val openProfile = vpnConnectionButtonClick(state.isReady, onProfiles)
+    val openProfile = vpnConnectionButtonClick(enabled, onClick)
     Box(
         Modifier.heightIn(min = 48.dp).testTag("vpn-home-profile")
             .clickable(
-                enabled = state.isReady,
+                enabled = enabled,
                 role = Role.Button,
                 interactionSource = presses,
                 indication = null,
@@ -307,7 +328,9 @@ private fun VpnHomeProfile(state: VpnUiState, onProfiles: () -> Unit) {
                     layout(outline.width, outline.height, mapOf(ProfileOutlineBottom to outline.height)) {
                         outline.placeRelative(0, 0)
                     }
-                }.clip(CircleShape).background(colors.background)
+                }.clip(
+                    CircleShape
+                ).background(if (LocalVpnSystemPalette.current) colors.panel else colors.background)
                 .border(
                     1.dp,
                     if (colors.monochrome) colors.foreground else colors.border,
@@ -317,7 +340,7 @@ private fun VpnHomeProfile(state: VpnUiState, onProfiles: () -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             Text(
-                state.selectedProfile?.name ?: stringResource(if (state.profiles.isEmpty()) R.string.vpn_profile_none else R.string.vpn_profile_select),
+                label,
                 style = nameStyle.copy(
                     lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
                         alignment = androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
@@ -339,39 +362,95 @@ private fun VpnHomePrimary(state: VpnUiState, onPrimary: () -> Unit) {
     val action = stringResource(primaryLabel(state))
     val stoppingAction = primaryAction(state) == VpnPrimaryAction.DISCONNECT
     val enabled = primaryActionEnabled(state)
-    Button(
-        onClick = vpnConnectionButtonClick(enabled, onPrimary),
-        enabled = enabled,
-        modifier = Modifier.fillMaxSize().testTag("vpn-home-primary").semantics {
-            contentDescription = action
-            stateDescription = status
-        },
-        shape = CircleShape,
-        contentPadding = PaddingValues(0.dp),
-        colors = vpnPrimaryButtonColors(stoppingAction),
-    ) {
+    VpnPowerButton(
+        action,
+        status,
+        stoppingAction,
+        enabled,
+        Modifier.fillMaxSize().testTag("vpn-home-primary"),
+        busy = state.phase in setOf(VpnPhase.CONNECTING, VpnPhase.VALIDATING, VpnPhase.STOPPING),
+        onClick = onPrimary
+    )
+}
+
+@Composable
+internal fun VpnPowerButton(
+    action: String,
+    status: String,
+    stoppingAction: Boolean,
+    enabled: Boolean,
+    modifier: Modifier,
+    busy: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val system = LocalVpnSystemPalette.current
+    val click = vpnConnectionButtonClick(enabled, onClick)
+    val target = modifier.semantics {
+        contentDescription = action
+        stateDescription = status
+        if (busy) progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+    }
+    val symbol: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {
         Icon(
             painterResource(if (stoppingAction) R.drawable.lin_player_stop else R.drawable.lin_player_play),
             contentDescription = null,
-            modifier = Modifier.fillMaxSize(.55f)
+            tint = LocalContentColor.current,
+            modifier = Modifier.fillMaxSize(if (system) .55f else .37f).offset(y = if (busy) (-4).dp else 0.dp),
+        )
+        if (busy) VpnPowerDots(LocalContentColor.current, Modifier.align(Alignment.Center).offset(y = 18.dp))
+    }
+    if (system) {
+        val scheme = MaterialTheme.colorScheme
+        Button(
+            onClick = click,
+            modifier = target,
+            enabled = enabled,
+            shape = CircleShape,
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                containerColor = if (stoppingAction) scheme.error else scheme.primary,
+                contentColor = if (stoppingAction) scheme.onError else scheme.onPrimary,
+            ),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center, content = symbol)
+        }
+    } else {
+        val colors = LocalVpnColors.current
+        val tint = if (stoppingAction) vpnDeleteColor() else MaterialTheme.colorScheme.primary
+        val face = softButtonTone(colors.panel, tint, highlighted = stoppingAction || busy)
+        SoftActionSurface(
+            onClick = click,
+            face = face,
+            ink = softButtonInk(face, if (enabled) tint else colors.muted),
+            enabled = enabled,
+            modifier = target,
+            shape = CircleShape,
+            content = symbol,
         )
     }
-    /* Previous labeled control kept for design comparison.
-    Spacer(Modifier.height(6.dp))
-    val status = stringResource(statusLabel(state.phase))
-    val stoppingAction = primaryAction(state) == VpnPrimaryAction.DISCONNECT
-    Button(
-        onClick = onPrimary,
-        enabled = primaryActionEnabled(state),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp).semantics { stateDescription = status },
-        colors = vpnPrimaryButtonColors(stoppingAction),
-    ) {
-        Icon(painterResource(if (stoppingAction) R.drawable.lin_player_stop else R.drawable.lin_player_play),
-            contentDescription = null, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.size(5.dp))
-        Text(stringResource(primaryLabel(state)), style = MaterialTheme.typography.labelLarge)
+}
+
+@Composable
+private fun VpnPowerDots(color: Color, modifier: Modifier) {
+    val progress = androidx.compose.animation.core.rememberInfiniteTransition(label = "power-state")
+        .animateFloat(
+            0f,
+            1f,
+            androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing)
+            ),
+            label = "dots"
+        )
+    androidx.compose.foundation.Canvas(modifier.size(20.dp, 7.dp)) {
+        for (i in 0..2) {
+            val alpha = if ((progress.value * 3f).toInt() % 3 == i) 1f else .32f
+            drawCircle(
+                color.copy(alpha = alpha),
+                size.height * .25f,
+                androidx.compose.ui.geometry.Offset((i + .5f) * size.width / 3f, center.y)
+            )
+        }
     }
-     */
 }
 
 @Composable
@@ -533,49 +612,52 @@ private fun VpnDataUpdateStatus(state: VpnDataUpdateState, onClick: () -> Unit) 
 }
 
 @Composable
-internal fun VpnBrand() {
-    val first = "FOXHOLE"
-    val second = "VPN"
-    val gap = 6.dp
+internal fun vpnBrandLabel(): AnnotatedString {
     val colors = LocalVpnColors.current
     val secondary = when {
+        LocalVpnPalette.current != null -> MaterialTheme.colorScheme.primary
         colors.monochrome -> MaterialTheme.colorScheme.secondary
         !colors.light -> Color(0xFFF07A14)
         else -> colors.muted
     }
-    val base = MaterialTheme.typography.titleLarge
-    val measurer = rememberTextMeasurer()
-    val words = remember(base, measurer) {
-        listOf(first, second).sumOf { measurer.measure(it, base, maxLines = 1, softWrap = false).size.width }
+    return remember(secondary) {
+        buildAnnotatedString {
+            append("FOXHOLE ")
+            withStyle(SpanStyle(color = secondary)) { append("VPN") }
+        }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
-        Image(
-            painterResource(vpnFoxArtwork()),
-            contentDescription = null,
-            modifier = Modifier.size(24.dp).testTag("vpn-home-brand-logo"),
-        )
-        BoxWithConstraints(Modifier.weight(1f).clearAndSetSemantics { text = AnnotatedString("FOXHOLE VPN") }) {
-            val room = with(LocalDensity.current) { (constraints.maxWidth - gap.roundToPx() - 2).coerceAtLeast(1) }
-            val factor = (room.toFloat() / words.coerceAtLeast(1)).coerceIn(.1f, 1f)
+}
+
+@Composable
+internal fun VpnBrand() {
+    val label = vpnBrandLabel()
+    val base = vpnBrandTitleStyle()
+    val measurer = rememberTextMeasurer()
+    val wordWidth = remember(label, base, measurer) {
+        measurer.measure(label, base, maxLines = 1, softWrap = false).size.width
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.offset(y = (-3).dp).size(33.dp).clipToBounds().testTag("vpn-home-brand-logo"),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                com.foxhole.vpn.ui.launcher.foxCoatPainter(),
+                contentDescription = null,
+                modifier = Modifier.requiredSize(35.dp)
+            )
+        }
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val factor = (constraints.maxWidth.toFloat() / wordWidth.coerceAtLeast(1)).coerceIn(.1f, 1f)
             val style = base.copy(fontSize = base.fontSize * factor, lineHeight = base.lineHeight * factor)
-            Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    first,
-                    Modifier.alignByBaseline(),
-                    style = style,
-                    color = colors.foreground,
-                    maxLines = 1,
-                    softWrap = false
-                )
-                Text(
-                    second,
-                    Modifier.alignByBaseline(),
-                    style = style,
-                    color = secondary,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
+            Text(
+                label,
+                Modifier.vpnCapitalCentered(style, label.text),
+                style = style,
+                color = LocalVpnColors.current.foreground,
+                maxLines = 1,
+                softWrap = false
+            )
         }
     }
 }

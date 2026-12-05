@@ -1,0 +1,3 @@
+<resources>
+    <string name="dns_provider_fallback_banner">VPN プロバイダーから DNS サーバーが提供されていません。%1$s を使用します。</string>
+</resources>

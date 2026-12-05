@@ -281,6 +281,6 @@ private fun RemoteViews.applyStatusFrame(localized: Context, widthDp: Int, dark:
     setInt(R.id.widget_status_background, "setImageAlpha", opacity * 255 / 100)
     setImageViewResource(
         R.id.widget_status_logo,
-        if (night) R.drawable.widget_night_ic_launcher_openwrt else R.drawable.fox_brand
+        if (night) R.drawable.fox_mark_night else R.drawable.fox_brand
     )
 }

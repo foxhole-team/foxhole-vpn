@@ -14,9 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,6 +30,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.foxhole.vpn.R
 import com.foxhole.vpn.ui.LocalVpnColors
+import com.foxhole.vpn.ui.VpnSoftAction as Button
+import com.foxhole.vpn.ui.VpnSoftSecondaryAction as OutlinedButton
 
 @Composable
 internal fun QrScanContent(
@@ -48,7 +48,7 @@ internal fun QrScanContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
-            stringResource(R.string.vpn_qr_title),
+            stringResource(R.string.vpn_qr_title).uppercase(java.util.Locale.ROOT),
             style = MaterialTheme.typography.titleLarge,
             color = colors.foreground,
             modifier = Modifier.semantics { heading() }
@@ -72,7 +72,7 @@ internal fun QrScanContent(
                 ) {
                     if (!state.permissionGranted) {
                         Text(
-                            stringResource(R.string.vpn_qr_camera_permission_title),
+                            stringResource(R.string.vpn_qr_camera_permission_title).uppercase(java.util.Locale.ROOT),
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.foreground
                         )

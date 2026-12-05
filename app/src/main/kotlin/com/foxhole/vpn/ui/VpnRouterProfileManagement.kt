@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,6 +22,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.foxhole.vpn.R
+import com.foxhole.vpn.ui.VpnSoftSecondaryAction as OutlinedButton
 
 @Composable
 internal fun VpnRouterProfileManagementContent(
@@ -46,7 +46,7 @@ internal fun VpnRouterProfileManagementContent(
             colors = vpnNeutralOutlinedButtonColors(),
             onClick = onImport,
             enabled = enabled && profile != null && !importing,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight)
         ) {
             if (importing) {
                 RouterPixelLoader(Modifier.size(18.dp))
@@ -71,7 +71,7 @@ internal fun VpnRouterProfileActionsFooter(enabled: Boolean, onShare: () -> Unit
         OutlinedButton(
             colors = vpnNeutralOutlinedButtonColors(),
             onClick = onShare,
-            modifier = Modifier.weight(1f).heightIn(min = 56.dp).fillMaxHeight(),
+            modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight).fillMaxHeight(),
             enabled = enabled
         ) {
             Icon(painterResource(R.drawable.router_review_share), null, Modifier.size(18.dp))
@@ -79,7 +79,7 @@ internal fun VpnRouterProfileActionsFooter(enabled: Boolean, onShare: () -> Unit
         }
         OutlinedButton(
             onClick = onRemove,
-            modifier = Modifier.weight(1f).heightIn(min = 56.dp).fillMaxHeight(),
+            modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight).fillMaxHeight(),
             enabled = enabled,
             border = BorderStroke(1.dp, vpnDeleteColor()),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = vpnDeleteColor())

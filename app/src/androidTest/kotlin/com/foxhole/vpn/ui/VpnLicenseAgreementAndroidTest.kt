@@ -12,13 +12,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
@@ -42,7 +44,7 @@ class VpnLicenseAgreementAndroidTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private fun text(id: Int) = context.getString(id)
 
-    @Test fun loadingAndUncheckedAgreementNeverComposeTheApp() {
+    @Test fun loadingAndShortTapNeverComposeTheApp() {
         val state = mutableStateOf(VpnLicenseState())
         var confirmations = 0
         compose.setContent {
@@ -53,13 +55,13 @@ class VpnLicenseAgreementAndroidTest {
         compose.onNodeWithText(text(R.string.vpn_license_loading).uppercase(context.resources.configuration.locales[0])).assertIsDisplayed()
         compose.onNodeWithText(APP_CONTENT).assertDoesNotExist()
         compose.runOnIdle { state.value = VpnLicenseState(loaded = true) }
-        compose.onNodeWithText(text(R.string.vpn_continue)).assertIsNotEnabled()
-        compose.onNodeWithText(text(R.string.vpn_license_accept)).performScrollTo().assertIsOff()
+        compose.awaitLicenseAction().assertIsEnabled().performClick()
+        compose.onNodeWithText(text(R.string.first_run_hold_hint)).assertIsDisplayed()
         compose.onNodeWithText(APP_CONTENT).assertDoesNotExist()
         compose.runOnIdle { assertEquals(0, confirmations) }
     }
 
-    @Test fun checkedContinueWaitsForCommittedConsentAndAllowsStorageRetry() {
+    @Test fun holdingAcceptWaitsForCommittedConsentAndAllowsStorageRetry() {
         val state = mutableStateOf(VpnLicenseState(loaded = true))
         val confirmations = mutableListOf<Boolean>()
         compose.setContent {
@@ -67,24 +69,22 @@ class VpnLicenseAgreementAndroidTest {
                 VpnLicenseGate(state.value, onAccept = { confirmations += it }, onClose = {}) { Text(APP_CONTENT) }
             }
         }
-        compose.onNodeWithText(text(R.string.vpn_license_accept)).performScrollTo().performClick().assertIsOn()
-        compose.onNodeWithText(text(R.string.vpn_continue)).assertIsEnabled().performClick()
+        compose.holdLicenseAction()
         compose.onNodeWithText(APP_CONTENT).assertDoesNotExist()
         compose.runOnIdle {
             assertEquals(listOf(true), confirmations)
             state.value = state.value.copy(saving = true)
         }
         compose.onNodeWithText(text(R.string.vpn_working)).assertIsNotEnabled()
-        compose.onNodeWithText(text(R.string.vpn_license_accept)).assertIsNotEnabled()
         compose.runOnIdle { state.value = state.value.copy(saving = false, storageError = true) }
         compose.onNodeWithText(text(R.string.vpn_license_storage_error)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.vpn_continue)).performClick()
+        compose.holdLicenseAction()
         compose.runOnIdle {
             assertEquals(listOf(true, true), confirmations)
             state.value = VpnLicenseState(loaded = true, accepted = true)
         }
         compose.onNodeWithText(APP_CONTENT).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.vpn_license_title)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.vpn_license_title), ignoreCase = true).assertDoesNotExist()
     }
 
     @Test fun componentLicensesAndBackCannotAcceptTheAgreement() {
@@ -96,17 +96,17 @@ class VpnLicenseAgreementAndroidTest {
                 }
             }
         }
+        compose.awaitLicenseAction()
         compose.onNodeWithText(text(R.string.vpn_license_open_licenses)).performScrollTo().performClick()
         compose.onNode(hasText("FoxHole Core") and hasClickAction()).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("flag-icons").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(APP_CONTENT).assertDoesNotExist()
         Espresso.pressBack()
-        compose.onNodeWithText(text(R.string.vpn_license_accept)).performScrollTo().assertIsOff()
-        compose.onNodeWithText(text(R.string.vpn_continue)).assertIsNotEnabled()
+        compose.awaitLicenseAction().assertIsEnabled()
         compose.runOnIdle { assertEquals(0, confirmations) }
     }
 
-    @Test fun restoringCheckedUiStateCannotRestoreUncommittedAcceptance() {
+    @Test fun restoringAnInterruptedHoldCannotRestoreUncommittedAcceptance() {
         val restoration = StateRestorationTester(compose)
         var confirmations = 0
         var closed = 0
@@ -117,9 +117,13 @@ class VpnLicenseAgreementAndroidTest {
                 }
             }
         }
-        compose.onNodeWithText(text(R.string.vpn_license_accept)).performScrollTo().performClick()
+        compose.awaitLicenseAction().performTouchInput {
+            down(center)
+            advanceEventTime(900)
+            cancel()
+        }
         restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithText(text(R.string.vpn_license_accept)).performScrollTo().assertIsOn()
+        compose.awaitLicenseAction().assertIsEnabled()
         compose.onNodeWithText(APP_CONTENT).assertDoesNotExist()
         Espresso.pressBack()
         compose.runOnIdle {
@@ -139,8 +143,7 @@ class VpnLicenseAgreementAndroidTest {
                 }
             }
         }
-        compose.onNodeWithText(text(R.string.vpn_license_accept)).performScrollTo().performClick()
-        compose.onNodeWithText(text(R.string.vpn_continue)).performScrollTo().assertIsDisplayed().assertIsEnabled()
+        compose.awaitLicenseAction().performScrollTo().assertIsDisplayed().assertIsEnabled()
         compose.onNodeWithText(text(R.string.vpn_license_open_licenses)).performScrollTo().performClick()
         compose.onNodeWithText("flag-icons").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(text(R.string.vpn_close)).assertDoesNotExist()
@@ -161,4 +164,17 @@ class VpnLicenseAgreementAndroidTest {
     private companion object {
         const val APP_CONTENT = "License test app content"
     }
+}
+
+
+internal fun ComposeTestRule.awaitLicenseAction(): androidx.compose.ui.test.SemanticsNodeInteraction {
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    val label = context.getString(R.string.first_run_accept_continue)
+    waitUntil(20_000) { onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
+    return onNodeWithText(label)
+}
+
+internal fun ComposeTestRule.holdLicenseAction() {
+    val holdDuration = maxOf(2_000L, android.view.ViewConfiguration.getLongPressTimeout().toLong()) + 100L
+    awaitLicenseAction().performTouchInput { longClick(durationMillis = holdDuration) }
 }

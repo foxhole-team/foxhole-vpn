@@ -460,7 +460,7 @@ class VpnUiAcceptanceAndroidTest {
             compose.onNodeWithText("Owned reset VLESS").assertIsDisplayed()
             compose.onNodeWithText("Owned reset Hysteria").assertIsDisplayed()
             if (openActions) openProfileActionsFromList(profile.name)
-            compose.swipeVpnSheetHandle()
+            compose.swipeVpnSheetFromTop()
             compose.onAllNodes(isDialog()).assertCountEquals(0)
             compose.onNodeWithText(profile.name).performClick()
             compose.onNodeWithContentDescription(context.getString(R.string.vpn_profile_expand_named, profile.name)).assertIsDisplayed()
@@ -469,7 +469,7 @@ class VpnUiAcceptanceAndroidTest {
             compose.onNodeWithContentDescription(context.getString(R.string.vpn_profile_expand_named, profile.name)).performClick()
             compose.onNodeWithText("Owned reset VLESS").assertIsDisplayed()
             compose.onNodeWithText("Owned reset Hysteria").assertIsDisplayed()
-            compose.swipeVpnSheetHandle()
+            compose.swipeVpnSheetFromTop()
         }
         compose.runOnIdle {
             assertEquals(profile.id, controller.state.value.selectedProfileId)
@@ -500,7 +500,7 @@ class VpnUiAcceptanceAndroidTest {
             openProfileActionsFromList(profile.name)
             compose.onNodeWithText(text(R.string.vpn_profile_copy)).performClick()
             compose.waitForIdle()
-            compose.swipeVpnSheetHandle()
+            compose.swipeVpnSheetFromTop()
             compose.onAllNodes(isDialog()).assertCountEquals(0)
         }
         compose.runOnIdle {

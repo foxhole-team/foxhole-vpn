@@ -125,7 +125,8 @@ class AndroidEngineDriver(
                 config.tun,
                 routing.webRules.isNotEmpty() || routing.blockedApplications.isNotEmpty(),
                 preparation.managedPacketDns,
-                preparation.dnsProofPlan
+                preparation.dnsProofPlan,
+                config.hasDefaultDnsFallback,
             )
             session = captured
             hooks?.onFrame?.invoke(captured)
@@ -453,6 +454,7 @@ class AndroidEngineDriver(
         private val nativeOpening = AtomicReference<CompletableDeferred<Unit>?>(null)
         private val nativeSettled = AtomicBoolean(true)
         private val dnsContinuation = AtomicReference<DnsContinuationLease?>(null)
+        override val hasDefaultDnsFallback: Boolean get() = frame.get()?.hasDefaultDnsFallback == true
         override val ownedNetworkHandle: Long? get() = frame.get()?.ownedNetworkHandle
 
         override suspend fun validate(): EngineLocation? = checkNotNull(frame.get()).validate()
@@ -665,6 +667,7 @@ class AndroidEngineDriver(
         private val websitePolicy: Boolean,
         val managedPacketDns: Boolean,
         private val dnsProofPlan: WireGuardDnsProofPlan?,
+        override val hasDefaultDnsFallback: Boolean,
     ) : EngineSession {
         var network: Network? = null
         override val ownedNetworkHandle: Long? get() = network?.networkHandle

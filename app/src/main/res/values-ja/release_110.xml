@@ -1,0 +1,7 @@
+<resources>
+    <string name="release_110_palette">アプリに新しいテーマを追加しました。</string>
+    <string name="release_110_nav">ルーター管理画面にアニメーションを追加しました。</string>
+    <string name="release_110_tiles">Android のクイック設定にある VPN タイルで、VPN の接続と切断ができます。通知と操作のアイコンも更新しました。</string>
+    <string name="release_110_home">「ホームネットワーク」と「VPN クライアント」の画面を更新しました。</string>
+    <string name="release_110_router">ルーターの 3D モデルを操作して、使用中のポートと Wi-Fi 無線モジュール、VPN モード、除外ルール、遅延、速度、負荷を確認できます。FoxHole OpenWrt の API 1.1.0 以降が必要です。</string>
+</resources>

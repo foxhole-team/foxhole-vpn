@@ -15,10 +15,6 @@ FoxHole VPN est un client VPN simple pour Android 7 et versions ultérieures. Im
     >
 </p>
 
-<p align="center">
-  <a href="https://foxhole-team.github.io/foxhole-guide/"><img src="../media/open-guide.svg" alt="Open FoxHole Guide" width="224" height="40"></a>
-</p>
-
 <div align="center">
 
 [🇬🇧 English](../README.md) · [🇷🇺 Русский](README.ru.md) · [🇩🇪 Deutsch](README.de.md) · [🇫🇷 **Français**](README.fr.md) · [🇪🇸 Español](README.es.md) · [🇯🇵 日本語](README.ja.md) · [🇨🇳 简体中文](README.zh-CN.md) · [🇸🇦 العربية](README.ar.md)
@@ -75,17 +71,13 @@ L’import transfère les paramètres de connexion pris en charge. Les règles e
 
 <a id="whats-new"></a>
 
-> **🆕 Nouveautés - 1.0.7 Stable**
+> **🆕 Nouveautés - 1.1.0**
 >
-> - Amélioration des performances
-> - Mise à jour de l’écran d’accueil de l’application
-> - Les widgets utilisent une palette sombre avec le thème Nuit
-> - Vous pouvez masquer les aides contextuelles dans « Aide »
-> - Mise à jour de la gestion du routeur
-> - Le VPN domestique peut se mettre en pause à votre retour sur le réseau domestique et se reconnecter lorsque vous le quittez
-> - Mise à jour et amélioration de l’interface de l’application
-> - L’apparence des widgets de l’écran d’accueil a été mise à jour
-> - Un nouveau widget compact en forme de bouton a été ajouté
+> - Ajout de nouveaux thèmes pour l’application.
+> - L’écran de gestion du routeur dispose d’une nouvelle animation.
+> - La tuile VPN des réglages rapides d’Android permet de connecter et de déconnecter le VPN. Les icônes des notifications et des actions ont été mises à jour.
+> - Les sections Réseau domestique et Clients VPN ont été mises à jour.
+> - Un modèle 3D interactif du routeur permet de consulter les ports et les radios Wi-Fi actifs, le mode VPN, les règles de contournement, la latence, le débit et la charge. Nécessite la version 1.1.0 ou ultérieure de l’API FoxHole OpenWrt.
 
 [Continuité et limites des mises à jour de l’application](app-update-continuation.md).
 
@@ -101,12 +93,14 @@ Android 7 (API 24) ou ultérieur est requis. Les architectures APK disponibles s
 
 Obtainium · ARM64. Pour les autres architectures, choisissez l’APK dans [GitHub Releases](https://github.com/foxhole-team/foxhole-vpn/releases).
 
-<p align="center">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="Accueil">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="Scénarios de routage">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_openwrt.png" width="24%" alt="OpenWrt">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="Paramètres">
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><a href="../media/readme/fr/00_main.png"><img src="../media/readme/fr/00_main.png" width="168" alt="FoxHole VPN"><br>FoxHole VPN</a></td>
+    <td align="center"><a href="../media/readme/fr/01_scenarios.png"><img src="../media/readme/fr/01_scenarios.png" width="168" alt="Routage"><br>Routage</a></td>
+    <td align="center"><a href="../media/readme/fr/02_openwrt.png"><img src="../media/readme/fr/02_openwrt.png" width="168" alt="FoxHole OpenWrt"><br>FoxHole OpenWrt</a></td>
+    <td align="center"><a href="../media/readme/fr/03_settings.png"><img src="../media/readme/fr/03_settings.png" width="168" alt="Paramètres"><br>Paramètres</a></td>
+  </tr>
+</table>
 
 ## 🤖 Plateformes prises en charge
 

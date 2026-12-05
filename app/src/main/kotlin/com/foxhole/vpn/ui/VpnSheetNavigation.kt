@@ -36,6 +36,30 @@ internal class VpnSheetNavigation {
     private var entries by mutableStateOf(emptyList<VpnSheetEntry>())
     val current: VpnSheetEntry? get() = entries.lastOrNull()
 
+    companion object {
+        val settingsSaver = androidx.compose.runtime.saveable.listSaver<VpnSheetNavigation, String>(
+            save = { nav ->
+                nav.entries.takeIf { stack -> stack.all { it.page is VpnSheetPage.SettingsDetail || it.page == VpnSheetPage.Settings } }
+                    .orEmpty().map { (it.page as? VpnSheetPage.SettingsDetail)?.detail?.name ?: "SETTINGS" }
+            },
+            restore = { path ->
+                VpnSheetNavigation().apply {
+                    for (name in path) {
+                        if (name == "SETTINGS") {
+                            open(VpnSheetPage.Settings)
+                        } else {
+                            VpnSettingsDetail.entries.firstOrNull { it.name == name }?.let {
+                                push(
+                                    VpnSheetPage.SettingsDetail(it)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        )
+    }
+
     fun open(page: VpnSheetPage) { entries = listOf(VpnSheetEntry(++nextId, 0, page)) }
     fun push(page: VpnSheetPage) { entries = entries + VpnSheetEntry(++nextId, entries.size, page) }
     fun replace(page: VpnSheetPage) {

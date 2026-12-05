@@ -1,0 +1,4 @@
+<resources>
+    <string name="switch_show_hints">显示提示</string>
+    <string name="switch_show_offline">显示离线设备</string>
+</resources>

@@ -110,6 +110,7 @@ internal open class ProfileImportSmartConfigSupport(
             }
         val selectedOption = protocolOptions.first()
         return ParsedSubscriptionProfile(
+            generatedNodeDns = true,
             displayName = resolveSmartConfigProfileDisplayName(entries, fallbackName),
             protocolHint = selectedOption.protocolHint,
             normalizedConfigJson = selectedOption.normalizedConfigJson,

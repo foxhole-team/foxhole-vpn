@@ -3,13 +3,13 @@ package com.foxhole.vpn.ui
 import android.content.Context
 import android.content.res.Resources
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -17,9 +17,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -42,8 +40,11 @@ import com.foxhole.vpn.router.RouterControlStage
 import com.foxhole.vpn.router.RouterControlState
 import com.foxhole.vpn.router.RouterWizardError
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import com.foxhole.vpn.router.routerControlText as text
+import com.foxhole.vpn.ui.VpnSoftSecondaryAction as OutlinedButton
+import com.foxhole.vpn.ui.motion.SheetIconButton as IconButton
 
 private fun RouterControlState.needsPairingRecovery(error: RouterWizardError?): Boolean =
     stage != RouterControlStage.CONNECTED &&
@@ -154,7 +155,8 @@ private fun controlPageTitle(page: ControlPage, state: RouterControlState): Int 
         ControlPage.ABOUT -> R.string.router_about_title
         ControlPage.HOME_SERVER -> if (state.vpnServer.job == null) R.string.router_server_enable_title else R.string.router_home_server
         ControlPage.PHONE_PROFILES -> R.string.router_transfer_title
-        ControlPage.ROUTER_VPN -> R.string.router_review_router_vpn
+        ControlPage.ROUTER_VPN -> R.string.router_home_devices_sheet
+        ControlPage.PAIRINGS -> R.string.router_saved_connections
         ControlPage.CLIENTS -> R.string.router_review_vpn_clients
         ControlPage.DEVICE -> R.string.router_review_device_routing
         ControlPage.UPDATES -> R.string.router_package_update_screen
@@ -266,7 +268,7 @@ private fun RouterPagePresentation.RouterFooterPairingRecovery(
             colors = vpnNeutralOutlinedButtonColors(),
             onClick = onRetryPairing,
             enabled = enabled && !discoveryPending && !state.busy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight)
         ) {
             Text(stringResource(R.string.router_profile_retry_pairing))
         }
@@ -342,6 +344,12 @@ private fun RouterPagePresentation.RouterPageHeaderActions(
             onAdd = onAddRouter,
         )
     }
+    if (shownPage.isHubPage && !onMobile) {
+        RouterSavedPairingsAction(
+            state,
+            enabled && state.pairingsAvailable(discoveryPending)
+        ) { localMemory.navigation.page.value = ControlPage.PAIRINGS }
+    }
     RouterHeaderSettings(rootPage, enabled)
 }
 
@@ -362,7 +370,20 @@ private fun RouterPagePresentation.RouterPageContent(
             }
         )
 
-        ControlPage.LOADING, ControlPage.HUB -> panel.controlInteractions.RouterOverviewPageContent(entry.onPair, entry.profileProbe, entry.onRetryPairing, localMemory.navigation.page, pageActions::retryDiscovery, selectionMemory.countryConfirmation, ::openClientList, facts.discovering, facts.discoveryReady, pageActions::selectRouter, pageActions::chooseRouterProfile, pageActions::toggleRouterVpn, enabled)
+        ControlPage.LOADING, ControlPage.HUB -> panel.controlInteractions.RouterOverviewPageContent(
+            entry.onPair,
+            entry.profileProbe,
+            entry.onRetryPairing,
+            localMemory.navigation.page,
+            pageActions::retryDiscovery,
+            pageActions::removeRouter,
+            { show, available -> RouterHubListButtons(show, available) },
+            facts.discovering,
+            facts.discoveryReady,
+            pageActions::chooseRouterProfile,
+            pageActions::toggleRouterVpn,
+            enabled,
+        )
         ControlPage.PHONE_PROFILES -> panel.controlInteractions.RouterPhoneProfilesPageContent(
             profiles.phonePicker,
             localMemory.navigation.page,
@@ -370,7 +391,22 @@ private fun RouterPagePresentation.RouterPageContent(
             shownPage,
             enabled
         )
-        ControlPage.ROUTER_VPN -> panel.controlInteractions.RouterVpnPageContent(localMemory.navigation.page, localMemory.profiles.target, localMemory.devices.expanded, localMemory.profiles.expanded, localMemory.devices.pending, localMemory.devices.failed, pageActions::retryDiscovery, pageActions::requestDevices, pageActions::dashboard, shownPage, enabled, canAct)
+        ControlPage.PAIRINGS -> Column(Modifier.fillMaxWidth().vpnSheetVerticalScroll()) {
+            RouterSavedPairingsList(panel.stateState.value, enabled, { id ->
+                pageActions.dashboard()
+                pageActions.selectRouter(id)
+            }, pageActions::removeRouter)
+        }
+        ControlPage.ROUTER_VPN -> Column(Modifier.fillMaxWidth()) {
+            panel.controlInteractions.RouterVpnPageContent(
+                localMemory.devices.pending.value,
+                localMemory.devices.failed.value,
+                pageActions::requestDevices
+            ) { id ->
+                localMemory.profiles.target.value = RouterActionTarget(id, device = true)
+                localMemory.navigation.page.value = ControlPage.DEVICE
+            }
+        }
         ControlPage.PROTOCOLS -> panel.controlInteractions.RouterProtocolsPageContent(
             localMemory.navigation.page,
             updates.enginesListState,
@@ -378,17 +414,13 @@ private fun RouterPagePresentation.RouterPageContent(
             shownPage,
             canAct
         )
-        ControlPage.CLIENTS -> if (!facts.clientsReady) {
-            RouterClientsLoading()
-        } else {
-            ControlClients(
-                panel.stateState.value,
-                canAct && shownPage == localMemory.navigation.page.value,
-                profiles.clientsListState,
-                onViewClient = pageActions::openClient,
-                onClientActions = pageActions::openClient
-            )
-        }
+        ControlPage.CLIENTS -> ControlClients(
+            panel.stateState.value,
+            canAct && shownPage == localMemory.navigation.page.value,
+            profiles.clientsListState,
+            onViewClient = pageActions::openClient,
+            onClientActions = pageActions::openClient
+        )
         else -> Column(
             Modifier.fillMaxWidth().vpnSheetVerticalScroll(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -417,7 +449,7 @@ private fun RouterPagePresentation.RouterPageContent(
                 )
                 ControlPage.PROFILE -> panel.controlInteractions.RouterProfilePageContent(panel.resources, panel.notices, localMemory.navigation.page, localMemory.profiles.target, localMemory.profiles.qrPending, localMemory.profiles.qrProfile, facts.item, shownPage, canAct)
                 ControlPage.ACTIONS -> ControlClientDetails(facts.item)
-                ControlPage.LOADING, ControlPage.HUB, ControlPage.ROUTER_VPN, ControlPage.CLIENTS, ControlPage.PROTOCOLS -> Unit
+                ControlPage.LOADING, ControlPage.HUB, ControlPage.ROUTER_VPN, ControlPage.CLIENTS, ControlPage.PAIRINGS, ControlPage.PROTOCOLS -> Unit
             }
         }
     }
@@ -449,6 +481,12 @@ internal fun RouterPagePresentation.RouterManagementPageFrame() {
     val devicesPending by localMemory.devices.pending
     val canAct = facts.canAct
     val discovering = facts.discovering
+    androidx.compose.runtime.LaunchedEffect(state.selectedRouterId, page) {
+        if (page == ControlPage.ROUTER_VPN) {
+            localMemory.devices.expanded.value = true
+            if (localMemory.devices.owner.value != state.selectedRouterId) pageActions.requestDevices()
+        }
+    }
     AnimatedContent(
         page,
         modifier = Modifier.fillMaxWidth(),
@@ -474,18 +512,21 @@ internal fun RouterPagePresentation.RouterManagementPageFrame() {
         VpnRouterSheetContent(
             title,
             R.drawable.lin_router,
-            busy = state.busy && shownPage !in setOf(ControlPage.CLIENTS, ControlPage.PHONE_PROFILES, ControlPage.PROFILE) && !(shownPage == ControlPage.ROUTER_VPN && devicesExpanded && devicesPending) && !discovering,
+            busy = showRouterPageBusy(shownPage, state.busy && !discovering, devicesExpanded && devicesPending),
             naturalHeight = true,
-            modifier = if (shownPage == ControlPage.CLIENTS) {
-                Modifier.animateContentSize(
-                    VpnSheetMotion.defaultSpatialSpec()
-                )
+            modifier = if (shownPage == ControlPage.HUB || shownPage == ControlPage.LOADING) {
+                Modifier.height((routerWindowHeight() * .62f).coerceAtMost(680.dp))
             } else {
                 Modifier
             },
             titleHelpContent = entry.pageHelpContent(shownPage, rootPage),
             titleHelp = pageHelpResource(shownPage, rootPage, target?.remote == true),
             actions = {
+                if (shownPage == ControlPage.ROUTER_VPN) {
+                    RouterOfflineFilter(state, enabled) {
+                        scope.launch { panel.controlInteractions.coordinator.home.setHideOfflineDevices(it) }
+                    }
+                }
                 RouterPageHeaderActions(shownPage, rootPage, enabled)
             },
             titleMaxLines = if (shownPage == ControlPage.UPDATES) 2 else 1,
@@ -514,7 +555,7 @@ private suspend fun RouterControlCoordinator.refreshDisplayedEngineJob() {
 @Composable
 private fun RouterPagePresentation.RouterFooterCommands(shownPage: ControlPage, enabled: Boolean, canAct: Boolean) {
     when (shownPage) {
-        ControlPage.ABOUT -> Unit
+        ControlPage.ABOUT, ControlPage.PAIRINGS -> Unit
         ControlPage.HOME_SERVER -> panel.controlInteractions.RouterHomeServerFooterContent(
             localMemory.navigation.page,
             updates.serverPublicIpAckState
@@ -554,7 +595,7 @@ private fun RouterPagePresentation.RouterFooterCommands(shownPage: ControlPage, 
                 }
             },
             enabled = canAct,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight)
         ) {
             Text(stringResource(R.string.router_engines_check_status))
         }
@@ -573,10 +614,6 @@ private fun RouterPagePresentation.RouterFooterCommands(shownPage: ControlPage, 
             canAct
         )
     }
-}
-
-private fun RouterPagePresentation.openClientList() {
-    panel.controlInteractions.showRouterClients(localMemory.navigation.page, facts.canAct)
 }
 
 private fun RouterManagementEntry.pageHelpContent(shownPage: ControlPage, rootPage: Boolean): (@Composable () -> Unit)? =
@@ -609,3 +646,13 @@ private fun pageHelpResource(shownPage: ControlPage, rootPage: Boolean, remote: 
     } else {
         null
     }
+
+private fun showRouterPageBusy(page: ControlPage, working: Boolean, loadingDevices: Boolean): Boolean =
+    working && page !in setOf(ControlPage.CLIENTS, ControlPage.PHONE_PROFILES, ControlPage.PROFILE) &&
+        !(page == ControlPage.ROUTER_VPN && loadingDevices)
+
+@Composable
+internal fun routerWindowHeight(): androidx.compose.ui.unit.Dp {
+    val window = androidx.compose.ui.platform.LocalWindowInfo.current
+    return with(LocalDensity.current) { window.containerSize.height.toDp() }
+}

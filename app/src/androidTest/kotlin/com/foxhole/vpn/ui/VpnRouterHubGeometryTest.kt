@@ -41,7 +41,7 @@ class VpnRouterHubGeometryTest {
             density = LocalDensity.current.density
             VpnUiTheme(VpnTheme.NIGHT) {
                 VpnRouterConnectingContent(false, Modifier.width(320.dp).height(height.dp)) {
-                    VpnRouterHubStatusAndActions(RouterControlState(), {}, {}) {
+                    VpnRouterHubStatusAndActions {
                         VpnRouterHubManagementButtons(true, true, {}, {})
                     }
                 }
@@ -78,8 +78,8 @@ class VpnRouterHubGeometryTest {
         val connected = RouterControlSnapshot(4L, JsonObject(emptyMap()), none, none, none, emptyList(), emptyList(), "selected", true)
         compose.setContent { VpnUiTheme(VpnTheme.NIGHT) {
             Box(Modifier.width(320.dp).height(580.dp)) {
-                VpnRouterHub(state = stages.value, enabled = true, onSelect = {}, discovering = discovering.value, onProfileChoose = {},
-                    onConnect = {}, onLocalTraffic = {}, management = {})
+                VpnRouterHub(state = stages.value, enabled = true, discovering = discovering.value, onProfileChoose = {},
+                    onConnect = {}, management = {})
             }
         } }
         var statusSlot: androidx.compose.ui.geometry.Size? = null

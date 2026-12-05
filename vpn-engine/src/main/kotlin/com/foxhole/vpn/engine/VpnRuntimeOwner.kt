@@ -36,6 +36,7 @@ data class EngineSnapshot(
     val validationFailureCode: String? = null,
     val commandTicket: Long? = null,
     val validatedNetworkHandle: Long? = null,
+    val hasDefaultDnsFallback: Boolean = false,
 )
 data class EngineStopResult(val released: Boolean, val poisoned: Boolean = false)
 
@@ -46,6 +47,7 @@ interface EngineDriver {
 }
 
 interface EngineSession {
+    val hasDefaultDnsFallback: Boolean get() = false
     val ownedNetworkHandle: Long? get() = null
     suspend fun validate(): EngineLocation?
     suspend fun refreshLocation(): EngineLocation
@@ -337,7 +339,14 @@ private class VpnRuntimeEventLoop(
         lastValidationFailure = event.result.exceptionOrNull()?.let(::classifyValidationFailure)
         if (event.result.isSuccess) {
             event.active.validated = true
-            publish(EngineSnapshot(EnginePhase.CONNECTED, event.active.request.profile.id, event.result.getOrNull()))
+            publish(
+                EngineSnapshot(
+                    EnginePhase.CONNECTED,
+                    event.active.request.profile.id,
+                    event.result.getOrNull(),
+                    hasDefaultDnsFallback = event.active.session.hasDefaultDnsFallback,
+                ),
+            )
             scheduleHealth(event.active)
         } else if (event.active.validated) {
             publish(

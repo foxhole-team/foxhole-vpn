@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -32,6 +30,8 @@ import com.foxhole.vpn.router.createRemoteClient
 import com.foxhole.vpn.router.routerVpnServerEnabled
 import com.foxhole.vpn.shareVpnProfile
 import kotlinx.serialization.json.JsonObject
+import com.foxhole.vpn.ui.VpnSoftAction as Button
+import com.foxhole.vpn.ui.VpnSoftSecondaryAction as OutlinedButton
 
 @Composable
 private fun ControlCreateFooter(
@@ -46,7 +46,7 @@ private fun ControlCreateFooter(
             OutlinedButton(
                 colors = vpnNeutralOutlinedButtonColors(),
                 onClick = onCancel,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight),
                 enabled = enabled
             ) {
                 Text(stringResource(R.string.vpn_cancel))
@@ -55,7 +55,7 @@ private fun ControlCreateFooter(
         Button(
             colors = vpnNeutralButtonColors(),
             onClick = onCreate,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight),
             enabled = enabled && name.trim().isNotEmpty() && name.none(Char::isISOControl)
         ) {
             ControlActionLabel(R.string.router_control_create, R.drawable.lin_plus)
@@ -138,7 +138,7 @@ internal fun RouterPhoneProfilesFooterContent(
                         )
                     )
                     profilesExpanded = true
-                    page = ControlPage.ROUTER_VPN
+                    page = ControlPage.HUB
                 } else if (result.confirmedChoiceIds.isNotEmpty()) {
                     notices.show(
                         resources.getString(
@@ -170,7 +170,7 @@ internal fun RouterControlInteractions.RouterClientsFooterContent(
                 clientName = ""
                 page = ControlPage.CREATE
             },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight),
             enabled = canAct && !state.clientCreationNeedsSetup,
         ) { ControlActionLabel(R.string.router_review_create_profile, R.drawable.lin_plus) }
     }
@@ -228,7 +228,7 @@ internal fun RouterControlInteractions.RouterProtocolsFooterContent(
                 }
             },
             enabled = canAct,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight),
         ) { Text(stringResource(R.string.vpn_continue)) }
     } else {
         OutlinedButton(
@@ -237,7 +237,7 @@ internal fun RouterControlInteractions.RouterProtocolsFooterContent(
                 networkAction { coordinator.engines.refresh() }
             },
             enabled = canAct,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight)
         ) { Text(stringResource(R.string.router_engines_check_status)) }
     }
 }
@@ -266,7 +266,7 @@ internal fun RouterControlInteractions.RouterEnginePlanFooterContent(
         OutlinedButton(
             onClick = apply,
             enabled = canAct,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight),
             border = BorderStroke(1.dp, vpnDeleteColor()),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = vpnDeleteColor())
         ) {
@@ -277,7 +277,7 @@ internal fun RouterControlInteractions.RouterEnginePlanFooterContent(
             colors = vpnNeutralButtonColors(),
             onClick = apply,
             enabled = canAct && plan != null,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight)
         ) {
             Text(
                 stringResource(

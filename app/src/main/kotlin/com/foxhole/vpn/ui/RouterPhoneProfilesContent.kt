@@ -13,7 +13,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.foxhole.vpn.R
 import java.util.Locale
+import com.foxhole.vpn.ui.VpnSoftSecondaryAction as OutlinedButton
 
 @Composable
 internal fun RouterPhoneProfilesContent(picker: RouterPhonePickerState, enabled: Boolean, onRetry: () -> Unit) {
@@ -105,14 +105,14 @@ internal fun RouterPhoneProfilesFooter(
             colors = vpnNeutralOutlinedButtonColors(),
             onClick = onCancel,
             enabled = enabled,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+            modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight)
         ) {
             Text(stringResource(R.string.router_transfer_cancel))
         }
         OutlinedButton(
             onClick = onSave,
             enabled = enabled && canSave,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight),
             border = BorderStroke(1.dp, routerConnectColor()),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = routerConnectColor())
         ) {

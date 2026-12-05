@@ -1,0 +1,7 @@
+<resources>
+    <string name="release_110_palette">Added new app themes.</string>
+    <string name="release_110_nav">Added an animation to the router management screen.</string>
+    <string name="release_110_tiles">The VPN Quick Settings tile on Android connects and disconnects the VPN. Updated notification and action icons.</string>
+    <string name="release_110_home">Updated the Home network and VPN clients sections.</string>
+    <string name="release_110_router">You can now interact with a 3D model of your router to see active ports and Wi-Fi radios, VPN mode, bypass rules, latency, speed and load. Requires FoxHole OpenWrt API 1.1.0 or later.</string>
+</resources>

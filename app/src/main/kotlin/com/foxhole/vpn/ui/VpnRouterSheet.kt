@@ -2,35 +2,29 @@ package com.foxhole.vpn.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.foxhole.vpn.R
 import com.foxhole.vpn.router.RouterDiscoveryIssue
 import com.foxhole.vpn.router.RouterDiscoveryKind
 import com.foxhole.vpn.router.RouterDiscoveryResult
 import com.foxhole.vpn.router.RouterInstallCatalog
+import com.foxhole.vpn.ui.VpnSoftSecondaryAction as OutlinedButton
 
 @Composable
 internal fun VpnRouterEntrySheet(
@@ -43,6 +37,7 @@ internal fun VpnRouterEntrySheet(
     onFind: (() -> Unit)? = null,
     discovery: RouterDiscoveryResult? = null,
     finding: Boolean = false,
+
     onConnect: ((Boolean) -> Unit)? = null,
     onCancelDiscovery: (() -> Unit)? = null,
     wifiConnected: Boolean? = null,
@@ -50,53 +45,16 @@ internal fun VpnRouterEntrySheet(
     val observedWifi by rememberRouterWifiConnected()
     val connected = wifiConnected ?: observedWifi
     val notFound = discovery?.kind == RouterDiscoveryKind.NOT_FOUND
-    if (finding || notFound) {
-        val noDevices = discoveryEmptyMessage(discovery?.issue)
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            RouterConnectionSearchMessage(finding, noDevices, Modifier.heightIn(min = 176.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (finding) {
-                    OutlinedButton(
-                        colors = vpnNeutralOutlinedButtonColors(),
-                        onClick = { onCancelDiscovery?.invoke() },
-                        enabled = onCancelDiscovery != null,
-                        modifier = Modifier.weight(1f).heightIn(min = 52.dp)
-                    ) {
-                        Text(stringResource(R.string.router_discovery_cancel))
-                    }
-                } else {
-                    OutlinedButton(
-                        colors = vpnNeutralOutlinedButtonColors(),
-                        onClick = { onFind?.invoke() },
-                        enabled = connected && onFind != null,
-                        modifier = Modifier.weight(1f).heightIn(min = 52.dp)
-                    ) {
-                        Icon(painterResource(R.drawable.lin_refresh), null, Modifier.size(20.dp))
-                        Text(stringResource(R.string.router_review_retry_search), Modifier.padding(start = 8.dp))
-                    }
-                    androidx.compose.material3.IconButton(onClick = onPair, modifier = Modifier.size(52.dp)) {
-                        Icon(
-                            painterResource(R.drawable.lin_edit),
-                            stringResource(R.string.router_review_enter_manually),
-                            Modifier.size(24.dp)
-                        )
-                    }
-                }
-            }
-        }
-        return
-    }
+
+    val fixedSearch = discovery == null || finding || notFound
     VpnRouterSheetContent(
         when (discovery?.kind) {
-            RouterDiscoveryKind.INSTALLED -> R.string.router_discovery_ready_to_pair
-            RouterDiscoveryKind.SSH_AVAILABLE -> R.string.router_review_router_found
+            RouterDiscoveryKind.INSTALLED, RouterDiscoveryKind.SSH_AVAILABLE -> R.string.router_review_router_found
             else -> R.string.router_review_management
         },
         R.drawable.lin_router,
         titleMaxLines = 2,
+        scrollable = !fixedSearch,
         busy = finding,
         titleHelp = R.string.router_help_setup_pair,
         titleHelpContent = {
@@ -107,7 +65,7 @@ internal fun VpnRouterEntrySheet(
         },
         actions = {
             if (discovery?.kind !in setOf(RouterDiscoveryKind.INSTALLED, RouterDiscoveryKind.SSH_AVAILABLE)) {
-                androidx.compose.material3.IconButton(
+                com.foxhole.vpn.ui.motion.SheetIconButton(
                     onClick = onPair,
                     enabled = !finding,
                     modifier = Modifier.size(48.dp)
@@ -124,17 +82,53 @@ internal fun VpnRouterEntrySheet(
             RouterDiscoveryFooter(onSetup, onPair, setupEnabled, onFind, discovery, finding, onConnect, onCancelDiscovery, connected, notFound)
         },
     ) {
-        val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-        val illustrationHeight = if (windowHeight < 600.dp) 120.dp else 176.dp
-        Box(Modifier.fillMaxWidth().height(illustrationHeight), contentAlignment = Alignment.Center) {
-            VpnRouterIllustration(
-                Modifier.fillMaxSize(),
-                searching = finding,
-                connected = discovery?.kind == RouterDiscoveryKind.INSTALLED
-            )
+        DiscoveryArtwork(fixedSearch, finding, notFound, discovery?.kind == RouterDiscoveryKind.INSTALLED)
+        if (finding || notFound) {
+            if (notFound) {
+                Text(
+                    stringResource(discoveryEmptyMessage(discovery?.issue)),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            return@VpnRouterSheetContent
         }
-        RouterFindBetaBadge()
+
         VpnDiscoveredRouterDetails(canInstallRouter, canInspectRouter, installationCatalog, discovery, notFound)
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.DiscoveryArtwork(
+    fixedSearch: Boolean,
+    finding: Boolean,
+    notFound: Boolean,
+
+    awaitingAuth: Boolean
+) {
+    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val artworkSize = if (fixedSearch) {
+        Modifier.weight(
+            1f,
+            fill = false
+        )
+    } else {
+        Modifier.heightIn(max = windowHeight * .45f)
+    }
+    RouterArtworkFrame(artworkSize, reserveRadioSpace = false) { artwork ->
+        com.foxhole.vpn.router.scene.RouterScene(
+            addScreen = true,
+            status = when {
+                finding -> "SEARCHING"
+                notFound -> "NOT FOUND"
+                awaitingAuth -> "READY TO CONNECT"
+                else -> "READY"
+            },
+            vpn = null,
+            exclusions = null,
+            telemetry = null,
+            modifier = artwork,
+
+        )
     }
 }
 
@@ -149,7 +143,7 @@ private fun RouterDiscoveryAction(
         colors = vpnNeutralOutlinedButtonColors(),
         onClick = { onFind?.invoke() },
         enabled = !finding && connected && onFind != null,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+        modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight)
     ) {
         Text(
             stringResource(
@@ -206,6 +200,15 @@ private fun RouterDiscoveryFooter(
     connected: Boolean,
     notFound: Boolean,
 ) {
+    if (finding) {
+        OutlinedButton(
+            colors = vpnNeutralOutlinedButtonColors(),
+            onClick = { onCancelDiscovery?.invoke() },
+            enabled = onCancelDiscovery != null,
+            modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight)
+        ) { Text(stringResource(R.string.router_discovery_cancel)) }
+        return
+    }
     when (discovery?.kind) {
         RouterDiscoveryKind.INSTALLED, RouterDiscoveryKind.SSH_AVAILABLE -> Row(
             Modifier.fillMaxWidth(),
@@ -215,7 +218,7 @@ private fun RouterDiscoveryFooter(
                 colors = vpnNeutralOutlinedButtonColors(),
                 onClick = { onCancelDiscovery?.invoke() },
                 enabled = !finding && onCancelDiscovery != null,
-                modifier = Modifier.weight(1f).heightIn(min = 52.dp)
+                modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight)
             ) {
                 Text(stringResource(R.string.router_discovery_cancel))
             }
@@ -225,7 +228,7 @@ private fun RouterDiscoveryFooter(
                     enabled = !finding,
                     border = BorderStroke(1.5.dp, routerConnectColor()),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = routerConnectColor()),
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp)
+                    modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight)
                 ) {
                     Text(stringResource(R.string.router_discovery_continue))
                 }
@@ -234,7 +237,7 @@ private fun RouterDiscoveryFooter(
                     colors = vpnNeutralOutlinedButtonColors(),
                     onClick = onSetup,
                     enabled = !finding && setupEnabled,
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp)
+                    modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight)
                 ) {
                     Text(stringResource(R.string.router_discovery_continue))
                 }
@@ -263,7 +266,7 @@ private fun VpnDiscoveredRouterDetails(
         }
     } else {
         if (discovery == null) {
-            RouterFindGuide(canInstallRouter, canInspectRouter)
+            RouterFindGuide()
         } else {
             val discoveryMessage = stringResource(
                 discovery.issue?.let { issue ->
@@ -273,19 +276,12 @@ private fun VpnDiscoveredRouterDetails(
             Text(discoveryMessage, style = MaterialTheme.typography.bodyMedium)
         }
         if (!notFound) {
-            Text(
-                stringResource(R.string.router_review_compatibility),
-                Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center
-            )
             val versions = (
                 installationCatalog?.variants.orEmpty().flatMap { it.supportedOpenWrt } +
                     installationCatalog?.compactPlatforms.orEmpty().flatMap { it.supportedOpenWrt }
                 ).distinct().sorted()
                 .ifEmpty { com.foxhole.vpn.router.RouterSupportedBoard.entries.map { it.firmware }.distinct().sorted() }
-            VpnRouterReviewTable(listOf("OpenWrt" to versions.joinToString(", ")))
-            RouterFindModelTable()
+            RouterFindModelTable(versions)
         }
     }
 }

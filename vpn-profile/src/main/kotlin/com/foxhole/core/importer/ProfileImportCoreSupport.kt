@@ -636,6 +636,7 @@ internal open class ProfileImportCoreSupport(
                 profiles =
                 listOf(
                     ParsedSubscriptionProfile(
+                        generatedNodeDns = true,
                         displayName = displayName,
                         protocolHint = protocolHint,
                         normalizedConfigJson = normalizedConfigJson,

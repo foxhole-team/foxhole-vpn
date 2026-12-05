@@ -103,7 +103,7 @@ class WidgetUpdatesTest {
         runCurrent()
         states.value = states.value.copy(hasOwnedTunnel = false)
         runCurrent()
-        settings.value = VpnSettings(theme = VpnTheme.DARK)
+        settings.value = settings.value.copy(theme = VpnTheme.LIGHT)
         runCurrent()
         settings.value = settings.value.copy(language = VpnLanguage.RU)
         runCurrent()

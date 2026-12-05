@@ -58,11 +58,11 @@ internal class VpnAppUpdateNotifier(context: Context) {
         )
         val body = localized.getString(R.string.app_update_available_recommendation)
         val notification = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification_vpn)
+            .setSmallIcon(R.drawable.notice_system_update)
             .setContentTitle(localized.getString(R.string.app_name))
             .setContentText(body).setOnlyAlertOnce(true)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .addAction(R.drawable.lin_download, localized.getString(R.string.app_update_available_action), open)
+            .addAction(R.drawable.notice_system_update, localized.getString(R.string.app_update_available_action), open)
             .setContentIntent(open).setAutoCancel(true).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION).build()
         return try {

@@ -21,7 +21,6 @@ import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -50,6 +49,7 @@ import com.foxhole.vpn.router.routerSshPrivateKeyBytes
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import java.io.IOException
+import com.foxhole.vpn.ui.VpnSoftSecondaryAction as OutlinedButton
 
 internal typealias VpnRouterLoginLayout = @Composable (
     Boolean,

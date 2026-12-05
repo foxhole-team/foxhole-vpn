@@ -169,7 +169,7 @@ internal fun VpnNoticeWindow() {
         val entrance = remember(notice.id) { Animatable(if (notices.claimEntrance(window, notice.id)) 0f else 1f) }
         LaunchedEffect(notice.id) { entrance.animateTo(1f, tween(160)) }
         val colors = LocalVpnColors.current
-        val successColor = if (colors.light) Color(0xFF1E6034) else Color(0xFF8DDDAB)
+        val successColor = LocalVpnPalette.current?.success ?: if (colors.light) Color(0xFF1E6034) else Color(0xFF8DDDAB)
         val noticeColor = noticeTextColor(notice, successColor, colors)
         val progress = rememberNoticeProgress(notice.id, notice.lifetime)
         NoticeDismissible(
@@ -209,8 +209,16 @@ private fun NoticeSurface(
             .semantics { liveRegion = if (notice.error) LiveRegionMode.Assertive else LiveRegionMode.Polite },
         shape = RoundedCornerShape(18.dp),
         color = when {
-            notice.error -> MaterialTheme.colorScheme.errorContainer
-            notice.success -> if (colors.light) Color(0xFFE1F2E5) else Color(0xFF143321)
+            notice.error -> if (LocalVpnSystemPalette.current) {
+                MaterialTheme.colorScheme.errorContainer
+            } else {
+                androidx.compose.ui.graphics.lerp(
+                    colors.panel,
+                    noticeColor,
+                    .08f
+                )
+            }
+            notice.success -> LocalVpnPalette.current?.panelAlt ?: if (colors.light) Color(0xFFE1F2E5) else Color(0xFF143321)
             else -> MaterialTheme.colorScheme.surfaceContainerHigh
         },
         contentColor = noticeColor,
@@ -218,12 +226,12 @@ private fun NoticeSurface(
     ) {
         InlineNoticeText(
             notice.text,
-            icon = if (notice.error) R.drawable.lin_error else if (notice.success) R.drawable.lin_check else R.drawable.lin_info,
-            color = if (notice.error || notice.success) noticeColor else colors.foreground,
+            icon = if (notice.error) R.drawable.notice_error else if (notice.success) R.drawable.notice_success else R.drawable.notice_info,
+            color = colors.foreground,
             iconColor = noticeColor,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.fillMaxWidth().noticeRemainingLine(progress, noticeColor)
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
         )
     }
 }
@@ -231,9 +239,10 @@ private fun NoticeSurface(
 @Composable
 private fun noticeTextColor(notice: VpnNotice, successColor: Color, colors: VpnColors): Color =
     when {
-        notice.error -> MaterialTheme.colorScheme.onErrorContainer
-        notice.success -> successColor
-        else -> colors.muted
+        notice.error && LocalVpnSystemPalette.current -> MaterialTheme.colorScheme.onErrorContainer
+        notice.error -> if (colors.monochrome) colors.foreground else MaterialTheme.colorScheme.error
+        notice.success -> if (colors.monochrome) colors.foreground else successColor
+        else -> LocalVpnPalette.current?.information ?: colors.muted
     }
 
 private class VpnNoticePosition(private val host: View, private val margin: Int) : PopupPositionProvider {

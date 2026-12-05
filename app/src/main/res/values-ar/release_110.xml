@@ -1,0 +1,7 @@
+<resources>
+    <string name="release_110_palette">أُضيفت سمات جديدة للتطبيق.</string>
+    <string name="release_110_nav">أُضيفت حركة إلى شاشة إدارة الموجّه.</string>
+    <string name="release_110_tiles">يمكن الاتصال بشبكة VPN وقطع الاتصال بها من مربع VPN في إعدادات Android السريعة. وحُدّثت أيقونات الإشعارات والإجراءات.</string>
+    <string name="release_110_home">حُدّث قسما «الشبكة المنزلية» و«عملاء VPN».</string>
+    <string name="release_110_router">يمكن التفاعل مع نموذج الموجّه ثلاثي الأبعاد لعرض المنافذ ووحدات Wi-Fi النشطة، ووضع VPN، وقواعد التجاوز، وزمن الاستجابة، والسرعة والحمل. يتطلب ذلك الإصدار 1.1.0 أو أحدث من واجهة FoxHole OpenWrt البرمجية.</string>
+</resources>

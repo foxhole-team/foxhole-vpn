@@ -78,9 +78,9 @@ class VpnSettingsCompatibilityTest {
     }
 
     @Test
-    fun freshAndMissingThemePreferencesKeepSystemDefault() {
-        assertEquals(VpnTheme.SYSTEM, VpnSettings().theme)
-        assertEquals(VpnTheme.SYSTEM, json.decodeFromString<VpnSettings>("{}").theme)
+    fun freshAndMissingThemePreferencesUseFoxHoleOriginalDark() {
+        assertEquals(VpnTheme.DARK, VpnSettings().theme)
+        assertEquals(VpnTheme.DARK, json.decodeFromString<VpnSettings>("{}").theme)
     }
 
     @Test

@@ -6,20 +6,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -36,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -53,9 +49,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import com.foxhole.vpn.router.routerControlText as text
+import com.foxhole.vpn.ui.VpnSoftSecondaryAction as OutlinedButton
+import com.foxhole.vpn.ui.motion.SheetIconButton as IconButton
 
 internal data class RouterActionTarget(val id: String, val remote: Boolean = false, val device: Boolean = false)
-internal enum class ControlPage { LOADING, HUB, ROUTER_VPN, CLIENTS, DEVICE, ACTIONS, CREATE, PROFILE, SETTINGS, PROTOCOLS, ENGINE_PLAN, ENGINE_JOB, UPDATES, PHONE_PROFILES, HOME_SERVER, ABOUT }
+internal enum class ControlPage { LOADING, HUB, ROUTER_VPN, CLIENTS, DEVICE, ACTIONS, CREATE, PROFILE, SETTINGS, PROTOCOLS, ENGINE_PLAN, ENGINE_JOB, UPDATES, PHONE_PROFILES, HOME_SERVER, ABOUT, PAIRINGS }
 
 internal val ControlPage.isHubPage: Boolean
     get() = this == ControlPage.HUB || this == ControlPage.LOADING
@@ -96,6 +94,15 @@ internal fun VpnRouterControlSheet(
 }
 
 @Composable
+private fun LoadMissingRouterModel(coordinator: RouterControlCoordinator, state: RouterControlState, enabled: Boolean) {
+    val id = state.selectedRouterId ?: return
+    if (!enabled || state.stage != RouterControlStage.CONNECTED) return
+    LaunchedEffect(id, coordinator) {
+        if (state.savedRouters.any { it.id == id && it.model == null }) coordinator.loadSavedRouterModel(id)
+    }
+}
+
+@Composable
 private fun RouterControlContent(
     coordinator: RouterControlCoordinator,
     entry: RouterManagementEntry,
@@ -117,6 +124,7 @@ private fun RouterControlContent(
     val networkGeneration by networkGenerationState
     LaunchedEffect(coordinator, networkGeneration) { coordinator.checkHomeVpnTransport() }
     val scope = rememberCoroutineScope()
+    LoadMissingRouterModel(coordinator, state, enabled)
     val phonePicker = remember(coordinator, scope) { RouterPhonePickerState(coordinator, scope) }
     DisposableEffect(phonePicker) { onDispose { phonePicker.cancel() } }
     val resources = LocalResources.current
@@ -163,17 +171,15 @@ private fun RouterControlContent(
         landing,
         phoneProfilesParentState,
     )
+    LaunchedEffect(page, phoneProfileRequests, phonePicker.sending) {
+        if (page == ControlPage.PHONE_PROFILES && !phonePicker.sending && phonePicker.lastRequests != phoneProfileRequests) {
+            history.openPhoneProfiles()
+        }
+    }
     controlInteractions.ClearStalePhonePicker(phonePicker, localMemory.navigation.page)
     BackHandler(enabled && page != landing) { history.back() }
     val facts = controlInteractions.rememberRouterPageFacts(enabled, localMemory, activationMemory)
-    controlInteractions.VerifyRouterActionTarget(
-        requestAccess,
-        enabled,
-        localMemory.navigation.page,
-        localMemory.profiles.target,
-        localMemory.profiles.qrPending,
-        localMemory.profiles.qrProfile
-    )
+    controlInteractions.VerifyRouterActionTarget(requestAccess, enabled, localMemory)
     val compactAccessShown = ShowCompactRouterAccess(
         page,
         discoveryPending,
@@ -182,8 +188,18 @@ private fun RouterControlContent(
         onMobile,
         onAddRouter,
         pageActions,
+        openPairings = { page = ControlPage.PAIRINGS },
     )
-    if (compactAccessShown) return
+    if (compactAccessShown) {
+        controlInteractions.RouterUnpairConfirmation(
+            enabled,
+            scope,
+            selectionMemory.unpairId,
+            localMemory.profiles.deletePackage,
+            pageActions::dashboard
+        )
+        return
+    }
     RouterPagePresentation(
         pageActions = pageActions, history = history, facts = facts, mobileNetwork = onMobile,
         localMemory = localMemory, selectionMemory = selectionMemory, activationMemory = activationMemory,
@@ -221,7 +237,22 @@ private fun RouterPagePresentation.RouterManagementContent() {
     val controlInteractions = panel.controlInteractions
     val enabled = entry.enabled
     controlInteractions.RouterCountryConfirmation(enabled, selectionMemory.countryConfirmation)
-    RouterServerChoiceDialogs(enabled, localMemory.navigation.page, selectionMemory.serverDialogs, controlInteractions)
+    RouterServerChoiceDialogs(
+        enabled,
+        localMemory.navigation.page,
+        selectionMemory.serverDialogs,
+        controlInteractions,
+        onAdd = if (profiles.exportPhoneProfile == null) {
+            null
+        } else {
+            (
+                {
+                    selectionMemory.serverDialogs.profileChooserOpen = false
+                    history.openPhoneProfiles()
+                }
+                )
+        }
+    )
     controlInteractions.RouterUnpairConfirmation(
         enabled,
         panel.scope,
@@ -264,55 +295,37 @@ internal fun RouterLoading(label: Int, modifier: Modifier = Modifier) {
 internal fun VpnRouterHub(
     state: RouterControlState,
     enabled: Boolean,
-    onSelect: (String) -> Unit,
     discovering: Boolean,
     onProfileChoose: () -> Unit,
     onConnect: () -> Unit,
-    onLocalTraffic: () -> Unit,
+    scene: @Composable (Modifier) -> Unit = { modifier ->
+        VpnRouterIllustration(modifier, searching = discovering, connected = state.controlsAvailable)
+    },
     management: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (state.savedRouters.size > 1) {
-            VpnRouterSavedSelector(
-                state.savedRouters,
-                state.selectedRouterId,
-                enabled && !discovering && !state.busy,
-                showIllustration = false,
-                label = stringResource(R.string.router_saved_connections),
-                onSelect = onSelect
-            )
-        }
-        VpnRouterIllustration(
-            Modifier.align(
-                Alignment.CenterHorizontally
-            ).widthIn(max = 248.dp).fillMaxWidth().aspectRatio(280f / 168f).testTag("router-management-vector"),
-            searching = discovering,
-            connected = state.stage == RouterControlStage.CONNECTED,
-            unavailable = !discovering && (state.managementAccessUnavailable || state.stage == RouterControlStage.OFFLINE)
-        )
-        RouterHubConnectionStatus(state, discovering)
-        VpnRouterConnectingContent(discovering, Modifier.weight(1f, fill = false)) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        RouterArtworkFrame(Modifier.weight(1f).padding(top = 8.dp), scene = scene)
+        VpnRouterConnectingContent(
+            discovering || state.stage == RouterControlStage.CONNECTING,
+            Modifier.fillMaxWidth()
+        ) {
             if (state.showManagementUnavailable() && !discovering) {
                 RouterManagementUnavailableContent(state)
             } else {
                 VpnRouterHubStatusAndActions(
-                    if (discovering) state.copy(busy = true) else state,
-                    onProfileChoose,
-                    onLocalTraffic,
-                    management
+                    { RouterProfileButton(state, enabled && !discovering, onProfileChoose) }
                 )
                 val active = state.routerVpnStopAction
                 val actionEnabled = hubActionsEnabled(enabled, discovering, state)
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    RouterPrimaryActionButton(
-                        stringResource(if (active) R.string.router_disconnect else R.string.router_connect),
-                        onConnect,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = actionEnabled,
-                        icon = R.drawable.lin_power,
-                        outlineTint = if (active) MaterialTheme.colorScheme.error else routerActionConnectColor()
-                    )
-                }
+                management()
+                RouterPrimaryActionButton(
+                    stringResource(if (active) R.string.router_disconnect else R.string.router_connect),
+                    onConnect,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight),
+                    enabled = actionEnabled,
+                    icon = R.drawable.lin_power,
+                    outlineTint = if (active) MaterialTheme.colorScheme.error else routerActionConnectColor()
+                )
             }
         }
     }
@@ -323,13 +336,9 @@ private fun hubActionsEnabled(enabled: Boolean, discovering: Boolean, state: Rou
 
 @Composable
 internal fun VpnRouterHubStatusAndActions(
-    state: RouterControlState,
-    onProfileClick: () -> Unit,
-    onLocalTrafficClick: () -> Unit,
     actions: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        VpnRouterStatusCard(state, onProfileClick, onLocalTrafficClick)
         actions()
     }
 }
@@ -339,30 +348,34 @@ internal fun VpnRouterHubManagementButtons(
     showClients: Boolean,
     enabled: Boolean,
     onVpn: () -> Unit,
-    onClients: () -> Unit
+    onClients: () -> Unit,
+    loading: ControlPage? = null,
 ) {
     if (showClients) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ControlManagementButton(
-                R.string.router_review_router_vpn,
+                R.string.router_home_devices_sheet,
                 R.drawable.lin_router,
-                enabled,
+                loading == ControlPage.ROUTER_VPN,
+                enabled && loading == null,
                 Modifier.weight(1f),
                 onVpn
             )
             ControlManagementButton(
                 R.string.router_review_vpn_clients,
                 R.drawable.router_device_phone,
-                enabled,
+                loading == ControlPage.CLIENTS,
+                enabled && loading == null,
                 Modifier.weight(1f),
                 onClients
             )
         }
     } else {
         ControlManagementButton(
-            R.string.router_openwrt_management_action,
+            R.string.router_home_devices_sheet,
             R.drawable.lin_router,
-            enabled,
+            loading == ControlPage.ROUTER_VPN,
+            enabled && loading == null,
             Modifier.fillMaxWidth(),
             onVpn
         )
@@ -400,17 +413,28 @@ private fun RouterManagementUnavailableContent(state: RouterControlState) {
 }
 
 @Composable
-private fun ControlManagementButton(title: Int, icon: Int, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun ControlManagementButton(
+    title: Int,
+    icon: Int,
+    loading: Boolean,
+    enabled: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
     OutlinedButton(
         colors = vpnNeutralOutlinedButtonColors(),
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 56.dp)
+        modifier = modifier.heightIn(min = 48.dp)
     ) {
-        Icon(painterResource(icon), null, Modifier.size(20.dp))
+        if (loading) {
+            RouterPixelLoader(Modifier.size(20.dp))
+        } else {
+            Icon(painterResource(icon), null, Modifier.size(20.dp))
+        }
         Spacer(Modifier.width(6.dp))
         Text(
-            stringResource(title),
+            routerListButtonLabel(title, loading),
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
@@ -423,8 +447,6 @@ private fun RouterControlState.showManagementUnavailable(): Boolean =
 
 internal class RouterServerDialogs {
     var profileChooserOpen by mutableStateOf(false)
-    var profileChoice by mutableStateOf<String?>(null)
-    var profileChoiceRevision by mutableStateOf<Long?>(null)
     var serverDisableConfirmation by mutableStateOf(false)
     var serverRemoveComponent by mutableStateOf(false)
 }
@@ -437,56 +459,6 @@ internal class RouterControlInteractions(
 ) {
     val state by routerState
     val current by visibility
-}
-
-private fun RouterServerDialogs.canSwitchProfile(state: RouterControlState): Boolean =
-    state.controlsAvailable && profileChoice != null &&
-        (profileChoice != state.snapshot?.desiredServerId || state.snapshot?.connected != true) &&
-        profileChoiceRevision == state.snapshot?.revision && state.snapshot?.servers?.any {
-            it.text("id") == profileChoice
-        } == true
-
-private suspend fun RouterControlInteractions.applySelectedProfile(
-    serverDialogs: RouterServerDialogs,
-    owner: String?,
-    chosen: String?,
-    revision: Long?,
-) {
-    val latest = coordinator.state.value
-    val sameInventory = current && latest.selectedRouterId == owner && revision == latest.snapshot?.revision
-    if (sameInventory && chosen != null && latest.snapshot?.servers?.any { it.text("id") == chosen } == true
-    ) {
-        coordinator.tunnel.selectServer(chosen)
-        coordinator.tunnel.setVpn(true)
-        if (current && coordinator.state.value.error == null) serverDialogs.profileChooserOpen = false
-    }
-}
-
-@Composable
-private fun RouterControlInteractions.RouterProfilePicker(serverDialogs: RouterServerDialogs, enabled: Boolean) {
-    val owner = state.selectedRouterId
-    RouterConfirmationModal(
-        R.string.router_choose_profile_title,
-        R.string.router_switch_profile,
-        enabled = enabled && serverDialogs.canSwitchProfile(state),
-        busy = state.busy,
-        destructive = false,
-        icon = R.drawable.lin_profiles,
-        onDismiss = { if (!state.busy) serverDialogs.profileChooserOpen = false },
-        onConfirm = {
-            val chosen = serverDialogs.profileChoice
-            val revision = serverDialogs.profileChoiceRevision
-            networkAction {
-                applySelectedProfile(serverDialogs, owner, chosen, revision)
-            }
-        }
-    ) {
-        RouterVpnProfileChoiceContent(
-            state.snapshot?.servers.orEmpty(),
-            serverDialogs.profileChoice,
-            !state.busy
-        ) { serverDialogs.profileChoice = it }
-    }
 }
 
 private suspend fun RouterControlInteractions.disableServer(
@@ -602,10 +574,11 @@ private fun RouterServerChoiceDialogs(
     pageBinding: MutableState<ControlPage>,
     serverDialogs: RouterServerDialogs,
     controlInteractions: RouterControlInteractions,
+    onAdd: (() -> Unit)?,
 ) {
     var page by pageBinding
     if (serverDialogs.profileChooserOpen || serverDialogs.serverDisableConfirmation) {
-        if (serverDialogs.profileChooserOpen) controlInteractions.RouterProfilePicker(serverDialogs, enabled)
+        if (serverDialogs.profileChooserOpen) controlInteractions.RouterProfilePicker(serverDialogs, enabled, onAdd)
         if (serverDialogs.serverDisableConfirmation) {
             controlInteractions.RouterDisableServer(serverDialogs, enabled) { page = ControlPage.HOME_SERVER }
         }
@@ -760,7 +733,8 @@ private fun ShowCompactRouterAccess(
     enabled: Boolean,
     onMobile: Boolean,
     onAddRouter: () -> Unit,
-    pageActions: RouterPageActions
+    pageActions: RouterPageActions,
+    openPairings: () -> Unit
 ): Boolean {
     val state by routerState
     if (!discoveryPending && page in setOf(ControlPage.LOADING, ControlPage.HUB)) {
@@ -772,20 +746,11 @@ private fun ShowCompactRouterAccess(
                 message = message,
                 onRetry = if (local && enabled && !state.busy) pageActions::retryDiscovery else null
             ) {
-                if (state.showAddRouter(onMobile)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    if (state.showAddRouter(onMobile)) {
                         VpnRouterAddAction(mobile = false, enabled = enabled && state.canAddRouter, onAdd = onAddRouter)
                     }
-                }
-                if (local && state.savedRouters.size > 1) {
-                    VpnRouterSavedSelector(
-                        state.savedRouters,
-                        state.selectedRouterId,
-                        enabled && !state.busy,
-                        showIllustration = false,
-                        label = stringResource(R.string.router_saved_connections),
-                        onSelect = pageActions::selectRouter
-                    )
+                    RouterSavedPairingsAction(state, enabled && !state.busy, openPairings)
                 }
             }
             return true

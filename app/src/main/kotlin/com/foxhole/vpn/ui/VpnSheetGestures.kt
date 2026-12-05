@@ -26,7 +26,8 @@ import androidx.compose.ui.unit.dp
 internal val LocalVpnSheetGestures = staticCompositionLocalOf<VpnSheetGestures?> { null }
 
 internal class VpnSheetGestures : NestedScrollConnection {
-    private var contentOwnsDrag = false
+    var contentOwnsDrag = false
+        private set
 
     fun begin() { contentOwnsDrag = false }
     fun claimForContent() { contentOwnsDrag = true }
@@ -70,4 +71,29 @@ internal fun VpnSheetLazyColumn(
         verticalArrangement = verticalArrangement,
         content = content
     )
+}
+
+@Composable
+internal fun Modifier.routerSheetDismissSwipe(gestures: VpnSheetGestures, dismiss: () -> Unit): Modifier {
+    val latest = androidx.compose.runtime.rememberUpdatedState(dismiss)
+    return pointerInput(gestures) {
+        val threshold = maxOf(52.dp.toPx(), viewConfiguration.touchSlop * 3f)
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
+            var owned = false
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Final)
+                val change = event.changes.singleOrNull()
+                if (change == null || change.id != down.id || gestures.contentOwnsDrag) break
+                val delta = change.position - down.position
+                val downwards = delta.y >= threshold && delta.y > kotlin.math.abs(delta.x) * 1.25f
+                if (!change.isConsumed && downwards) owned = true
+                if (owned) {
+                    val released = !change.pressed && !change.isConsumed
+                    change.consume()
+                    if (released && downwards) latest.value()
+                }
+            } while (change.pressed)
+        }
+    }
 }

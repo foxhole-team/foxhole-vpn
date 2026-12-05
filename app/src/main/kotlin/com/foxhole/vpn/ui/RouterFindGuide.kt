@@ -20,7 +20,7 @@ import androidx.compose.ui.text.withLink
 import com.foxhole.vpn.R
 
 @Composable
-internal fun RouterFindGuide(canInstallRouter: Boolean, canInspectRouter: Boolean) {
+internal fun RouterFindGuide() {
     var open by rememberSaveable { mutableStateOf(false) }
     val link = stringResource(R.string.router_find_instruction_link)
     val text = stringResource(R.string.router_find_intro, link)
@@ -47,16 +47,5 @@ internal fun RouterFindGuide(canInstallRouter: Boolean, canInspectRouter: Boolea
         textAlign = TextAlign.Center,
         style = MaterialTheme.typography.bodyMedium
     )
-    if (open) {
-        VpnBottomSheet(onDismiss = { open = false }) {
-            VpnSheetContent(
-                R.string.help_router_title,
-                R.drawable.lin_help,
-                Modifier.vpnSheetVerticalScroll(),
-                titleMaxLines = 2
-            ) {
-                VpnHelpBlocks(vpnRouterHelpBlocks(canInstallRouter, canInspectRouter), scope = "router-quick-start")
-            }
-        }
-    }
+    if (open) com.foxhole.vpn.ui.guide.GuideSheet { open = false }
 }

@@ -13,7 +13,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.foxhole.vpn.R
 import com.foxhole.vpn.VpnSettings
 import com.foxhole.vpn.VpnTheme
-import com.foxhole.vpn.router.RouterBetaNoticePreferences
 import com.foxhole.vpn.updates.VpnDataUpdatePhase
 import com.foxhole.vpn.updates.VpnDataUpdateState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,15 +39,6 @@ class VpnReviewControlsAndroidTest {
         assertEquals(expected, layouts.single().layoutInput.style.fontSize)
         assertEquals(Color.White, palette?.containerColor)
         assertEquals(Color.Black, palette?.contentColor)
-    }
-
-    @Test fun betaContinueWorksIndependentlyOfTheOptOutCheckbox() {
-        var count = 0
-        val prefs = RouterBetaNoticePreferences(context)
-        val original = prefs.isSuppressed()
-        compose.setContent { VpnUiTheme(VpnTheme.NIGHT) { VpnRouterBetaNoticeFooter(prefs) { count++ } } }
-        compose.onNodeWithText(context.getString(R.string.router_discovery_continue)).assertIsDisplayed().performClick()
-        assertEquals(1, count); assertEquals(original, prefs.isSuppressed())
     }
 
     @Test fun failedBackgroundCheckUsesTheOrdinaryTransientNotice() {

@@ -170,7 +170,7 @@ class VpnProfilesViewportAndroidTest {
         compose.onNodeWithTag(vpnProtocolListTag(profile.id)).performScrollToIndex(options.lastIndex)
         compose.onNodeWithText(options.last().name).assertIsDisplayed()
         compose.onNodeWithTag(VPN_PROFILES_LIST_TAG).performScrollToIndex(6)
-        compose.swipeVpnSheetHandle()
+        compose.swipeVpnSheetFromTop()
         compose.onNodeWithText("Owned reopen").performClick()
         compose.onNodeWithContentDescription(context.getString(R.string.vpn_profile_expand_named, profile.name)).assertIsDisplayed()
         compose.onNodeWithText(options.last().name).assertDoesNotExist()
@@ -199,7 +199,7 @@ class VpnProfilesViewportAndroidTest {
         compose.onNodeWithTag(VPN_PROFILES_LIST_TAG).performScrollToIndex(6)
         compose.onNodeWithTag(VPN_PROFILES_LIST_TAG).performTouchInput { swipeDown(durationMillis = 150) }
         compose.onNodeWithText(context.getString(R.string.vpn_profiles)).assertIsDisplayed()
-        compose.swipeVpnSheetHandle()
+        compose.swipeVpnSheetFromTop()
         compose.runOnIdle { assertTrue(!visible) }
     }
 
@@ -234,10 +234,10 @@ class VpnProfilesViewportAndroidTest {
             }
         }
         val pane = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
-        val handle = compose.onNodeWithContentDescription(context.getString(R.string.vpn_sheet_handle))
-        // Material positions the pane's layer after measuring it. Its visible handle shares its top edge.
+        val surface = compose.onNodeWithTag(VPN_SHEET_SURFACE_TAG)
+        // Material positions the pane's layer after measuring it. Its content tracks the translated top edge.
         fun screenBounds() = pane.fetchSemanticsNode().let { node ->
-            val top = handle.fetchSemanticsNode().positionOnScreen
+            val top = surface.fetchSemanticsNode().positionOnScreen
             androidx.compose.ui.geometry.Rect(top.x, top.y, top.x + node.size.width, top.y + node.size.height)
         }
         val before = screenBounds()

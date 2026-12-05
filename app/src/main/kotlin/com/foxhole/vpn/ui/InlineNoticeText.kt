@@ -1,43 +1,35 @@
 package com.foxhole.vpn.ui
 
-import android.graphics.Paint
-import android.graphics.Rect
-import android.graphics.Typeface
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.Placeholder
-import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-private const val NOTICE_ICON = "notice-icon"
-
-internal fun inlineNoticeMessage(message: String): AnnotatedString = buildAnnotatedString {
-    appendInlineContent(NOTICE_ICON)
-    append("\u00a0")
-    append(message)
-}
+internal fun inlineNoticeMessage(message: String) = AnnotatedString(message)
 
 @Composable
 internal fun InlineNoticeText(
@@ -49,42 +41,33 @@ internal fun InlineNoticeText(
     iconColor: Color = color,
     onTextLayout: (TextLayoutResult) -> Unit = {}
 ) {
-    val resolved = LocalTextStyle.current.merge(style)
-    val typeface = LocalFontFamilyResolver.current.resolve(
-        resolved.fontFamily,
-        resolved.fontWeight ?: FontWeight.Normal,
-        resolved.fontStyle ?: FontStyle.Normal,
-        resolved.fontSynthesis ?: FontSynthesis.All
-    ).value as Typeface
-    val density = LocalDensity.current
-    val fontPx = with(density) { resolved.fontSize.toPx() }
-    val heightPx = remember(typeface, fontPx, resolved.fontFeatureSettings) {
-        val bounds = Rect()
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.typeface = typeface
-            textSize = fontPx
-            fontFeatureSettings = resolved.fontFeatureSettings
-        }.getTextBounds("H", 0, 1, bounds)
-        bounds.height().toFloat().takeIf { it > 0f } ?: fontPx * .7f
+    val fullMessage = remember(message) { inlineNoticeMessage(message) }
+    val resolved = LocalTextStyle.current.merge(style).copy(fontWeight = FontWeight.Medium)
+    val sizing = remember(resolved.fontSize) {
+        val maximum = resolved.fontSize.value.takeIf { it.isFinite() && it > 0f } ?: 14f
+        TextAutoSize.StepBased(minOf(12f, maximum).sp, maximum.sp, .5.sp)
     }
-    val height = with(density) { (heightPx * 1.12f).toSp() }
-    // Size the painted glyph, including a small optical enlargement for notification icons.
-    val check = icon == com.foxhole.vpn.R.drawable.lin_check
-    val scale = if (check) 24f / 12f else 24f / 20f
-    val width = if (check) height * (17f / 12f) else height
-    val annotated = remember(message) { inlineNoticeMessage(message) }
-    Text(
-        annotated,
-        modifier.clearAndSetSemantics { text = AnnotatedString(message) },
-        color = color,
-        style = resolved,
-        softWrap = true,
-        textAlign = TextAlign.Start,
-        onTextLayout = onTextLayout,
-        inlineContent = mapOf(
-            NOTICE_ICON to InlineTextContent(Placeholder(width, height, PlaceholderVerticalAlign.AboveBaseline)) {
-                Icon(painterResource(icon), contentDescription = null, tint = iconColor, modifier = Modifier.fillMaxSize().scale(scale))
-            }
+    Row(
+        modifier.heightIn(min = 36.dp).clearAndSetSemantics { text = fullMessage },
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(34.dp).background(iconColor.copy(alpha = .14f), RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(painterResource(icon), null, Modifier.size(20.dp), tint = iconColor)
+        }
+        Text(
+            fullMessage,
+            Modifier.weight(1f),
+            color = color,
+            style = resolved,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Start,
+            autoSize = sizing,
+            onTextLayout = onTextLayout,
         )
-    )
+    }
 }

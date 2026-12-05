@@ -14,11 +14,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +48,8 @@ import com.foxhole.vpn.VpnAppRoute
 import com.foxhole.vpn.VpnAppRouting
 import com.foxhole.vpn.normalizeVpnWebMask
 import com.foxhole.vpn.withWebRule
+import com.foxhole.vpn.ui.VpnSoftAction as Button
+import com.foxhole.vpn.ui.VpnSoftSecondaryAction as OutlinedButton
 
 @Composable
 internal fun VpnWebsiteRules(
@@ -70,7 +70,10 @@ internal fun VpnWebsiteRules(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Icon(painterResource(R.drawable.lin_world_www), null, Modifier.size(20.dp))
-        Text(stringResource(R.string.vpn_web_rules), style = MaterialTheme.typography.titleSmall)
+        Text(
+            stringResource(R.string.vpn_web_rules).uppercase(java.util.Locale.ROOT),
+            style = MaterialTheme.typography.titleSmall
+        )
     }
     if (routing.webRules.isEmpty()) {
         ScenarioEmptyState(stringResource(R.string.vpn_web_rules_empty))
@@ -147,7 +150,7 @@ internal fun VpnWebsiteRules(
                         onClick = {
                             removing = null
                         },
-                        modifier = Modifier.weight(1f).heightIn(min = 56.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight)
                     ) {
                         Text(stringResource(R.string.vpn_cancel))
                     }
@@ -163,7 +166,7 @@ internal fun VpnWebsiteRules(
                             }
                         },
                         enabled = enabled,
-                        modifier = Modifier.weight(1f).heightIn(min = 56.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight)
                     ) {
                         Text(stringResource(R.string.vpn_scenario_confirm_action))
                     }
@@ -185,11 +188,11 @@ internal fun VpnWebsiteInputSheet(enabled: Boolean, onDismiss: () -> Unit, onAdd
             R.drawable.lin_world_www,
             scrollableBody = true,
             footer = {
-                Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         colors = vpnNeutralOutlinedButtonColors(),
                         onClick = onDismiss,
-                        modifier = Modifier.weight(1f).heightIn(min = 56.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight)
                     ) {
                         Text(stringResource(R.string.vpn_cancel))
                     }
@@ -202,7 +205,7 @@ internal fun VpnWebsiteInputSheet(enabled: Boolean, onDismiss: () -> Unit, onAdd
                         },
                         modifier = Modifier.weight(
                             1f
-                        ).heightIn(min = 56.dp)
+                        ).heightIn(min = VpnActionMinHeight)
                     ) { Text(stringResource(R.string.vpn_web_add)) }
                 }
             }

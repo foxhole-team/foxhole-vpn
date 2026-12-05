@@ -115,8 +115,8 @@ android {
         applicationId = "com.foxhole.vpn"
         minSdk = 24
         targetSdk = 37
-        versionCode = 49
-        versionName = "1.0.7"
+        versionCode = 51
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         if (!providers.gradleProperty("foxhole.splitApks").map(String::toBoolean).orElse(false).get()) {
             ndk { abiFilters += apkDeliveryAbis }

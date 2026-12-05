@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.foxhole.vpn.R
 
+internal val VpnActionMinHeight = 56.dp
+
 @Composable
 internal fun VpnSheetContent(
     title: Int,
@@ -39,58 +41,64 @@ internal fun VpnSheetContent(
     titleHelp: Int? = null,
     titleBadge: Int? = null,
     compactHeader: Boolean = false,
-    actionsEndInset: androidx.compose.ui.unit.Dp? = null,
     titleMaxLines: Int = Int.MAX_VALUE,
     scrollableBody: Boolean = false,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 12.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(
-                if (icon == R.drawable.lin_help) 6.dp else if (compactHeader) 8.dp else 12.dp
-            ),
-        ) {
-            Icon(
-                painterResource(icon),
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = if (icon == R.drawable.lin_trash) vpnDeleteColor() else LocalContentColor.current
-            )
-            VpnSheetTitle(title, titleBadge, compactHeader, titleMaxLines)
-            val showHeaderAction = !compactHeader && when {
-                busy -> true
-                titleBadge != null -> false
-                else -> !LocalHideHints.current
-            }
-            if (showHeaderAction) {
-                Box(
-                    Modifier.size(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (busy) {
-                        val working = stringResource(R.string.vpn_working)
-                        CircularProgressIndicator(
-                            Modifier.size(20.dp).semantics { contentDescription = working },
-                            strokeWidth = 2.dp
-                        )
+    Column(modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        com.foxhole.vpn.ui.motion.SheetHeaderActions {
+            Row(
+                Modifier.fillMaxWidth().padding(
+                    start = 20.dp,
+                    end = 20.dp - VpnToolbarFaceInset,
+                    bottom = 6.dp
+                ).heightIn(min = VpnToolbarTouchSize),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(
+                    if (icon == R.drawable.lin_help) 6.dp else if (compactHeader) 8.dp else 12.dp
+                ),
+            ) {
+                Icon(
+                    painterResource(icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = if (icon == R.drawable.lin_trash) vpnDeleteColor() else LocalContentColor.current
+                )
+                VpnSheetTitle(title, titleBadge, compactHeader, titleMaxLines)
+                val showHeaderAction = !compactHeader && when {
+                    busy -> true
+                    titleBadge != null -> false
+                    else -> !LocalHideHints.current
+                }
+                if (showHeaderAction) {
+                    Box(
+                        Modifier.size(22.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (busy) {
+                            val working = stringResource(R.string.vpn_working)
+                            CircularProgressIndicator(
+                                Modifier.size(20.dp).semantics { contentDescription = working },
+                                strokeWidth = 2.dp
+                            )
+                        }
                     }
                 }
-            }
-            if (LocalHideHints.current && actionsEndInset == null) {
-                actions()
-            } else {
-                VpnSheetHeaderActions(title, actions, titleHelp, compactHeader, actionsEndInset)
+                VpnSheetHeaderActions(title, actions, titleHelp)
             }
         }
         if (scrollableBody) {
-            Column(Modifier.weight(1f, fill = false).fillMaxWidth().vpnSheetVerticalScroll()) { content() }
+            Column(
+                Modifier.weight(1f, fill = false).fillMaxWidth().padding(horizontal = 20.dp).vpnSheetVerticalScroll()
+            ) {
+                content()
+            }
         } else {
-            content()
+            val body = if (footer == null) Modifier else Modifier.weight(1f, fill = false)
+            Column(body.fillMaxWidth().padding(horizontal = 20.dp), content = content)
         }
-        footer?.invoke(this)
+        VpnSheetFooter(footer)
     }
 }
 
@@ -108,65 +116,68 @@ internal fun VpnRouterSheetContent(
     titleMaxLines: Int = 1,
     titleHelpContent: (@Composable () -> Unit)? = null,
     actionsBeforeHelp: Boolean = false,
-    actionsEndInset: androidx.compose.ui.unit.Dp = 12.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier.then(if (naturalHeight) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
-            .padding(horizontal = 20.dp).padding(bottom = 8.dp)
+            .padding(bottom = 12.dp)
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = 12.dp).heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                painterResource(icon),
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = if (icon == R.drawable.lin_trash) vpnDeleteColor() else LocalContentColor.current
-            )
-            Text(
-                stringResource(title),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = titleMaxLines,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
-            if (busy) {
-                val working = stringResource(R.string.vpn_working)
-                RouterPixelLoader(Modifier.size(20.dp), label = working)
-            }
+        com.foxhole.vpn.ui.motion.SheetHeaderActions {
             Row(
-                Modifier.offset(x = (actionsEndInset - 3.dp).coerceAtLeast(0.dp)),
+                Modifier.fillMaxWidth().padding(
+                    start = 20.dp,
+                    end = 20.dp - VpnToolbarFaceInset,
+                    bottom = 6.dp
+                ).heightIn(min = VpnToolbarTouchSize),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(0.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (actionsBeforeHelp) actions()
-                if (titleHelp != null && !LocalHideHints.current) {
-                    VpnRouterHelpButton(
-                        title,
-                        titleHelp,
-                        actionStyle = true,
-                        helpContent = titleHelpContent
-                    )
+                Icon(
+                    painterResource(icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = if (icon == R.drawable.lin_trash) vpnDeleteColor() else LocalContentColor.current
+                )
+                VpnSheetTitle(title, null, false, titleMaxLines)
+                if (busy) {
+                    val working = stringResource(R.string.vpn_working)
+                    RouterPixelLoader(Modifier.size(20.dp), label = working)
                 }
-                if (!actionsBeforeHelp) actions()
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(0.dp)
+                ) {
+                    if (actionsBeforeHelp) actions()
+                    if (titleHelp != null && !LocalHideHints.current) {
+                        VpnRouterHelpButton(
+                            title,
+                            titleHelp,
+                            actionStyle = true,
+                            helpContent = titleHelpContent
+                        )
+                    }
+                    if (!actionsBeforeHelp) actions()
+                }
             }
         }
-        val body = Modifier.weight(1f, fill = !naturalHeight).fillMaxWidth()
+        val body = Modifier.weight(1f, fill = !naturalHeight).fillMaxWidth().padding(horizontal = 20.dp)
         Column(
             if (scrollable) body.vpnSheetVerticalScroll() else body,
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content
         )
-        if (footer != null) {
-            Column(
-                Modifier.fillMaxWidth().padding(top = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                content = footer
-            )
-        }
+        VpnSheetFooter(footer)
+    }
+}
+
+@Composable
+private fun VpnSheetFooter(footer: (@Composable ColumnScope.() -> Unit)?) {
+    if (footer != null) {
+        Column(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = footer
+        )
     }
 }
 
@@ -182,12 +193,10 @@ private fun RowScope.VpnSheetTitle(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(
-            stringResource(title),
+        VpnToolbarTitle(
+            stringResource(title).uppercase(java.util.Locale.ROOT),
             Modifier.weight(1f, fill = titleBadge == null),
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = if (titleBadge != null || compactHeader) 1 else titleMaxLines,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            maxLines = if (titleBadge != null || compactHeader) 1 else titleMaxLines
         )
         titleBadge?.let { badge ->
             Surface(
@@ -210,22 +219,19 @@ private fun VpnSheetHeaderActions(
     title: Int,
     actions: @Composable RowScope.() -> Unit,
     titleHelp: Int?,
-    compactHeader: Boolean,
-    actionsEndInset: androidx.compose.ui.unit.Dp?,
 ) {
-    Row(
-        Modifier.offset(
-            x = ((actionsEndInset ?: if (compactHeader) 16.dp else 12.dp) - 3.dp).coerceAtLeast(0.dp)
-        ),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (titleHelp != null && !LocalHideHints.current) {
-            VpnRouterHelpButton(
-                title,
-                titleHelp,
-                actionStyle = true
-            )
+    com.foxhole.vpn.ui.motion.SheetHeaderActions {
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (titleHelp != null && !LocalHideHints.current) {
+                VpnRouterHelpButton(
+                    title,
+                    titleHelp,
+                    actionStyle = true
+                )
+            }
+            actions()
         }
-        actions()
     }
 }

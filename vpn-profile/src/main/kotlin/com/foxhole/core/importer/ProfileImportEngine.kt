@@ -570,6 +570,7 @@ internal class ProfileImportEngine(
             profiles =
             listOf(
                 ParsedSubscriptionProfile(
+                    generatedNodeDns = true,
                     displayName = displayName,
                     protocolHint = selectedOption.protocolHint,
                     normalizedConfigJson = selectedOption.normalizedConfigJson,
@@ -789,6 +790,7 @@ internal class ProfileImportEngine(
                         }
                     }
                 ParsedSubscriptionProfile(
+                    generatedNodeDns = true,
                     displayName = displayName,
                     protocolHint = node.protocolHint,
                     normalizedConfigJson = buildConfigFromNodes(

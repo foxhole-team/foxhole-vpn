@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.luminance
 @Composable
 internal fun vpnNeutralButtonColors(): ButtonColors {
     val colors = LocalVpnColors.current
-    return if (!colors.light) {
+    return if (!colors.light && !LocalVpnSystemPalette.current) {
         ButtonDefaults.buttonColors(
             containerColor = colors.foreground,
             contentColor = colors.background,
@@ -24,7 +24,7 @@ internal fun vpnNeutralButtonColors(): ButtonColors {
 @Composable
 internal fun vpnNeutralOutlinedButtonColors(): ButtonColors {
     val colors = LocalVpnColors.current
-    return if (!colors.light) {
+    return if (!colors.light && !LocalVpnSystemPalette.current) {
         ButtonDefaults.outlinedButtonColors(
             contentColor = colors.foreground,
             disabledContentColor = colors.muted,
@@ -37,7 +37,7 @@ internal fun vpnNeutralOutlinedButtonColors(): ButtonColors {
 @Composable
 internal fun vpnNeutralTextButtonColors(): ButtonColors {
     val colors = LocalVpnColors.current
-    return if (!colors.light) {
+    return if (!colors.light && !LocalVpnSystemPalette.current) {
         ButtonDefaults.textButtonColors(
             contentColor = colors.foreground,
             disabledContentColor = colors.muted,

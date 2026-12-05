@@ -1,0 +1,7 @@
+<resources>
+    <string name="guide_title" translatable="false">FoxHole Guide</string>
+    <string name="guide_open_browser">Open in browser</string>
+    <string name="guide_load_error">Could not load FoxHole Guide.</string>
+    <string name="guide_fullscreen">Full screen</string>
+    <string name="guide_restore">Restore size</string>
+</resources>

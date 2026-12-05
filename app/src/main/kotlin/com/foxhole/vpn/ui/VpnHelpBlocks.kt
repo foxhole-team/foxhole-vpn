@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,6 +48,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.foxhole.vpn.R
+import com.foxhole.vpn.ui.VpnSoftSecondaryAction as OutlinedButton
 
 @Composable
 internal fun VpnHelpBlocks(blocks: List<HelpBlock>, modifier: Modifier = Modifier, scope: String = "help") {
@@ -70,7 +70,7 @@ internal fun VpnHelpBlocks(blocks: List<HelpBlock>, modifier: Modifier = Modifie
                             )
                         }
                         Text(
-                            stringResource(block.text),
+                            stringResource(block.text).uppercase(java.util.Locale.ROOT),
                             Modifier.weight(1f).semantics { heading() },
                             color = LocalVpnColors.current.foreground,
                             style = MaterialTheme.typography.titleSmall.copy(
@@ -111,6 +111,7 @@ internal fun VpnHelpBlocks(blocks: List<HelpBlock>, modifier: Modifier = Modifie
                 }
             }
         }
+        if (scope in setOf("router", "router-quick-start", "router-${R.string.router_help_setup_pair}")) com.foxhole.vpn.ui.guide.GuideButton()
     }
 }
 
@@ -169,7 +170,7 @@ private fun HelpComparison(block: HelpBlock.Comparison) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         block.title?.let {
             Text(
-                stringResource(it),
+                stringResource(it).uppercase(java.util.Locale.ROOT),
                 Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif
@@ -251,7 +252,13 @@ private fun HelpDetails(block: HelpBlock.Details, scope: String) {
             )
             Text(if (expanded) "−" else "+", Modifier.clearAndSetSemantics {})
         }
-        AnimatedVisibility(expanded) { VpnHelpBlocks(block.blocks, scope = "$scope/${block.id}") }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(210), expandFrom = Alignment.Top) +
+                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)),
+            exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(185), shrinkTowards = Alignment.Top) +
+                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)),
+        ) { VpnHelpBlocks(block.blocks, scope = "$scope/${block.id}") }
     }
 }
 

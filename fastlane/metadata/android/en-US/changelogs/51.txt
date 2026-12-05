@@ -1,0 +1,1 @@
+New app themes and an animated router management screen. The Android Quick Settings VPN tile connects and disconnects the VPN. Updated notification and action icons, Home network and VPN clients. The interactive 3D router shows active ports, Wi-Fi radios, VPN mode, bypass rules, latency, speed and load. Requires FoxHole OpenWrt API 1.1.0 or later.

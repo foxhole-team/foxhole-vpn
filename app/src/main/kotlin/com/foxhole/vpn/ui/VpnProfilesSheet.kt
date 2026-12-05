@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -55,6 +54,7 @@ import com.foxhole.vpn.VpnPhase
 import com.foxhole.vpn.VpnProfileSummary
 import com.foxhole.vpn.VpnProtocolSummary
 import com.foxhole.vpn.VpnUiState
+import com.foxhole.vpn.ui.motion.SheetIconButton as IconButton
 
 internal const val VPN_PROFILES_LIST_TAG = "vpn-profiles-list"
 internal fun vpnProtocolListTag(profileId: String): String = "vpn-protocols-$profileId"
@@ -80,7 +80,7 @@ internal fun VpnProfilesSheet(
         label = "vpn-profiles-height",
     )
     // Compensate the shared header inset so the glyph ends at the profile list edge.
-    VpnSheetContent(R.string.vpn_profiles, R.drawable.lin_profiles, busy = busy, actionsEndInset = 19.dp, actions = {
+    VpnSheetContent(R.string.vpn_profiles, R.drawable.lin_profiles, busy = busy, actions = {
         IconButton(
             onClick = onAdd,
             enabled = interactionEnabled && !busy && state.isReady,
@@ -151,7 +151,7 @@ private fun canChangeProfileProtocol(
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
-private fun VpnProfileCard(
+internal fun VpnProfileCard(
     profile: VpnProfileSummary,
     selected: Boolean,
     expanded: Boolean,

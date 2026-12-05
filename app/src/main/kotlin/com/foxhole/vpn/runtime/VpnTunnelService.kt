@@ -149,7 +149,7 @@ class VpnTunnelService : VpnService() {
         val open = Intent(this, binding.activity)
         val immutable = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val builder = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification_vpn)
+            .setSmallIcon(R.drawable.notice_system_vpn)
             .setContentTitle(localized.getString(presentation.statusRes))
             .setContentIntent(PendingIntent.getActivity(this, 10, open, immutable))
             .setColor(presentation.accent)
@@ -160,7 +160,7 @@ class VpnTunnelService : VpnService() {
             .setOngoing(presentation.active).setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_SERVICE)
         when (presentation.action) {
             VpnSystemAction.STOP -> builder.addAction(
-                R.drawable.lin_power,
+                R.drawable.notice_action_stop,
                 localized.getString(R.string.vpn_stop),
                 PendingIntent.getService(
                     this,
@@ -182,7 +182,7 @@ class VpnTunnelService : VpnService() {
                     open
                 }
                 builder.addAction(
-                    R.drawable.lin_power,
+                    R.drawable.notice_action_start,
                     localized.getString(R.string.vpn_start),
                     PendingIntent.getActivity(this, 12, start, immutable)
                 )

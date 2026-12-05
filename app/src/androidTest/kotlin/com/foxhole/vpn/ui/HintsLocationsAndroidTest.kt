@@ -30,7 +30,7 @@ class HintsLocationsAndroidTest {
                     0 -> VpnSettingsScreen(onSettingsDetail = { page.value = 1 })
                     1 -> VpnSettingsDetailScreen(VpnSettingsDetail.HELP, settings, busy = true, onSettings = { hidden.value = it.hideHints })
                     else -> VpnAppStartup(VpnLicenseState(loaded = true, accepted = true), VpnUpdateNoticeState(loaded = true),
-                        onAcceptLicense = {}, onAcknowledgeNotice = { acknowledged = true }, onClose = {}, hideHints = hidden.value, onHideHints = { hidden.value = it }) { Text("Home") }
+                        onAcceptLicense = {}, onAcknowledgeNotice = { acknowledged = true }, onClose = {}) { Text("Home") }
                 }
             }
         }
@@ -42,15 +42,10 @@ class HintsLocationsAndroidTest {
         compose.onNodeWithContentDescription(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.vpn_working)).assertDoesNotExist()
         toggle().assertIsOn().performClick().assertIsOff()
         compose.runOnIdle { page.value = 2 }
-        val notes = compose.onNodeWithTag("vpn-release-notes-card").getUnclippedBoundsInRoot()
-        val noticeSwitch = compose.onNode(hasText(InstrumentationRegistry.getInstrumentation().targetContext
-            .getString(R.string.vpn_notice_hide_app_hints)) and isToggleable())
-        noticeSwitch.performScrollTo().assertIsDisplayed()
-        val control = noticeSwitch.getUnclippedBoundsInRoot()
-        assertEquals(notes.left, control.left)
-        assertEquals(notes.right, control.right)
-        noticeSwitch.assertIsOff().performClick().assertIsOn()
+        compose.onNodeWithTag("vpn-release-notes-card").assertIsDisplayed()
+        compose.onNode(hasText(InstrumentationRegistry.getInstrumentation().targetContext
+            .getString(R.string.vpn_notice_hide_app_hints)) and isToggleable()).assertDoesNotExist()
         compose.runOnIdle { assertFalse(acknowledged); page.value = 1 }
-        toggle().assertIsOn()
+        toggle().assertIsOff()
     }
 }

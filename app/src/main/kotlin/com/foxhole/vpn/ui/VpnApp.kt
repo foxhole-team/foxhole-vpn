@@ -21,11 +21,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,7 +33,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -69,7 +65,6 @@ import com.foxhole.vpn.VpnUiState
 import com.foxhole.vpn.appupdates.VpnAppUpdateState
 import com.foxhole.vpn.journal.AppJournal
 import com.foxhole.vpn.readProfileClipboard
-import com.foxhole.vpn.router.RouterBetaNoticePreferences
 import com.foxhole.vpn.router.RouterControlCoordinator
 import com.foxhole.vpn.router.RouterControlState
 import com.foxhole.vpn.router.RouterProfileProbeState
@@ -87,6 +82,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.foxhole.vpn.ui.VpnSoftAction as Button
+import com.foxhole.vpn.ui.VpnSoftSecondaryAction as OutlinedButton
 
 @Composable
 internal fun VpnApp(
@@ -110,6 +107,7 @@ internal fun VpnApp(
     dataUpdateSource: kotlinx.coroutines.flow.StateFlow<VpnDataUpdateState>? = null,
     homeVisible: Boolean = true,
 ) {
+    com.foxhole.vpn.router.scene.PreloadRouterModel()
     VpnNoticeScope {
         if (dataUpdateSource != null) VpnBackgroundUpdateErrorNotice(dataUpdateSource, settings)
         VpnAppContent(
@@ -154,10 +152,8 @@ private fun VpnAppContent(
     val scope = rememberCoroutineScope()
     val notices = requireNotNull(LocalVpnNotices.current)
 
-    val navigation = remember { VpnSheetNavigation() }
+    val navigation = rememberSaveable(saver = VpnSheetNavigation.settingsSaver) { VpnSheetNavigation() }
     val helpState = rememberVpnHelpState()
-    val betaNoticePreferences = remember(context.applicationContext) { RouterBetaNoticePreferences(context) }
-    val routerBetaNoticeVisiblePageState = rememberSaveable { mutableStateOf(false) }
     val profilesUiState = remember { mutableStateOf(VpnProfilesUiState()) }
     val scenariosUi = remember { VpnScenariosUiState() }
     val appPickerEntryState = rememberSaveable { mutableStateOf<Long?>(null) }
@@ -252,7 +248,7 @@ private fun VpnAppContent(
         clipboardRequestState
     )
     ShowExternalError(actions, externalError, notices)
-    ShowControllerMessage(state, notices)
+    ShowControllerMessage(state, notices, controller::claimDnsFallbackNotice)
     DismissStaleConfirmation(controller, state, navigation, ::back)
 
     val presentation = VpnPagePresentation(
@@ -272,8 +268,6 @@ private fun VpnAppContent(
         routerPages = VpnRouterPages(
             routerWizard = routerWizard,
             routerControl = routerControl,
-            betaNoticePreferences = betaNoticePreferences,
-            routerBetaNoticeVisiblePageState = routerBetaNoticeVisiblePageState,
             routerControlState = routerControlState,
             routerUpdateAvailable = routerUpdateAvailable,
             exportRouterProfile = exportRouterProfile,
@@ -459,6 +453,7 @@ private fun sendSelectedProfile(
 
 @Composable
 private fun VpnRouterDiscoveryPage(
+
     routerWizard: RouterWizardCoordinator?,
     onRouterEntryRequest: ((() -> Unit) -> Unit)?,
     resourcesBinding: State<Resources>,
@@ -476,6 +471,7 @@ private fun VpnRouterDiscoveryPage(
     fun routerAction(secret: CharArray? = null, action: suspend () -> Unit) = routerActionAction(secret, action)
     if (routerWizard != null) {
         VpnRouterEntrySheet(
+
             setupEnabled = routerWizard.setupAvailable,
             canInstallRouter = routerWizard.canInstallRouter,
             canInspectRouter = routerWizard.canInspectRouter,
@@ -618,7 +614,7 @@ private fun VpnRouterWizardPage(
                     )
                 },
             ).actions(),
-            onBack = { back(entry) }
+            onBack = com.foxhole.vpn.router.scene.routerSceneBack { back(entry) }
         )
     }
 }
@@ -705,7 +701,7 @@ private fun VpnTextImportPage(
                     enabled = !busy,
                     modifier = Modifier.weight(
                         1f
-                    ).heightIn(min = 56.dp)
+                    ).heightIn(min = VpnActionMinHeight)
                 ) { Text(stringResource(R.string.vpn_cancel)) }
                 Button(
                     onClick = {
@@ -714,7 +710,7 @@ private fun VpnTextImportPage(
                     enabled = !pageBusy && state.isReady && importText.isNotBlank(),
                     modifier = Modifier.weight(
                         1f
-                    ).heightIn(min = 56.dp)
+                    ).heightIn(min = VpnActionMinHeight)
                 ) {
                     Text(
                         stringResource(
@@ -768,7 +764,7 @@ private fun VpnImportConsentPage(
                     },
                     modifier = Modifier.weight(
                         1f
-                    ).heightIn(min = 56.dp)
+                    ).heightIn(min = VpnActionMinHeight)
                 ) { Text(stringResource(R.string.vpn_cancel)) }
                 Button(
                     onClick = {
@@ -788,7 +784,7 @@ private fun VpnImportConsentPage(
                         }
                     },
                     enabled = !pageBusy && matchesConsentInput(pendingInsecureInput, clipboardRequest, importText) && canImportProfiles(),
-                    modifier = Modifier.weight(1f).heightIn(min = 56.dp)
+                    modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight)
                 ) {
                     Text(stringResource(R.string.vpn_insecure_accept))
                 }
@@ -814,8 +810,6 @@ private class VpnPageHost(
 private class VpnRouterPages(
     val routerWizard: RouterWizardCoordinator?,
     val routerControl: RouterControlCoordinator?,
-    val betaNoticePreferences: RouterBetaNoticePreferences,
-    val routerBetaNoticeVisiblePageState: MutableState<Boolean>,
     val routerControlState: RouterControlState?,
     val routerUpdateAvailable: Boolean,
     val exportRouterProfile: (suspend (com.foxhole.vpn.router.RouterPhoneTransferRequest) -> RouterProfileSelection?)?,
@@ -946,27 +940,31 @@ private class VpnPagePresentation(
 
 @Composable
 private fun VpnPagePresentation.VpnHomeToolbarContent(brandModifier: Modifier) {
+    val routerVisible = !screenHost.settings.hideRouterManagement && (routerPages.routerWizard != null || routerPages.routerControl != null)
     Box(brandModifier, contentAlignment = Alignment.CenterStart) { VpnBrand() }
-    IconButton(
+    VpnSoftToolbarAction(
         onClick = { if (profilePages.canImportProfiles()) sheetNav.openTopPage(VpnSheetPage.ImportSources) },
-        enabled = !profilePages.busyState.value && screenHost.state.isReady
+        enabled = !profilePages.busyState.value && screenHost.state.isReady,
+
     ) {
-        Icon(painterResource(R.drawable.lin_plus), stringResource(R.string.vpn_no_profile))
+        Icon(painterResource(R.drawable.lin_plus), stringResource(R.string.vpn_no_profile), Modifier.size(21.dp))
     }
-    IconButton(
+    VpnSoftToolbarAction(
         onClick = { sheetNav.openTopPage(VpnSheetPage.Scenarios) },
-        enabled = screenHost.state.isReady
+        enabled = screenHost.state.isReady,
+
     ) {
-        Icon(painterResource(R.drawable.lin_apps), stringResource(R.string.vpn_scenarios))
+        Icon(painterResource(R.drawable.lin_apps), stringResource(R.string.vpn_scenarios), Modifier.size(21.dp))
     }
     androidx.compose.animation.AnimatedVisibility(
-        visible = !screenHost.settings.hideRouterManagement && (routerPages.routerWizard != null || routerPages.routerControl != null),
+        visible = routerVisible,
         enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120)) +
             androidx.compose.animation.expandHorizontally(androidx.compose.animation.core.tween(120), expandFrom = Alignment.End),
         exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)) +
             androidx.compose.animation.shrinkHorizontally(androidx.compose.animation.core.tween(90), shrinkTowards = Alignment.End),
     ) {
-        IconButton(
+        VpnSoftToolbarAction(
+
             onClick = {
                 if (routerPages.routerControlState?.selectedRouterId == null) {
                     routerPages.routerWizard?.begin(
@@ -974,7 +972,6 @@ private fun VpnPagePresentation.VpnHomeToolbarContent(brandModifier: Modifier) {
                         null
                     )
                 }
-                routerPages.routerBetaNoticeVisiblePageState.value = !routerPages.betaNoticePreferences.isSuppressed()
                 sheetNav.openTopPage(
                     if (routerPages.routerControlState?.selectedRouterId != null) {
                         VpnSheetPage.RouterControl
@@ -985,7 +982,7 @@ private fun VpnPagePresentation.VpnHomeToolbarContent(brandModifier: Modifier) {
             }
         ) {
             Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.lin_router), stringResource(R.string.vpn_router))
+                Icon(painterResource(R.drawable.lin_router), stringResource(R.string.vpn_router), Modifier.size(21.dp))
                 if (routerPages.routerUpdateAvailable) {
                     VpnAppUpdateDot(
                         Modifier.align(Alignment.TopEnd),
@@ -996,9 +993,9 @@ private fun VpnPagePresentation.VpnHomeToolbarContent(brandModifier: Modifier) {
             }
         }
     }
-    IconButton(onClick = { sheetNav.openTopPage(VpnSheetPage.Settings) }) {
+    VpnSoftToolbarAction(onClick = { sheetNav.openTopPage(VpnSheetPage.Settings) }) {
         Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.lin_settings), stringResource(R.string.vpn_settings))
+            Icon(painterResource(R.drawable.lin_settings), stringResource(R.string.vpn_settings), Modifier.size(21.dp))
             if (screenHost.appUpdate.hasUpdate) {
                 VpnAppUpdateDot(
                     Modifier.align(Alignment.TopEnd),
@@ -1077,7 +1074,9 @@ private fun VpnPagePresentation.VpnHomeSurface() {
         VpnNoticeWindow()
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Row(
-                Modifier.fillMaxWidth().zIndex(1f).padding(start = 8.dp, end = 11.dp, top = 4.dp),
+                Modifier.fillMaxWidth().zIndex(
+                    1f
+                ).padding(start = 8.dp, end = VpnHomeContentEdge - VpnToolbarFaceInset, top = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1173,7 +1172,6 @@ private fun VpnPagePresentation.VpnSelectedPage(
 private fun VpnPagePresentation.VpnSheetBody(
     shown: VpnSheetEntry,
     unpairedMobile: Boolean,
-    showRouterBetaNotice: Boolean,
 ) {
     val sheetFocus = LocalFocusManager.current
     val sheetKeyboard = LocalSoftwareKeyboardController.current
@@ -1186,8 +1184,6 @@ private fun VpnPagePresentation.VpnSheetBody(
     }
     if (unpairedMobile) {
         RouterCompactNotice(paired = false, message = R.string.router_unpaired_mobile)
-    } else if (showRouterBetaNotice) {
-        VpnRouterBetaNoticeContent()
     } else {
         Box(Modifier.fillMaxWidth()) {
             VpnSheetPageTransition(shown, animateSize = true) { entry ->
@@ -1205,42 +1201,12 @@ private fun VpnPagePresentation.VpnOpenSheet() {
             routerSheet && shown.page != VpnSheetPage.RouterControl &&
                 routerPages.routerControlState?.selectedRouterId == null && routerPages.routerControlState?.savedRouters.orEmpty().isEmpty()
         )
-        val showRouterBetaNotice = routerSheet && routerPages.routerBetaNoticeVisiblePageState.value && !unpairedMobile
-        key(showRouterBetaNotice) {
-            VpnBottomSheet(
-                onDismiss = {
-                    if (showRouterBetaNotice) {
-                        if (sheetNav.entryCurrent(
-                                shown
-                            )
-                        ) {
-                            routerPages.routerBetaNoticeVisiblePageState.value = false
-                        }
-                    } else {
-                        sheetNav.close(shown)
-                    }
-                },
-                onBack = if (!showRouterBetaNotice && shown.depth > 0) ({ sheetNav.back(shown) }) else null,
-                gesturesEnabled = gesturesAllowed(shown, showRouterBetaNotice),
-                footerContent = if (showRouterBetaNotice) {
-                    (
-                        {
-                            VpnRouterBetaNoticeFooter(routerPages.betaNoticePreferences) {
-                                if (sheetNav.entryCurrent(
-                                        shown
-                                    )
-                                ) {
-                                    routerPages.routerBetaNoticeVisiblePageState.value = false
-                                }
-                            }
-                        }
-                        )
-                } else {
-                    null
-                }
-            ) {
-                VpnSheetBody(shown, unpairedMobile, showRouterBetaNotice)
-            }
+        VpnBottomSheet(
+            onDismiss = { sheetNav.close(shown) },
+            onBack = if (shown.depth > 0) ({ sheetNav.back(shown) }) else null,
+            gesturesEnabled = gesturesAllowed(shown),
+        ) {
+            VpnSheetBody(shown, unpairedMobile)
         }
     }
 }
@@ -1319,14 +1285,10 @@ private fun rememberRoutingAppPicker(
     }
 }
 
-private fun VpnPagePresentation.gesturesAllowed(shown: VpnSheetEntry, showRouterBetaNotice: Boolean): Boolean =
-    !profilePages.busyState.value && (
-        showRouterBetaNotice ||
-            (
-                (shown.page != VpnSheetPage.RouterControl || routerPages.routerControlState?.busy != true) &&
-                    (shown.page !in setOf(VpnSheetPage.RouterWizard, VpnSheetPage.RouterEntry) || routerPages.routerState?.busy != true)
-                )
-        )
+private fun VpnPagePresentation.gesturesAllowed(shown: VpnSheetEntry): Boolean =
+    !profilePages.busyState.value &&
+        (shown.page != VpnSheetPage.RouterControl || routerPages.routerControlState?.busy != true) &&
+        (shown.page !in setOf(VpnSheetPage.RouterWizard, VpnSheetPage.RouterEntry) || routerPages.routerState?.busy != true)
 
 private fun continueOwnedDiscovery(
     entry: VpnSheetEntry,

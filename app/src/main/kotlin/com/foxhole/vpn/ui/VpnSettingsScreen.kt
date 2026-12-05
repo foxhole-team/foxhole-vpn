@@ -1,7 +1,6 @@
 package com.foxhole.vpn.ui
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,10 +20,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,7 +44,7 @@ internal fun VpnSettingsScreen(
     onAppJournal: () -> Unit = {},
     updateAvailable: Boolean = false,
 ) {
-    VpnSheetContent(R.string.vpn_settings, R.drawable.lin_settings, modifier.vpnSheetVerticalScroll()) {
+    VpnSheetContent(R.string.vpn_settings, R.drawable.lin_settings, modifier, scrollableBody = true) {
         SettingsRow(R.string.vpn_appearance) { onSettingsDetail(VpnSettingsDetail.APPEARANCE) }
         SettingsRow(R.string.vpn_background_updates) { onSettingsDetail(VpnSettingsDetail.BACKGROUND_UPDATES) }
         SettingsRow(R.string.vpn_app_update_title, updateAvailable = updateAvailable, onClick = onAppUpdate)
@@ -73,7 +74,7 @@ internal fun VpnSettingsDetailScreen(
             modifier,
             scrollable = false,
             naturalHeight = true,
-            actionsEndInset = 3.dp,
+            footer = { com.foxhole.vpn.ui.guide.GuideButton() },
             actions = { VpnHintsSwitch(settings.hideHints, enabled, onHideHints) }
         ) {
             VpnHelpContent(helpState)
@@ -83,7 +84,8 @@ internal fun VpnSettingsDetailScreen(
     VpnSheetContent(
         title,
         icon,
-        modifier.vpnSheetVerticalScroll(),
+        modifier,
+        scrollableBody = true,
         busy = busy,
         actions = {
             if (detail == VpnSettingsDetail.BACKGROUND_UPDATES) {
@@ -137,17 +139,27 @@ internal fun VpnSettingsDetailScreen(
     }
 }
 
+private const val FONT_GLYPH_SAMPLE = "Аа"
+
 @Composable
 private fun FontStyleDropdown(style: VpnFontStyle, enabled: Boolean, onSelect: (VpnFontStyle) -> Unit) {
     VpnChoiceDropdown(
         stringResource(fontStyleLabel(style)),
         enabled,
+        leadingSample = FONT_GLYPH_SAMPLE,
         labelStyle = vpnFontPreviewStyle(style),
         tag = "font-style",
         menuMaxHeight = 240.dp
     ) { dismiss ->
         VpnFontStyle.entries.forEach { value ->
             DropdownMenuItem(
+                leadingIcon = {
+                    Text(
+                        FONT_GLYPH_SAMPLE,
+                        style = vpnFontPreviewStyle(value),
+                        modifier = Modifier.clearAndSetSemantics {}
+                    )
+                },
                 text = {
                     Text(
                         stringResource(fontStyleLabel(value)),
@@ -173,9 +185,10 @@ internal fun fontStyleLabel(style: VpnFontStyle): Int = when (style) {
 }
 
 @Composable
-private fun AppearanceSettingRow(label: Int, icon: Int, value: @Composable () -> Unit) {
+internal fun AppearanceSettingRow(label: Int, icon: Int, onClick: (() -> Unit)? = null, value: @Composable () -> Unit) {
+    val action = if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 2.dp),
+        Modifier.fillMaxWidth().then(action).heightIn(min = 48.dp).padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -183,7 +196,6 @@ private fun AppearanceSettingRow(label: Int, icon: Int, value: @Composable () ->
         Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Box(
             Modifier.widthIn(max = LocalConfiguration.current.screenWidthDp.dp * .6f)
-                .animateContentSize(tween(120), alignment = Alignment.CenterEnd)
         ) { value() }
     }
     HorizontalDivider()
@@ -199,13 +211,20 @@ internal fun SettingsRow(
     onClick: () -> Unit
 ) {
     val colors = LocalVpnColors.current
+    val rowFace = if (LocalVpnSystemPalette.current) {
+        Modifier.clip(MaterialTheme.shapes.small).background(colors.panel)
+    } else {
+        Modifier
+    }
     val contentAlpha = if (enabled) 1f else .38f
     val icon = settingsRowIcon(label)
     val glyphColor = colors.muted.copy(alpha = contentAlpha)
     VpnSettingsItemRow(
         label,
         icon,
-        modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
+        modifier = rowFace.clickable(enabled = enabled, onClick = onClick).then(
+            if (LocalVpnSystemPalette.current) Modifier.padding(horizontal = 12.dp) else Modifier
+        ),
         labelColor = colors.foreground.copy(alpha = contentAlpha),
         iconColor = glyphColor,
         updateAvailable = updateAvailable,
@@ -295,7 +314,7 @@ private fun languageLabel(value: VpnLanguage): Int = when (value) {
 @Composable
 private fun UpdateHelpItem(label: Int, description: Int, intervalHours: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(label), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(label).uppercase(java.util.Locale.ROOT), style = MaterialTheme.typography.titleSmall)
         Text(stringResource(description, intervalHours), style = MaterialTheme.typography.bodyMedium)
     }
 }
@@ -310,13 +329,7 @@ private fun BackgroundUpdateRow(
     onChange: (Boolean) -> Unit
 ) {
     val title = stringResource(label)
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        SettingsLeadingIcon(icon)
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+    AppearanceSettingRow(label, icon) {
         VpnSwitch(
             checked,
             onCheckedChange = onChange,
@@ -407,26 +420,8 @@ private fun VpnAppearanceSettings(
     AppearanceSettingRow(R.string.vpn_font_style, R.drawable.lin_type) {
         FontStyleDropdown(settings.fontStyle, enabled) { onSettings(settings.copy(fontStyle = it)) }
     }
-    AppearanceSettingRow(R.string.vpn_theme, R.drawable.lin_theme) {
-        VpnChoiceDropdown(stringResource(themeLabel(settings.theme)), enabled) { dismiss ->
-            VpnTheme.entries.forEach { value ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(themeLabel(value)),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    trailingIcon = { RadioButton(value == settings.theme, onClick = null) },
-                    onClick = {
-                        dismiss()
-                        onSettings(settings.copy(theme = value))
-                    }
-                )
-            }
-        }
-    }
+    com.foxhole.vpn.ui.launcher.LauncherPicker(LocalVpnPalette.current?.id ?: "foxhole.existing")
+    VpnPaletteSettings(enabled)
     AppearanceSettingRow(R.string.vpn_router_management_visibility, R.drawable.lin_router) {
         val label = stringResource(R.string.vpn_router_management_visibility)
         VpnSwitch(

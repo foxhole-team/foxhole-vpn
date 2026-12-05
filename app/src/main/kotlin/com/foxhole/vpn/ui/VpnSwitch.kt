@@ -51,11 +51,11 @@ internal fun VpnSwitch(
                 enabled = enabled,
                 modifier = Modifier.width(52.dp).height(32.dp),
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = colors.background,
+                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                     checkedTrackColor = accent,
                     checkedBorderColor = accent,
                     uncheckedThumbColor = colors.muted,
-                    uncheckedTrackColor = colors.panel,
+                    uncheckedTrackColor = if (LocalVpnSystemPalette.current) MaterialTheme.colorScheme.surfaceContainerHighest else colors.panel,
                     uncheckedBorderColor = colors.border,
                 ),
             )

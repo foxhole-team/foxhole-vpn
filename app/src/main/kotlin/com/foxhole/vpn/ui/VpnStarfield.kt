@@ -276,7 +276,7 @@ private fun VpnStarfieldLayer(
                     SkyDot(center, (.57f + .92f * strength) * density, .36f + .47f * strength, peak, densityRank)
                 }
             }
-            val verticalFeather = minOf(size.height * .29f, 64f * density)
+            val verticalFeather = minOf(size.height * .29f, 88f * density)
             val horizontalFeather = minOf(size.width * .22f, 48f * density)
             onDrawBehind {
                 drawSkyStars(opacity, animate, seconds, ink, origin, dots, verticalFeather, horizontalFeather)

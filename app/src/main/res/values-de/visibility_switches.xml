@@ -1,0 +1,4 @@
+<resources>
+    <string name="switch_show_hints">Hinweise anzeigen</string>
+    <string name="switch_show_offline">Offline-Geräte anzeigen</string>
+</resources>

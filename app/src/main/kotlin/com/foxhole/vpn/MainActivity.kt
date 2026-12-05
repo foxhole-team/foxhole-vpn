@@ -207,17 +207,6 @@ class MainActivity : AppCompatActivity() {
                 VpnAppStartup(
                     license,
                     notice,
-                    hideHints = settings.hideHints,
-                    hintsEnabled = state.isReady,
-                    onHideHints = { value ->
-                        val previous = controller.settings.value
-                        updateVpnAppSettings(
-                            controller,
-                            previous.copy(hideHints = value),
-                            previousAppearance = previous
-                        )
-                        check(controller.settings.value.hideHints == value)
-                    },
                     onAcceptLicense = { confirmed -> lifecycleScope.launch { licenseConsent.accept(confirmed) } },
                     onAcknowledgeNotice = { lifecycleScope.launch { updateNotice.acknowledge() } },
                     onClose = ::finish,

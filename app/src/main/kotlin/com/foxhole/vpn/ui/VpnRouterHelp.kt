@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.foxhole.vpn.R
 
@@ -42,13 +43,13 @@ internal fun VpnRouterHelpButton(
     helpContent: (@Composable () -> Unit)? = null,
     canInstallRouter: Boolean = false,
     canInspectRouter: Boolean = true,
-    @StringRes actionLabelRes: Int? = null
+    @StringRes actionLabelRes: Int? = null,
 ) {
     if (LocalHideHints.current) return
     var expanded by rememberSaveable(titleRes, helpRes) { mutableStateOf(false) }
     val description = stringResource(R.string.router_help_open, stringResource(titleRes))
     val iconSize = if (actionStyle) {
-        24.dp
+        20.dp
     } else {
         maxOf(
             20.dp,
@@ -72,19 +73,7 @@ internal fun VpnRouterHelpButton(
                 Text(stringResource(actionLabelRes), maxLines = 2)
             }
         } else {
-            Box(
-                Modifier.size(48.dp).clip(RoundedCornerShape(8.dp))
-                    .clickable(role = Role.Button, onClickLabel = description) { expanded = !expanded }
-                    .semantics { contentDescription = description },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painterResource(R.drawable.lin_help),
-                    null,
-                    Modifier.size(iconSize),
-                    tint = if (actionStyle) LocalVpnColors.current.foreground else LocalVpnColors.current.muted,
-                )
-            }
+            RouterHelpIcon(description, iconSize, actionStyle) { expanded = true }
         }
         if (expanded) {
             VpnBottomSheet(onDismiss = { expanded = false }) {
@@ -132,5 +121,22 @@ internal fun VpnHelpLabel(
             overflow = TextOverflow.Ellipsis
         )
         VpnRouterHelpButton(titleRes, helpRes, textStyle = style)
+    }
+}
+
+@Composable
+private fun RouterHelpIcon(description: String, size: Dp, actionStyle: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(48.dp).clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painterResource(R.drawable.lin_help),
+            null,
+            Modifier.size(size),
+            tint = if (actionStyle) LocalVpnColors.current.foreground else LocalVpnColors.current.muted,
+        )
     }
 }

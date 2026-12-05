@@ -26,7 +26,6 @@ import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -63,9 +62,8 @@ class VpnBottomSheetAndroidTest {
                 }
             }
         }
-        val label = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.vpn_sheet_handle)
-        val handle = compose.onNodeWithContentDescription(label)
-        val before = handle.fetchSemanticsNode().positionOnScreen.y
+        val sheet = compose.onNodeWithTag(VPN_SHEET_SURFACE_TAG)
+        val before = sheet.fetchSemanticsNode().positionOnScreen.y
         val body = compose.onNodeWithTag("body")
         compose.runOnIdle { assertTrue(scroll.canScrollBackward) }
         body.performTouchInput {
@@ -74,7 +72,7 @@ class VpnBottomSheetAndroidTest {
             moveBy(Offset(0f, height * .45f))
         }
         compose.runOnIdle { assertEquals(0, scroll.value) }
-        assertEquals(before, handle.fetchSemanticsNode().positionOnScreen.y, 1f)
+        assertEquals(before, sheet.fetchSemanticsNode().positionOnScreen.y, 1f)
         body.performTouchInput { up() }
         compose.runOnIdle { assertTrue(visible.value) }
         body.performTouchInput { swipe(Offset(width * .5f, height * .1f), Offset(width * .5f, height * .95f), 100) }
@@ -209,7 +207,7 @@ class VpnBottomSheetAndroidTest {
         compose.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.vpn_close)).assertDoesNotExist()
         androidx.test.espresso.Espresso.pressBack()
         compose.runOnIdle { assertTrue(visible.value); assertEquals(1, backCalls) }
-        compose.swipeVpnSheetHandle()
+        compose.swipeVpnSheetFromTop()
         compose.runOnIdle { assertFalse(visible.value); assertEquals(1, backCalls) }
     }
 }

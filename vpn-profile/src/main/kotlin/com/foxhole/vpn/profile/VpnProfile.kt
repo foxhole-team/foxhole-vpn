@@ -15,6 +15,7 @@ data class VpnProfile(
     val protocolOptions: List<StoredProfileProtocolOption> = emptyList(),
     val selectedProtocolOptionId: String? = null,
     val subscriptionExpiresAt: Long? = null,
+    val generatedNodeDns: Boolean = false,
 ) {
     override fun toString(): String = "VpnProfile(id=$id, protocol=$protocol, credentials=<redacted>)"
 }

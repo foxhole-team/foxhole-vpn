@@ -99,7 +99,10 @@ private fun WidgetAppearanceForm(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.widget_config_title), style = MaterialTheme.typography.titleLarge)
+            Text(
+                stringResource(R.string.widget_config_title).uppercase(java.util.Locale.ROOT),
+                style = MaterialTheme.typography.titleLarge
+            )
             WidgetBackgroundSlider(opacity) { opacity = it }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(label, Modifier.weight(1f))

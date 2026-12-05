@@ -15,10 +15,6 @@ FoxHole VPNはAndroid 7以降向けのシンプルなVPNクライアントです
     >
 </p>
 
-<p align="center">
-  <a href="https://foxhole-team.github.io/foxhole-guide/"><img src="../media/open-guide.svg" alt="Open FoxHole Guide" width="224" height="40"></a>
-</p>
-
 <div align="center">
 
 [🇬🇧 English](../README.md) · [🇷🇺 Русский](README.ru.md) · [🇩🇪 Deutsch](README.de.md) · [🇫🇷 Français](README.fr.md) · [🇪🇸 Español](README.es.md) · [🇯🇵 **日本語**](README.ja.md) · [🇨🇳 简体中文](README.zh-CN.md) · [🇸🇦 العربية](README.ar.md)
@@ -75,17 +71,13 @@ VLESS、VMess、Trojan、Shadowsocks/Outline、WireGuard、AmneziaWG（試験的
 
 <a id="whats-new"></a>
 
-> **🆕 新機能と変更点 - 1.0.7 Stable**
+> **🆕 新機能と変更点 - 1.1.0**
 >
-> - パフォーマンスの向上
-> - アプリのホーム画面を更新しました
-> - ナイトテーマではウィジェットの配色が暗くなります
-> - 「ヘルプ」でヒントを非表示にできます
-> - ルーターの管理機能を更新しました
-> - 自宅のネットワークに戻るとホーム VPN を一時停止し、離れると再接続できるようになりました
-> - アプリのインターフェースを更新し、使いやすさを改善しました
-> - ホーム画面のウィジェットのデザインを更新しました
-> - コンパクトなボタン型ウィジェットを追加しました
+> - アプリに新しいテーマを追加しました。
+> - ルーター管理画面にアニメーションを追加しました。
+> - Android のクイック設定にある VPN タイルで、VPN の接続と切断ができます。通知と操作のアイコンも更新しました。
+> - 「ホームネットワーク」と「VPN クライアント」の画面を更新しました。
+> - ルーターの 3D モデルを操作して、使用中のポートと Wi-Fi 無線モジュール、VPN モード、除外ルール、遅延、速度、負荷を確認できます。FoxHole OpenWrt の API 1.1.0 以降が必要です。
 
 [アプリ更新時の継続と制限](app-update-continuation.md).
 
@@ -101,12 +93,14 @@ Android 7（API 24）以降が必要です。利用可能なAPKアーキテク�
 
 Obtainium · ARM64。他のアーキテクチャは[GitHub Releases](https://github.com/foxhole-team/foxhole-vpn/releases)でAPKを選んでください。
 
-<p align="center">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="ホーム">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="ルーティングシナリオ">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_openwrt.png" width="24%" alt="OpenWrt">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="設定">
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><a href="../media/readme/ja/00_main.png"><img src="../media/readme/ja/00_main.png" width="168" alt="FoxHole VPN"><br>FoxHole VPN</a></td>
+    <td align="center"><a href="../media/readme/ja/01_scenarios.png"><img src="../media/readme/ja/01_scenarios.png" width="168" alt="ルーティング"><br>ルーティング</a></td>
+    <td align="center"><a href="../media/readme/ja/02_openwrt.png"><img src="../media/readme/ja/02_openwrt.png" width="168" alt="FoxHole OpenWrt"><br>FoxHole OpenWrt</a></td>
+    <td align="center"><a href="../media/readme/ja/03_settings.png"><img src="../media/readme/ja/03_settings.png" width="168" alt="設定"><br>設定</a></td>
+  </tr>
+</table>
 
 ## 🤖 対応プラットフォーム
 

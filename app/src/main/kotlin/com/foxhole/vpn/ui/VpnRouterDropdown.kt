@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -32,7 +33,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -74,6 +75,7 @@ import com.foxhole.vpn.router.RouterInstallCatalog
 import com.foxhole.vpn.router.RouterInstallProtocol
 import com.foxhole.vpn.router.routerLanDeviceUsesVpn
 import java.util.Locale
+import com.foxhole.vpn.ui.motion.SheetIconButton as IconButton
 
 @Composable
 internal fun VpnChoiceDropdown(
@@ -87,12 +89,15 @@ internal fun VpnChoiceDropdown(
     tag: String? = null,
     fullWidth: Boolean = false,
     preferAbove: Boolean = false,
-    alignRight: Boolean = false,
+    alignRight: Boolean = true,
     leadingFlagCountry: String? = null,
+    palettePreview: List<Color> = emptyList(),
+    leadingSample: String? = null,
     content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
 ) {
     val expandedBinding = remember { mutableStateOf(false) }
     var expanded by expandedBinding
+    androidx.compose.runtime.LaunchedEffect(enabled) { if (!enabled) expanded = false }
     val menuVisibility = remember { MutableTransitionState(false) }
     menuVisibility.targetState = expanded && enabled
     var anchorWidthPx by remember { mutableStateOf(0) }
@@ -107,31 +112,63 @@ internal fun VpnChoiceDropdown(
     val colors = LocalVpnColors.current
     val shape = RoundedCornerShape(24.dp)
     Box(modifier) {
-        OutlinedButton(
-            onClick = { expanded = !expanded },
-            enabled = enabled,
-            shape = shape,
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = colors.panel,
-                contentColor = labelColor ?: colors.foreground
-            ),
-            border = BorderStroke(1.dp, colors.border),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-            modifier = Modifier.heightIn(min = 40.dp).widthIn(max = menuMaxWidth)
-                .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
-                .onSizeChanged { anchorWidthPx = it.width }
-                .then(if (tag != null) Modifier.testTag("$tag-anchor") else Modifier),
-        ) {
-            DropdownSelectedLabel(leadingFlagCountry, labelStyle, leadingIcon, label)
-        }
-        if (preferAbove || alignRight) {
-            if (menuVisibility.currentState || menuVisibility.targetState) {
-                VpnDropdownPopup(menuMaxHeight, tag, preferAbove, alignRight, content, expandedBinding, menuVisibility, marginPx, menuMaxWidth, anchorWidth, colors, shape)
+        Box {
+            VpnValuePickerButton(
+                onClick = { expanded = !expanded },
+                enabled = enabled,
+                labelColor = labelColor,
+                modifier = Modifier.heightIn(min = 40.dp).widthIn(max = menuMaxWidth)
+                    .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
+                    .onSizeChanged { anchorWidthPx = it.width }
+                    .then(if (tag != null) Modifier.testTag("$tag-anchor") else Modifier),
+            ) {
+                if (palettePreview.isNotEmpty()) {
+                    VpnPaletteSwatches(palettePreview.takeLast(2))
+                    Spacer(Modifier.width(2.dp))
+                }
+                DropdownSelectedLabel(leadingFlagCountry, labelStyle, leadingIcon, label, leadingSample)
             }
-        } else {
-            VpnDropdownMenu(enabled, menuMaxHeight, tag, fullWidth, content, expandedBinding, menuMaxWidth, anchorWidth, colors, shape)
+            if (preferAbove || alignRight) {
+                if (enabled && (menuVisibility.currentState || menuVisibility.targetState)) {
+                    VpnDropdownPopup(menuMaxHeight, tag, preferAbove, alignRight, content, expandedBinding, menuVisibility, marginPx, menuMaxWidth, anchorWidth, colors, shape)
+                }
+            } else {
+                VpnDropdownMenu(enabled, menuMaxHeight, tag, fullWidth, content, expandedBinding, menuMaxWidth, anchorWidth, shape)
+            }
         }
     }
+}
+
+@Composable
+internal fun VpnValuePickerButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    labelColor: Color? = null,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    val colors = LocalVpnColors.current
+    val ink = com.foxhole.vpn.ui.motion.readableModalInk(
+        labelColor ?: colors.foreground,
+        colors.foreground,
+        colors.panel
+    )
+    val disabledInk = com.foxhole.vpn.ui.motion.readableModalInk(colors.muted, colors.foreground, colors.panel)
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(24.dp),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = colors.panel,
+            contentColor = ink,
+            disabledContainerColor = colors.panel,
+            disabledContentColor = disabledInk,
+        ),
+        border = BorderStroke(1.dp, colors.border),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+        modifier = modifier.heightIn(min = 40.dp),
+        content = content,
+    )
 }
 
 @Composable
@@ -140,6 +177,7 @@ private fun DropdownSelectedLabel(
     labelStyle: TextStyle?,
     leadingIcon: Int?,
     label: String,
+    leadingSample: String?,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (leadingFlagCountry != null) {
@@ -147,7 +185,15 @@ private fun DropdownSelectedLabel(
                 leadingFlagCountry,
                 labelStyle ?: MaterialTheme.typography.bodyMedium
             )
-        } else if (leadingIcon != null) Icon(painterResource(leadingIcon), null, Modifier.size(16.dp))
+        } else if (leadingIcon != null) {
+            Icon(painterResource(leadingIcon), null, Modifier.size(16.dp))
+        } else if (leadingSample != null) {
+            Text(
+                leadingSample,
+                Modifier.clearAndSetSemantics {},
+                style = labelStyle ?: MaterialTheme.typography.bodyMedium
+            )
+        }
         Text(
             label,
             Modifier.weight(1f, fill = false),
@@ -159,41 +205,24 @@ private fun DropdownSelectedLabel(
     }
 }
 
-private class RightChoicePosition(private val margin: Int) : PopupPositionProvider {
+private class EndChoicePosition(private val margin: Int, private val preferAbove: Boolean) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize
     ): IntOffset {
-        val maxX = (windowSize.width - margin - popupContentSize.width).coerceAtLeast(margin)
-        val maxY = (windowSize.height - margin - popupContentSize.height).coerceAtLeast(margin)
-        val top = if (anchorBounds.bottom + popupContentSize.height <= windowSize.height - margin) {
-            anchorBounds.bottom
-        } else {
-            anchorBounds.top - popupContentSize.height
-        }
-        return IntOffset(
-            (anchorBounds.right - popupContentSize.width).coerceIn(margin, maxX),
-            top.coerceIn(margin, maxY)
-        )
-    }
-}
-
-private class AboveChoicePosition(private val margin: Int) : PopupPositionProvider {
-    override fun calculatePosition(
-        anchorBounds: IntRect,
-        windowSize: IntSize,
-        layoutDirection: LayoutDirection,
-        popupContentSize: IntSize
-    ): IntOffset {
-        val left = if (layoutDirection == LayoutDirection.Ltr) anchorBounds.left else anchorBounds.right - popupContentSize.width
-        val maxX = (windowSize.width - margin - popupContentSize.width).coerceAtLeast(margin)
-        val maxY = (windowSize.height - margin - popupContentSize.height).coerceAtLeast(margin)
-        return IntOffset(
-            left.coerceIn(margin, maxX),
-            (anchorBounds.top - popupContentSize.height).coerceIn(margin, maxY)
-        )
+        val spaceX = (windowSize.width - popupContentSize.width).coerceAtLeast(0)
+        val spaceY = (windowSize.height - popupContentSize.height).coerceAtLeast(0)
+        val insetX = minOf(margin, spaceX / 2)
+        val insetY = minOf(margin, spaceY / 2)
+        val left = if (layoutDirection == LayoutDirection.Ltr) anchorBounds.right - popupContentSize.width else anchorBounds.left
+        val below = windowSize.height - insetY - anchorBounds.bottom
+        val above = anchorBounds.top - insetY
+        val fitsPreferredSide = popupContentSize.height <= if (preferAbove) above else below
+        val openAbove = if (fitsPreferredSide) preferAbove else above > below
+        val top = if (openAbove) anchorBounds.top - popupContentSize.height else anchorBounds.bottom
+        return IntOffset(left.coerceIn(insetX, spaceX - insetX), top.coerceIn(insetY, spaceY - insetY))
     }
 }
 
@@ -378,7 +407,8 @@ internal fun VpnRouterDeviceRouteDropdown(route: String?, enabled: Boolean, onSe
         enabled,
         leadingIcon = if (usesVpn) R.drawable.lin_power else R.drawable.router_review_globe,
         labelColor = if (usesVpn) routerConnectColor() else null,
-        menuMaxHeight = 240.dp
+        menuMaxHeight = 240.dp,
+        alignRight = true,
     ) { dismiss ->
         DropdownMenuItem(
             text = {
@@ -437,12 +467,13 @@ private fun VpnDropdownPopup(
     var expanded by expandedBinding
     Popup(
         popupPositionProvider = remember(marginPx, preferAbove) {
-            if (preferAbove) AboveChoicePosition(marginPx) else RightChoicePosition(marginPx)
+            EndChoicePosition(marginPx, preferAbove)
         },
         onDismissRequest = { expanded = false },
         properties = PopupProperties(focusable = true),
     ) {
-        val origin = TransformOrigin(if (alignRight) 1f else .5f, if (preferAbove) 1f else 0f)
+        val end = if (androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else 0f
+        val origin = TransformOrigin(if (alignRight) end else .5f, if (preferAbove) 1f else 0f)
         AnimatedVisibility(
             visibleState = menuVisibility,
             enter = fadeIn(tween(120)) + scaleIn(tween(120), initialScale = .96f, transformOrigin = origin),
@@ -452,12 +483,16 @@ private fun VpnDropdownPopup(
                 shape = shape,
                 color = colors.panel,
                 contentColor = colors.foreground,
+                shadowElevation = 2.dp,
                 border = BorderStroke(1.dp, colors.border),
                 modifier = Modifier.then(
                     if (preferAbove) {
-                        Modifier.width(anchorWidth)
+                        Modifier.width(minOf(anchorWidth, menuMaxWidth))
                     } else {
-                        Modifier.widthIn(min = anchorWidth, max = menuMaxWidth)
+                        Modifier.widthIn(
+                            min = minOf(anchorWidth, menuMaxWidth),
+                            max = menuMaxWidth
+                        )
                     }
                 ).heightIn(max = menuMaxHeight)
                     .then(if (tag != null) Modifier.testTag("$tag-menu") else Modifier)
@@ -483,10 +518,10 @@ private fun VpnDropdownMenu(
     expandedBinding: MutableState<Boolean>,
     menuMaxWidth: Dp,
     anchorWidth: Dp,
-    colors: VpnColors,
     shape: RoundedCornerShape,
 ) {
     var expanded by expandedBinding
+    val colors = LocalVpnColors.current
     DropdownMenu(
         expanded = expanded && enabled,
         onDismissRequest = { expanded = false },

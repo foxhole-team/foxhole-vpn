@@ -54,10 +54,16 @@ internal fun RouterUpdateNoticeScreen(entry: RouterUpdateEntry, dismiss: () -> U
 
 @Composable
 private fun RouterNoticeReview.Dialog(percent: Int?, dismiss: () -> Unit) {
+    val modal = com.foxhole.vpn.ui.motion.modalAppearance()
+    val shape = androidx.compose.material3.AlertDialogDefaults.shape
     AlertDialog(
+        shape = shape,
+        containerColor = modal.surface,
+        textContentColor = modal.secondary,
         onDismissRequest = dismiss,
         title = { Text(stringResource(R.string.router_updates_title)) },
         text = {
+            com.foxhole.vpn.ui.motion.ModalWindowDim(modal.scrim)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 version?.takeUnless { done }?.let {
                     Text(

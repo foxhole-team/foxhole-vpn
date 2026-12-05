@@ -14,7 +14,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-class PreparedVpnConfig(val engineJson: String, val tun: FoxCoreTunPlan, val protocols: Set<String>) {
+class PreparedVpnConfig(val engineJson: String, val tun: FoxCoreTunPlan, val protocols: Set<String>, val hasDefaultDnsFallback: Boolean = false) {
     override fun toString(): String = "PreparedVpnConfig(protocols=$protocols, configuration=<redacted>)"
 }
 
@@ -104,7 +104,15 @@ object VpnEngineConfig {
                 }
             )
         }
-        return PreparedVpnConfig(engine.toString(), preparedTun, protocols)
+        val usesFallback = hasGeneratedFallback(profile, packet, dns.first)
+        return PreparedVpnConfig(engine.toString(), preparedTun, protocols, usesFallback)
+    }
+
+    private fun hasGeneratedFallback(profile: VpnProfile, packet: Boolean, dns: JsonObject): Boolean {
+        if (packet || !profile.generatedNodeDns) return false
+        val upstream = (dns["upstreams"] as? JsonArray)?.singleOrNull() as? JsonObject ?: return false
+        return upstream["type"]?.jsonPrimitive?.content == "doh" &&
+            upstream["url"]?.jsonPrimitive?.content == "https://1.1.1.1:443/dns-query"
     }
 
     private fun selectedProxyMembers(proxy: JsonObject): List<String> =

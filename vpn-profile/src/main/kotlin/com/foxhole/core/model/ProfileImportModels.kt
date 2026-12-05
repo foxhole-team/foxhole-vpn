@@ -25,6 +25,7 @@ data class ParsedSubscriptionProfile(
     val subscriptionExpiresAt: Long? = null,
     val protocolOptions: List<StoredProfileProtocolOption> = emptyList(),
     val selectedProtocolOptionId: String? = null,
+    val generatedNodeDns: Boolean = false,
 )
 
 enum class SubscriptionEntryStatus {

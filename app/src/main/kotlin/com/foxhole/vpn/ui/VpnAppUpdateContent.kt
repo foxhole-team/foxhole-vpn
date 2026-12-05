@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,6 +26,7 @@ import com.foxhole.vpn.appupdates.VpnAppRelease
 import com.foxhole.vpn.appupdates.VpnAppUpdateError
 import com.foxhole.vpn.appupdates.VpnAppUpdatePhase
 import com.foxhole.vpn.appupdates.VpnAppUpdateState
+import com.foxhole.vpn.ui.VpnSoftAction as Button
 
 internal fun appUpdateErrorResource(error: VpnAppUpdateError?): Int = when (error) {
     VpnAppUpdateError.NETWORK -> R.string.vpn_app_update_error_network
@@ -82,7 +81,7 @@ private fun AppUpdateActions(
         if (available) {
             Button(
                 onClick = onAction,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = blue,
                     contentColor = if (colors.light) Color.White else Color.Black
@@ -94,7 +93,7 @@ private fun AppUpdateActions(
             Button(
                 onClick = onAction,
                 colors = vpnNeutralButtonColors(),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight)
             ) {
                 Text(
                     stringResource(
@@ -107,7 +106,7 @@ private fun AppUpdateActions(
                 colors = vpnUpdateCheckColors(),
                 onClick = onCheck,
                 enabled = !state.isBusy && state.phase != VpnAppUpdatePhase.DISABLED,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = VpnActionMinHeight)
             ) {
                 Text(stringResource(R.string.vpn_app_update_check))
             }
@@ -178,14 +177,12 @@ private fun VpnAppUpdateDetails(
         ) {
             val marker = Modifier.size(32.dp)
             if (state.phase == VpnAppUpdatePhase.DOWNLOADING && state.totalBytes > 0) {
-                CircularProgressIndicator(
-                    progress = { (state.downloadedBytes.toDouble() / state.totalBytes).toFloat().coerceIn(0f, 1f) },
-                    modifier = marker,
-                    color = blue,
-                    strokeWidth = 3.dp
+                com.foxhole.vpn.ui.motion.FoxProgressTrack(
+                    (state.downloadedBytes.toDouble() / state.totalBytes).toFloat(),
+                    blue,
                 )
             } else if (state.isBusy) {
-                CircularProgressIndicator(modifier = marker, strokeWidth = 3.dp)
+                com.foxhole.vpn.ui.motion.FoxLoadingMark(blue, marker)
             } else {
                 val (icon, tint) = when {
                     state.phase in setOf(VpnAppUpdatePhase.IDLE, VpnAppUpdatePhase.UP_TO_DATE, VpnAppUpdatePhase.NO_RELEASE) ->

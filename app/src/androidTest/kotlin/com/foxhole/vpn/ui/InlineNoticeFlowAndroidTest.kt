@@ -18,7 +18,7 @@ import com.foxhole.vpn.R
 
 class InlineNoticeFlowAndroidTest {
     @get:Rule val compose = createComposeRule()
-    @Test fun wrappedLinesResumeAtFullWidthAtLargeFontScale() {
+    @Test fun twoLinesShareOneTextColumnBesideTheIconAtLargeFontScale() {
         var result: TextLayoutResult? = null
         compose.setContent {
             val density = LocalDensity.current
@@ -32,11 +32,10 @@ class InlineNoticeFlowAndroidTest {
         }
         compose.runOnIdle {
             val layout = requireNotNull(result)
-            assertTrue(layout.lineCount > 1)
+            assertEquals(2, layout.lineCount)
             assertEquals(0f, layout.getLineLeft(1), 1f)
-            assertEquals(1, layout.placeholderRects.size)
-            assertNotNull(layout.placeholderRects.single())
-            assertTrue(requireNotNull(layout.placeholderRects.single()).height > 0f)
+            assertTrue(layout.placeholderRects.isEmpty())
+            assertTrue(layout.isLineEllipsized(1))
         }
     }
 }

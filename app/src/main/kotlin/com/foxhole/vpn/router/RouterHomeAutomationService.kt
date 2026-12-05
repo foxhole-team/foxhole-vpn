@@ -142,7 +142,7 @@ class RouterHomeAutomationService : Service() {
                 .setAction(ACTION_STOP).setData(stopIdentity(epoch))
                 .putExtra(EXTRA_REQUEST_EPOCH, epoch)
             val notification = NotificationCompat.Builder(this, ROUTER_HOME_NOTIFICATION_CHANNEL)
-                .setSmallIcon(R.drawable.lin_router)
+                .setSmallIcon(R.drawable.notice_system_router)
                 .setContentTitle(localized.getString(R.string.vpn_router_home_notification_title))
                 .setContentText(
                     localized.getString(
@@ -155,7 +155,7 @@ class RouterHomeAutomationService : Service() {
                 )
                 .setContentIntent(PendingIntent.getActivity(this, 40, open, immutable))
                 .addAction(
-                    R.drawable.lin_power,
+                    R.drawable.notice_action_stop,
                     localized.getString(R.string.vpn_router_home_notification_stop),
                     PendingIntent.getService(this, 41, stop, immutable)
                 )

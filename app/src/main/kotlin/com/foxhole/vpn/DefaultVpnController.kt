@@ -60,6 +60,7 @@ internal class DefaultVpnController(
     @Volatile internal var routerLeaseOwner: (() -> RouterPhoneSession?)? = null
 
     private val connectionCues = ConnectionCueClaims()
+    private val dnsFallbackNotices = ConnectionCueClaims()
     internal val services: VpnServiceOwnership = VpnServiceOwnership(
         context, scope, commands, awaitReady = ::awaitReady, disconnect = ::disconnect, admittedProfile = ::admittedServiceProfile,
         createDriver = { service ->
@@ -450,10 +451,15 @@ internal class DefaultVpnController(
         optionIds
     )
 
-    override fun claimConnectionCue(connectionId: Long): Boolean {
-        val current = state.value
-        return current.isConnected && current.connectionId == connectionId &&
-            commands.currentGeneration() == connectionId && connectionCues.claim(connectionId)
+    override fun claimConnectionCue(connectionId: Long): Boolean =
+        ownsConnectedSession(connectionId) && connectionCues.claim(connectionId)
+
+    override fun claimDnsFallbackNotice(connectionId: Long): Boolean =
+        mutable.value.hasDefaultDnsFallback && ownsConnectedSession(connectionId) && dnsFallbackNotices.claim(connectionId)
+
+    private fun ownsConnectedSession(connectionId: Long): Boolean {
+        val current = mutable.value
+        return current.isConnected && current.connectionId == connectionId && commands.currentGeneration() == connectionId
     }
 
     override suspend fun importProfiles(text: String, allowInsecureTls: Boolean) = library.importProfiles(

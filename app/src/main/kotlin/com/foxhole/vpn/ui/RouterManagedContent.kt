@@ -2,7 +2,6 @@ package com.foxhole.vpn.ui
 
 import android.text.format.Formatter
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
@@ -20,12 +18,12 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -43,6 +41,7 @@ import com.foxhole.vpn.router.routerCountryDirectControl
 import com.foxhole.vpn.router.routerDisplayCountryCode
 import com.foxhole.vpn.router.routerVpnServerEnabled
 import kotlinx.serialization.json.JsonPrimitive
+import com.foxhole.vpn.ui.VpnSoftSecondaryAction as OutlinedButton
 
 @Composable
 internal fun RouterVpnCombinedHelp() {
@@ -124,24 +123,25 @@ internal fun RouterAboutContent(state: RouterControlState, loading: Boolean = fa
     val disabledColor = MaterialTheme.colorScheme.error
     val indicators = routerStatusIndicators(indicatorColors, colors, disabledColor)
     val rows = routerAboutRows(about, state, unknown, countryCode, statusRows)
-    Column(Modifier.fillMaxWidth().vpnSheetVerticalScroll()) {
-        VpnRouterReviewTable(
-            rows,
-            listOf(
-                R.drawable.lin_file,
-                R.drawable.lin_file,
-                R.drawable.lin_router,
-                R.drawable.router_review_globe,
-                R.drawable.lin_settings,
-                R.drawable.router_review_globe,
-                R.drawable.router_review_globe,
-                R.drawable.lin_router,
-                R.drawable.lin_power
-            ),
-            countryCodes = countryCode.takeIf { it.matches(Regex("[A-Z]{2}")) }?.let { mapOf(3 to it) }.orEmpty(),
-            loadingLabel = if (loading) stringResource(R.string.router_loader_data) else null,
-            valueIndicators = indicators
-        )
+    RouterDataViewport(loading) {
+        Column(Modifier.fillMaxWidth().vpnSheetVerticalScroll()) {
+            VpnRouterReviewTable(
+                rows,
+                listOf(
+                    R.drawable.lin_file,
+                    R.drawable.lin_file,
+                    R.drawable.lin_router,
+                    R.drawable.router_review_globe,
+                    R.drawable.lin_settings,
+                    R.drawable.router_review_globe,
+                    R.drawable.router_review_globe,
+                    R.drawable.lin_router,
+                    R.drawable.lin_power
+                ),
+                countryCodes = countryCode.takeIf { it.matches(Regex("[A-Z]{2}")) }?.let { mapOf(3 to it) }.orEmpty(),
+                valueIndicators = indicators
+            )
+        }
     }
 }
 
@@ -317,7 +317,7 @@ private fun RouterManagedActionButton(
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = VpnActionMinHeight),
         colors = vpnNeutralOutlinedButtonColors(),
         border = BorderStroke(1.dp, if (positive) color else LocalVpnColors.current.border)
     ) {
@@ -352,11 +352,14 @@ internal fun RouterConfirmationModal(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun RouterVpnProfileChoiceContent(
     servers: List<kotlinx.serialization.json.JsonObject>,
     chosen: String?,
     enabled: Boolean,
+    editable: Boolean = enabled,
+    onHold: (String) -> Unit = {},
     onChoose: (String) -> Unit
 ) {
     if (servers.isEmpty()) {
@@ -365,33 +368,19 @@ internal fun RouterVpnProfileChoiceContent(
             style = MaterialTheme.typography.bodyMedium
         )
     }
+    var expanded by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val rowHeight = vpnProfileRowHeight()
     servers.forEach { server ->
         val id = (server["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
         val name = (server["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
         val protocol = (server["protocol"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
-        Surface(
-            Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.small,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        ) {
-            Row(
-                Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = { onChoose(id) }).padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                RadioButton(chosen == id, onClick = null, enabled = enabled)
-                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        name,
-                        Modifier.weight(1f, fill = false),
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
-                    VpnProtocolBadge(protocol, Modifier.padding(start = 6.dp).align(Alignment.Top).offset(y = (-5).dp))
-                }
-            }
-        }
+        VpnProfileCard(
+            com.foxhole.vpn.VpnProfileSummary(id, name, protocol),
+            selected = chosen == id, expanded = expanded == id, editable = editable,
+            protocolEnabled = false, headerHeight = rowHeight, modifier = Modifier,
+            onSelect = { onChoose(id) }, onToggleDetails = { expanded = if (expanded == id) null else id },
+            onActions = { if (enabled) onHold(id) }, onSelectProtocol = {}
+        )
     }
 }
 
@@ -406,7 +395,7 @@ private fun RouterConfirmationFooter(
 ) {
     val canConfirm = enabled && !busy
     val switching = confirmLabel == R.string.router_switch_profile
-    val actionHeight = if (switching) androidx.compose.ui.platform.LocalViewConfiguration.current.minimumTouchTargetSize.height else 48.dp
+    val actionHeight = VpnActionMinHeight
     val rowSize = if (switching) Modifier.height(IntrinsicSize.Min) else Modifier
     Row(Modifier.fillMaxWidth().then(rowSize), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val actionSize = Modifier.weight(1f).then(if (switching) Modifier.fillMaxHeight() else Modifier)
@@ -443,7 +432,7 @@ private fun RouterConfirmationFooter(
                 )
             }
         } else {
-            OutlinedButton(
+            VpnSoftAction(
                 onClick = if (confirmLabel == R.string.router_server_disable) {
                     vpnConnectionButtonClick(canConfirm, onConfirm)
                 } else {
@@ -454,7 +443,7 @@ private fun RouterConfirmationFooter(
                     contentColor = if (destructive) vpnDeleteColor() else routerConnectColor()
                 ),
                 border = BorderStroke(1.dp, if (destructive) vpnDeleteColor() else routerConnectColor()),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                modifier = Modifier.weight(1f).heightIn(min = VpnActionMinHeight)
             ) {
                 Text(stringResource(confirmLabel))
             }

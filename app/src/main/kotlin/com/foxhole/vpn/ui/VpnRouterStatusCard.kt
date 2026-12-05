@@ -1,14 +1,10 @@
 package com.foxhole.vpn.ui
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -20,107 +16,72 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.foxhole.vpn.R
 import com.foxhole.vpn.router.RouterControlStage
 import com.foxhole.vpn.router.RouterControlState
 import com.foxhole.vpn.router.routerStatusPresentation
+import com.foxhole.vpn.router.routerControlText as text
 
 @Composable
-internal fun VpnRouterStatusCard(
-    state: RouterControlState,
-    onProfileClick: (() -> Unit)? = null,
-    onLocalTrafficClick: (() -> Unit)? = null
-) {
+internal fun RouterProfileButton(state: RouterControlState, enabled: Boolean, onClick: () -> Unit) {
+    val servers = state.snapshot?.servers.orEmpty()
+    val selected = servers.firstOrNull { it.text("id") == (state.selectedServerId ?: state.snapshot?.desiredServerId) }
+    val label = selected?.text("name") ?: stringResource(R.string.router_choose_profile_title)
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        VpnProfileChoiceButton(label, enabled && state.controlsAvailable, onClick)
+    }
+}
+
+@Composable
+internal fun RouterExclusionBadge(state: RouterControlState, enabled: Boolean, onClick: () -> Unit) {
     val status = routerStatusPresentation(state)
-    val style = MaterialTheme.typography.bodyMedium
-    val colors = LocalVpnColors.current
-    val rowHeight = with(androidx.compose.ui.platform.LocalDensity.current) {
-        style.lineHeight.toDp() + 8.dp
-    }.coerceAtLeast(40.dp)
-    val profileChevronHeight = vpnFlagIconSize(style, 1, 1).height
-    val localTraffic = com.foxhole.vpn.router.routerCountryDirectControl(
+    val traffic = com.foxhole.vpn.router.routerCountryDirectControl(
         state.preferences,
         state.routerCountryCode,
         state.snapshot
     )
-    val unknown = stringResource(R.string.router_review_status_unknown)
-    val rowShape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
-    // Paint the panel without clipping the smaller rounded outline of its last row.
-    Column(
-        Modifier.fillMaxWidth().background(
-            MaterialTheme.colorScheme.surface,
-            androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
-        )
-            .padding(horizontal = 3.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
+    val style = MaterialTheme.typography.labelSmall
+    val size = vpnFlagIconSize(style)
+    val shape = androidx.compose.foundation.shape.CircleShape
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = rowHeight.coerceAtLeast(48.dp))
-                .border(BorderStroke(1.dp, colors.border), rowShape).clip(rowShape)
-                .clickable(
-                    enabled = onProfileClick != null && state.controlsAvailable,
-                    onClick = { onProfileClick?.invoke() }
-                )
-                .padding(horizontal = 8.dp).semantics(mergeDescendants = true) {},
+            Modifier.clip(shape).clickable(
+                enabled = enabled && state.controlsAvailable && traffic.canChange,
+                role = androidx.compose.ui.semantics.Role.Button,
+                onClick = onClick
+            )
+                .border(1.dp, LocalVpnColors.current.muted, shape).padding(horizontal = 8.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Icon(painterResource(R.drawable.lin_profiles), null, Modifier.size(20.dp), tint = colors.muted)
-            Text(
-                stringResource(R.string.router_status_profile),
-                style = style,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
-            Text(
-                status.profileName ?: if (status.connected == null) unknown else stringResource(R.string.router_status_no_profile),
-                Modifier.weight(1f),
-                textAlign = TextAlign.End,
-                style = style,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
-            if (onProfileClick != null) {
-                Icon(
-                    painterResource(R.drawable.router_status_chevron),
-                    null,
-                    Modifier.size(width = profileChevronHeight * (10f / 18f), height = profileChevronHeight),
-                    tint = colors.muted
-                )
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = rowHeight.coerceAtLeast(48.dp))
-                .border(BorderStroke(1.dp, colors.border), rowShape).clip(rowShape)
-                .clickable(enabled = onLocalTrafficClick != null && state.controlsAvailable && localTraffic.canChange, onClick = {
-                    onLocalTrafficClick?.invoke()
-                }).padding(horizontal = 8.dp).semantics(mergeDescendants = true) {},
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(painterResource(R.drawable.router_review_globe), null, Modifier.size(20.dp), tint = colors.muted)
-            Text(
-                stringResource(R.string.router_status_location),
-                Modifier.weight(1f),
-                style = style,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
+            Text(stringResource(R.string.router_exclusion_badge), style = style)
             if (status.countryCode != null) {
-                VpnFlagIcon(countryCode = status.countryCode, style = style)
-                Text(status.countryCode, style = style)
+                VpnFlagIcon(
+                    countryCode = status.countryCode,
+                    style = style,
+                    modifier = Modifier.semantics { contentDescription = status.countryCode }
+                )
             } else {
                 Text(
-                    if (status.localTraffic == false) stringResource(R.string.router_status_local_off) else unknown,
-                    Modifier.weight(1f),
-                    textAlign = TextAlign.End,
-                    style = style,
-                    color = colors.muted,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    stringResource(
+                        if (status.localTraffic == false) {
+                            R.string.router_status_local_off
+                        } else {
+                            R.string.router_review_status_unknown
+                        }
+                    ),
+                    style = style
+                )
+            }
+            if (state.stage == RouterControlStage.CONNECTED && state.snapshot?.gamesDirect == true) {
+                Icon(
+                    painterResource(R.drawable.router_gamepad),
+                    stringResource(R.string.router_gamepad_description),
+                    modifier = Modifier.size(size),
+                    tint = LocalVpnColors.current.muted
                 )
             }
         }

@@ -1,6 +1,8 @@
 package com.foxhole.vpn.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -61,8 +64,8 @@ private fun VpnHelpTopic(topic: VpnHelpTopic, state: VpnHelpState) {
             }
             AnimatedVisibility(
                 expanded,
-                enter = expandVertically(VpnSheetMotion.defaultSpatialSpec(), expandFrom = Alignment.Top) + fadeIn(VpnSheetMotion.fastEffectsSpec()),
-                exit = shrinkVertically(VpnSheetMotion.defaultSpatialSpec(), shrinkTowards = Alignment.Top) + fadeOut(VpnSheetMotion.fastEffectsSpec())
+                enter = expandVertically(animationSpec = tween(210), expandFrom = Alignment.Top) + fadeIn(tween(160)),
+                exit = shrinkVertically(animationSpec = tween(185), shrinkTowards = Alignment.Top) + fadeOut(tween(120))
             ) {
                 VpnHelpBlocks(
                     topic.blocks,
@@ -76,6 +79,7 @@ private fun VpnHelpTopic(topic: VpnHelpTopic, state: VpnHelpState) {
 
 @Composable
 private fun VpnHelpTopicHeader(topic: VpnHelpTopic, expanded: Boolean, onToggle: (() -> Unit)?) {
+    val angle by animateFloatAsState(if (expanded) 180f else 0f, animationSpec = tween(190), label = "helpDisclosure")
     val colors = LocalVpnColors.current
     val state = stringResource(if (expanded) R.string.help_expanded else R.string.help_collapsed)
     Row(
@@ -90,11 +94,16 @@ private fun VpnHelpTopicHeader(topic: VpnHelpTopic, expanded: Boolean, onToggle:
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Icon(painterResource(topic.icon), null, Modifier.size(22.dp), tint = colors.muted)
-        Text(stringResource(topic.title), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 2)
+        Text(
+            stringResource(topic.title).uppercase(java.util.Locale.ROOT),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 2
+        )
         Icon(
             painterResource(R.drawable.lin_chevron_down),
             null,
-            Modifier.size(20.dp).rotate(if (expanded) 180f else 0f),
+            Modifier.size(20.dp).rotate(angle),
             tint = colors.muted
         )
     }

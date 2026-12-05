@@ -190,7 +190,7 @@ private fun RouterHelpLabel(title: Int, help: Int) {
     VpnRouterTableRow(Modifier.fillMaxWidth()) {
         Icon(painterResource(R.drawable.router_review_globe), null, Modifier.size(20.dp))
         VpnHelpLabel(
-            stringResource(title),
+            stringResource(title).uppercase(java.util.Locale.ROOT),
             title,
             help,
             Modifier.weight(1f).semantics { heading() },

@@ -1,0 +1,6 @@
+<resources>
+    <string name="guide_open_browser">Открыть в браузере</string>
+    <string name="guide_load_error">Не удалось загрузить FoxHole Guide.</string>
+    <string name="guide_fullscreen">На весь экран</string>
+    <string name="guide_restore">Свернуть</string>
+</resources>

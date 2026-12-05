@@ -43,6 +43,8 @@ internal data class RouterControlPreferences(
 internal interface RouterControlPreferenceStore {
     suspend fun read(pairingId: String): RouterControlPreferences
     suspend fun save(preferences: RouterControlPreferences)
+    suspend fun readAuthenticatedModel(pairingId: String, certificateSha256: String): String? = null
+    suspend fun saveAuthenticatedModel(pairingId: String, certificateSha256: String, model: String) {}
     suspend fun readAuthenticatedVersion(pairingId: String, certificateSha256: String): String? = null
     suspend fun saveAuthenticatedVersion(pairingId: String, certificateSha256: String, version: String): Boolean = false
 }
@@ -93,6 +95,19 @@ internal class LocalRouterControlPreferenceStore(
     ) {
         require(routerDiscoveryPackageVersion(version) == version)
         versions.edit().putString(versionKey(pairingId, certificateSha256), version).commit()
+    }
+    override suspend fun readAuthenticatedModel(
+        pairingId: String,
+        certificateSha256: String
+    ): String? = withContext(io) {
+        versions.getString("model-" + versionKey(pairingId, certificateSha256), null)
+    }
+    override suspend fun saveAuthenticatedModel(
+        pairingId: String,
+        certificateSha256: String,
+        model: String
+    ) = withContext(io) {
+        versions.edit().putString("model-" + versionKey(pairingId, certificateSha256), model).apply()
     }
     private fun versionKey(pairingId: String, certificateSha256: String): String {
         require(pairingId.matches(Regex("pair-[a-f0-9]{32}")) && certificateSha256.matches(Regex("[a-f0-9]{64}")))
