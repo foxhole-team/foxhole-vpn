@@ -1,11 +1,3 @@
-<h1 align="center">FoxHole VPN</h1>
-
-<div align="center">
-
-FoxHole VPN ist ein einfacher VPN-Client für Android 7 und neuer. Importieren Sie ein Profil Ihres VPN-Anbieters oder eigenen Servers und verbinden Sie Ihr Telefon. Die Verwaltung gekoppelter OpenWrt-Router ist als öffentliche Beta verfügbar.
-
-</div>
-
 <p align="center">
     <img
       src="../media/fhg.gif"
@@ -14,6 +6,14 @@ FoxHole VPN ist ein einfacher VPN-Client für Android 7 und neuer. Importieren S
       height="180"
     >
 </p>
+
+<h1 align="center">FoxHole VPN</h1>
+
+<div align="center">
+
+FoxHole VPN ist ein einfacher VPN-Client für Android 7 und neuer. Importieren Sie ein Profil Ihres VPN-Anbieters oder eigenen Servers und verbinden Sie Ihr Telefon. Die Verwaltung gekoppelter OpenWrt-Router ist als öffentliche Beta verfügbar.
+
+</div>
 
 <div align="center">
 
@@ -95,9 +95,9 @@ Obtainium · ARM64. Für andere Architekturen das APK unter [GitHub Releases](ht
 
 <table align="center">
   <tr>
-    <td align="center"><a href="../media/readme/de/00_main.png"><img src="../media/readme/de/00_main.png" width="168" alt="FoxHole VPN"><br>FoxHole VPN</a></td>
-    <td align="center"><a href="../media/readme/de/01_scenarios.png"><img src="../media/readme/de/01_scenarios.png" width="168" alt="Routing"><br>Routing</a></td>
-    <td align="center"><a href="../media/readme/de/02_openwrt.png"><img src="../media/readme/de/02_openwrt.png" width="168" alt="FoxHole OpenWrt"><br>FoxHole OpenWrt</a></td>
+    <td align="center"><a href="../media/readme/de/00_main.png"><img src="../media/readme/de/00_main.png" width="168" alt="Startseite"><br>Startseite</a></td>
+    <td align="center"><a href="../media/readme/de/01_scenarios.png"><img src="../media/readme/de/01_scenarios.png" width="168" alt="Szenarien"><br>Szenarien</a></td>
+    <td align="center"><a href="../media/readme/de/02_openwrt.png"><img src="../media/readme/de/02_openwrt.png" width="168" alt="OpenWRT"><br>OpenWRT</a></td>
     <td align="center"><a href="../media/readme/de/03_settings.png"><img src="../media/readme/de/03_settings.png" width="168" alt="Einstellungen"><br>Einstellungen</a></td>
   </tr>
 </table>

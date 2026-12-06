@@ -1,11 +1,3 @@
-<h1 align="center">FoxHole VPN</h1>
-
-<div align="center">
-
-FoxHole VPN est un client VPN simple pour Android 7 et versions ultérieures. Importez un profil de votre fournisseur VPN ou de votre serveur et connectez-vous depuis votre téléphone. La gestion des routeurs OpenWrt associés est disponible en bêta publique.
-
-</div>
-
 <p align="center">
     <img
       src="../media/fhg.gif"
@@ -14,6 +6,14 @@ FoxHole VPN est un client VPN simple pour Android 7 et versions ultérieures. Im
       height="180"
     >
 </p>
+
+<h1 align="center">FoxHole VPN</h1>
+
+<div align="center">
+
+FoxHole VPN est un client VPN simple pour Android 7 et versions ultérieures. Importez un profil de votre fournisseur VPN ou de votre serveur et connectez-vous depuis votre téléphone. La gestion des routeurs OpenWrt associés est disponible en bêta publique.
+
+</div>
 
 <div align="center">
 
@@ -95,9 +95,9 @@ Obtainium · ARM64. Pour les autres architectures, choisissez l’APK dans [GitH
 
 <table align="center">
   <tr>
-    <td align="center"><a href="../media/readme/fr/00_main.png"><img src="../media/readme/fr/00_main.png" width="168" alt="FoxHole VPN"><br>FoxHole VPN</a></td>
-    <td align="center"><a href="../media/readme/fr/01_scenarios.png"><img src="../media/readme/fr/01_scenarios.png" width="168" alt="Routage"><br>Routage</a></td>
-    <td align="center"><a href="../media/readme/fr/02_openwrt.png"><img src="../media/readme/fr/02_openwrt.png" width="168" alt="FoxHole OpenWrt"><br>FoxHole OpenWrt</a></td>
+    <td align="center"><a href="../media/readme/fr/00_main.png"><img src="../media/readme/fr/00_main.png" width="168" alt="Accueil"><br>Accueil</a></td>
+    <td align="center"><a href="../media/readme/fr/01_scenarios.png"><img src="../media/readme/fr/01_scenarios.png" width="168" alt="Scénarios"><br>Scénarios</a></td>
+    <td align="center"><a href="../media/readme/fr/02_openwrt.png"><img src="../media/readme/fr/02_openwrt.png" width="168" alt="OpenWRT"><br>OpenWRT</a></td>
     <td align="center"><a href="../media/readme/fr/03_settings.png"><img src="../media/readme/fr/03_settings.png" width="168" alt="Paramètres"><br>Paramètres</a></td>
   </tr>
 </table>

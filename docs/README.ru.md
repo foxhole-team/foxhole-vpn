@@ -1,11 +1,3 @@
-<h1 align="center">FoxHole VPN</h1>
-
-<div align="center">
-
-FoxHole VPN: простой VPN-клиент для Android 7 и новее. Импортируйте профиль своего VPN-провайдера или сервера и подключайтесь с телефона. Управление сопряжённым роутером OpenWrt доступно в публичной бета-версии.
-
-</div>
-
 <p align="center">
     <img
       src="../media/fhg.gif"
@@ -14,6 +6,14 @@ FoxHole VPN: простой VPN-клиент для Android 7 и новее. И�
       height="180"
     >
 </p>
+
+<h1 align="center">FoxHole VPN</h1>
+
+<div align="center">
+
+FoxHole VPN: простой VPN-клиент для Android 7 и новее. Импортируйте профиль своего VPN-провайдера или сервера и подключайтесь с телефона. Управление сопряжённым роутером OpenWrt доступно в публичной бета-версии.
+
+</div>
 
 <div align="center">
 
@@ -96,9 +96,9 @@ Obtainium · ARM64. Для других архитектур выберите AP
 
 <table align="center">
   <tr>
-    <td align="center"><a href="../media/readme/ru/00_main.png"><img src="../media/readme/ru/00_main.png" width="168" alt="FoxHole VPN"><br>FoxHole VPN</a></td>
-    <td align="center"><a href="../media/readme/ru/01_scenarios.png"><img src="../media/readme/ru/01_scenarios.png" width="168" alt="Маршрутизация"><br>Маршрутизация</a></td>
-    <td align="center"><a href="../media/readme/ru/02_openwrt.png"><img src="../media/readme/ru/02_openwrt.png" width="168" alt="FoxHole OpenWrt"><br>FoxHole OpenWrt</a></td>
+    <td align="center"><a href="../media/readme/ru/00_main.png"><img src="../media/readme/ru/00_main.png" width="168" alt="Главная"><br>Главная</a></td>
+    <td align="center"><a href="../media/readme/ru/01_scenarios.png"><img src="../media/readme/ru/01_scenarios.png" width="168" alt="Сценарии"><br>Сценарии</a></td>
+    <td align="center"><a href="../media/readme/ru/02_openwrt.png"><img src="../media/readme/ru/02_openwrt.png" width="168" alt="OpenWRT"><br>OpenWRT</a></td>
     <td align="center"><a href="../media/readme/ru/03_settings.png"><img src="../media/readme/ru/03_settings.png" width="168" alt="Настройки"><br>Настройки</a></td>
   </tr>
 </table>

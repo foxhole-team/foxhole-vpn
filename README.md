@@ -1,11 +1,3 @@
-<h1 align="center">FoxHole VPN</h1>
-
-<div align="center">
-
-FoxHole VPN is a simple VPN client for Android 7 and later. Import a profile from your VPN provider or your own server and connect on your phone. Paired OpenWrt router management is available as a public beta.
-
-</div>
-
 <p align="center">
     <img
       src="media/fhg.gif"
@@ -14,6 +6,14 @@ FoxHole VPN is a simple VPN client for Android 7 and later. Import a profile fro
       height="180"
     >
 </p>
+
+<h1 align="center">FoxHole VPN</h1>
+
+<div align="center">
+
+FoxHole VPN is a simple VPN client for Android 7 and later. Import a profile from your VPN provider or your own server and connect on your phone. Paired OpenWrt router management is available as a public beta.
+
+</div>
 
 <div align="center">
 
@@ -102,9 +102,9 @@ Obtainium · ARM64. For other architectures, choose an APK in [GitHub Releases](
 
 <table align="center">
   <tr>
-    <td align="center"><a href="media/readme/en/00_main.png"><img src="media/readme/en/00_main.png" width="168" alt="FoxHole VPN"><br>FoxHole VPN</a></td>
-    <td align="center"><a href="media/readme/en/01_scenarios.png"><img src="media/readme/en/01_scenarios.png" width="168" alt="Routing"><br>Routing</a></td>
-    <td align="center"><a href="media/readme/en/02_openwrt.png"><img src="media/readme/en/02_openwrt.png" width="168" alt="FoxHole OpenWrt"><br>FoxHole OpenWrt</a></td>
+    <td align="center"><a href="media/readme/en/00_main.png"><img src="media/readme/en/00_main.png" width="168" alt="Main"><br>Main</a></td>
+    <td align="center"><a href="media/readme/en/01_scenarios.png"><img src="media/readme/en/01_scenarios.png" width="168" alt="Scenarios"><br>Scenarios</a></td>
+    <td align="center"><a href="media/readme/en/02_openwrt.png"><img src="media/readme/en/02_openwrt.png" width="168" alt="OpenWRT"><br>OpenWRT</a></td>
     <td align="center"><a href="media/readme/en/03_settings.png"><img src="media/readme/en/03_settings.png" width="168" alt="Settings"><br>Settings</a></td>
   </tr>
 </table>

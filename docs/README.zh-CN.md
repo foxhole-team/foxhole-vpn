@@ -1,11 +1,3 @@
-<h1 align="center">FoxHole VPN</h1>
-
-<div align="center">
-
-FoxHole VPN是适用于Android 7及更高版本的简洁VPN客户端。导入VPN服务商或自有服务器的配置，即可从手机连接。已配对OpenWrt路由器的管理功能目前为公开测试版。
-
-</div>
-
 <p align="center">
     <img
       src="../media/fhg.gif"
@@ -14,6 +6,14 @@ FoxHole VPN是适用于Android 7及更高版本的简洁VPN客户端。导入VPN
       height="180"
     >
 </p>
+
+<h1 align="center">FoxHole VPN</h1>
+
+<div align="center">
+
+FoxHole VPN是适用于Android 7及更高版本的简洁VPN客户端。导入VPN服务商或自有服务器的配置，即可从手机连接。已配对OpenWrt路由器的管理功能目前为公开测试版。
+
+</div>
 
 <div align="center">
 
@@ -95,9 +95,9 @@ Obtainium · ARM64。其他架构请在[GitHub Releases](https://github.com/foxh
 
 <table align="center">
   <tr>
-    <td align="center"><a href="../media/readme/zh-CN/00_main.png"><img src="../media/readme/zh-CN/00_main.png" width="168" alt="FoxHole VPN"><br>FoxHole VPN</a></td>
-    <td align="center"><a href="../media/readme/zh-CN/01_scenarios.png"><img src="../media/readme/zh-CN/01_scenarios.png" width="168" alt="路由"><br>路由</a></td>
-    <td align="center"><a href="../media/readme/zh-CN/02_openwrt.png"><img src="../media/readme/zh-CN/02_openwrt.png" width="168" alt="FoxHole OpenWrt"><br>FoxHole OpenWrt</a></td>
+    <td align="center"><a href="../media/readme/zh-CN/00_main.png"><img src="../media/readme/zh-CN/00_main.png" width="168" alt="主页"><br>主页</a></td>
+    <td align="center"><a href="../media/readme/zh-CN/01_scenarios.png"><img src="../media/readme/zh-CN/01_scenarios.png" width="168" alt="场景"><br>场景</a></td>
+    <td align="center"><a href="../media/readme/zh-CN/02_openwrt.png"><img src="../media/readme/zh-CN/02_openwrt.png" width="168" alt="OpenWRT"><br>OpenWRT</a></td>
     <td align="center"><a href="../media/readme/zh-CN/03_settings.png"><img src="../media/readme/zh-CN/03_settings.png" width="168" alt="设置"><br>设置</a></td>
   </tr>
 </table>

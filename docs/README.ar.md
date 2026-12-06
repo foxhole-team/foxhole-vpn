@@ -1,3 +1,5 @@
+<p align="center"><img src="../media/fhg.gif" alt="FoxHole VPN" width="180" height="180"></p>
+
 <h1 align="center">FoxHole VPN</h1>
 
 <div dir="rtl">
@@ -5,8 +7,6 @@
 FoxHole VPN عميل VPN بسيط لنظام Android 7 أو أحدث. استورد ملفًا من مزوّد VPN أو خادمك واتصل من الهاتف. تتوفر إدارة موجّه OpenWrt المقترن في نسخة تجريبية عامة.
 
 </div>
-
-<p align="center"><img src="../media/fhg.gif" alt="FoxHole VPN" width="180" height="180"></p>
 
 <div align="center">
 
@@ -66,9 +66,9 @@ FoxHole VPN عميل VPN بسيط لنظام Android 7 أو أحدث. استور
 
 <table align="center">
   <tr>
-    <td align="center"><a href="../media/readme/ar/00_main.png"><img src="../media/readme/ar/00_main.png" width="168" alt="FoxHole VPN"><br>FoxHole VPN</a></td>
-    <td align="center"><a href="../media/readme/ar/01_scenarios.png"><img src="../media/readme/ar/01_scenarios.png" width="168" alt="التوجيه"><br>التوجيه</a></td>
-    <td align="center"><a href="../media/readme/ar/02_openwrt.png"><img src="../media/readme/ar/02_openwrt.png" width="168" alt="FoxHole OpenWrt"><br>FoxHole OpenWrt</a></td>
+    <td align="center"><a href="../media/readme/ar/00_main.png"><img src="../media/readme/ar/00_main.png" width="168" alt="الرئيسية"><br>الرئيسية</a></td>
+    <td align="center"><a href="../media/readme/ar/01_scenarios.png"><img src="../media/readme/ar/01_scenarios.png" width="168" alt="السيناريوهات"><br>السيناريوهات</a></td>
+    <td align="center"><a href="../media/readme/ar/02_openwrt.png"><img src="../media/readme/ar/02_openwrt.png" width="168" alt="OpenWRT"><br>OpenWRT</a></td>
     <td align="center"><a href="../media/readme/ar/03_settings.png"><img src="../media/readme/ar/03_settings.png" width="168" alt="الإعدادات"><br>الإعدادات</a></td>
   </tr>
 </table>

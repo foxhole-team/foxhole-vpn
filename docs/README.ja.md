@@ -1,11 +1,3 @@
-<h1 align="center">FoxHole VPN</h1>
-
-<div align="center">
-
-FoxHole VPNはAndroid 7以降向けのシンプルなVPNクライアントです。VPNプロバイダーまたは自分のサーバーのプロファイルをインポートし、スマートフォンから接続できます。ペアリング済みOpenWrtルーターの管理は公開ベータ版です。
-
-</div>
-
 <p align="center">
     <img
       src="../media/fhg.gif"
@@ -14,6 +6,14 @@ FoxHole VPNはAndroid 7以降向けのシンプルなVPNクライアントです
       height="180"
     >
 </p>
+
+<h1 align="center">FoxHole VPN</h1>
+
+<div align="center">
+
+FoxHole VPNはAndroid 7以降向けのシンプルなVPNクライアントです。VPNプロバイダーまたは自分のサーバーのプロファイルをインポートし、スマートフォンから接続できます。ペアリング済みOpenWrtルーターの管理は公開ベータ版です。
+
+</div>
 
 <div align="center">
 
@@ -95,9 +95,9 @@ Obtainium · ARM64。他のアーキテクチャは[GitHub Releases](https://git
 
 <table align="center">
   <tr>
-    <td align="center"><a href="../media/readme/ja/00_main.png"><img src="../media/readme/ja/00_main.png" width="168" alt="FoxHole VPN"><br>FoxHole VPN</a></td>
-    <td align="center"><a href="../media/readme/ja/01_scenarios.png"><img src="../media/readme/ja/01_scenarios.png" width="168" alt="ルーティング"><br>ルーティング</a></td>
-    <td align="center"><a href="../media/readme/ja/02_openwrt.png"><img src="../media/readme/ja/02_openwrt.png" width="168" alt="FoxHole OpenWrt"><br>FoxHole OpenWrt</a></td>
+    <td align="center"><a href="../media/readme/ja/00_main.png"><img src="../media/readme/ja/00_main.png" width="168" alt="メイン"><br>メイン</a></td>
+    <td align="center"><a href="../media/readme/ja/01_scenarios.png"><img src="../media/readme/ja/01_scenarios.png" width="168" alt="シナリオ"><br>シナリオ</a></td>
+    <td align="center"><a href="../media/readme/ja/02_openwrt.png"><img src="../media/readme/ja/02_openwrt.png" width="168" alt="OpenWRT"><br>OpenWRT</a></td>
     <td align="center"><a href="../media/readme/ja/03_settings.png"><img src="../media/readme/ja/03_settings.png" width="168" alt="設定"><br>設定</a></td>
   </tr>
 </table>
